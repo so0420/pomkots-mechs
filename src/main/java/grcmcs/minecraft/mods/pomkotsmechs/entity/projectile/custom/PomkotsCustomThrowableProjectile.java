@@ -131,6 +131,12 @@ public abstract class PomkotsCustomThrowableProjectile extends PomkotsThrowableP
         return false;
     }
 
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        // PORT-NOTE(26.3): synched data is array-backed, so the prediction ids must be defined for every subclass
+        defineLinearPredictionData(builder);
+    }
+
     protected final void defineLinearPredictionData(SynchedEntityData.Builder builder) {
         builder.define(PREDICTION_VELOCITY_X, 0.0F);
         builder.define(PREDICTION_VELOCITY_Y, 0.0F);

@@ -174,11 +174,12 @@ public abstract class BaseTurretEntity extends GenericPomkotsMonsterPercistant i
 
         String key = PomkotsMechs.nbtName("TargetEntityType");
         Optional<String> typeName = compound.getString(key);
-        Optional<Integer> typeId = compound.getInt(key);
         if (typeName.isPresent()) {
             this.targetEntityType = TargetEntityType.of(typeName.get());
-        } else if (typeId.isPresent()) {
-            this.targetEntityType = TargetEntityType.of(typeId.get());
+        } else {
+            // PORT-NOTE(26.3): probe the numeric form only when the string form is absent (a type-mismatched
+            // getInt is logged as a serialization error by ValueInput)
+            compound.getInt(key).ifPresent(id -> this.targetEntityType = TargetEntityType.of(id));
         }
     }
 

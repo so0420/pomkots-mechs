@@ -6,7 +6,6 @@
   "mixins": [
     "ElevatorCollisionMixin",
     "LivingEntityMixin",
-    "CameraAccessor",
     "PlayerEntityMixin",
     "PlayerMixin",
     "AttributesMixin",
@@ -15,6 +14,7 @@
     "ItemEntityPickupMixin"
   ],
   "client": [
+    "CameraAccessor",
     "CameraMixin",
     "FlightFovMixin",
     "BotDriverRenderer",

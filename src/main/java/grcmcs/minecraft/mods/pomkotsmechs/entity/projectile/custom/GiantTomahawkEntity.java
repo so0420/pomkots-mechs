@@ -215,6 +215,8 @@ public class GiantTomahawkEntity extends PomkotsCustomThrowableProjectile implem
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        // PORT-NOTE(26.3): synched data is array-backed; every subclass must define the parent's prediction ids
+        defineLinearPredictionData(builder);
         builder.define(STUCK, false);
         builder.define(STUCK_YAW, 0.0F);
         builder.define(FLIGHT_YAW, 0.0F);

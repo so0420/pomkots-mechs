@@ -132,6 +132,8 @@ public class NeedleEntity extends PomkotsCustomThrowableProjectile implements Ge
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        // PORT-NOTE(26.3): synched data is array-backed; every subclass must define the parent's prediction ids
+        defineLinearPredictionData(builder);
     }
 
     @Override

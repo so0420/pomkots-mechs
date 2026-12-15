@@ -579,8 +579,8 @@ public class MechTraderEntity extends Mob implements GeoEntity, GeoAnimatable, M
         );
     }
 
-    private static final EntityDataAccessor<Long> DESPAWN_TIME = SynchedEntityData.defineId(GenericPomkotsMonster.class, EntityDataSerializers.LONG);
-    private static final EntityDataAccessor<Boolean> IS_LEAVING = SynchedEntityData.defineId(GenericPomkotsMonster.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Long> DESPAWN_TIME = SynchedEntityData.defineId(MechTraderEntity.class, EntityDataSerializers.LONG); // PORT-NOTE(26.3): was GenericPomkotsMonster.class; ids must belong to this class tree
+    private static final EntityDataAccessor<Boolean> IS_LEAVING = SynchedEntityData.defineId(MechTraderEntity.class, EntityDataSerializers.BOOLEAN);
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
