@@ -1,0 +1,136 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-111 boss_state"
+  },
+  "stages": [
+    {
+      "id": "poses",
+      "objective": {
+        "text": "비활성 자세 비교(30초)"
+      },
+      "time_limit_ticks": 800,
+      "cleanup_tracked_entities": true,
+      "events": [
+        {
+          "id": "down",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "down",
+          "entries": [
+            {
+              "entity": "pomkotsmechs:pmb03",
+              "position": {
+                "type": "anchor",
+                "x": -10,
+                "z": 14
+              },
+              "yaw": 180,
+              "boss_state": {
+                "inactive_pose": "down",
+                "activated": false
+              }
+            }
+          ]
+        },
+        {
+          "id": "standing",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "standing",
+          "entries": [
+            {
+              "entity": "pomkotsmechs:pmb03",
+              "position": {
+                "type": "anchor",
+                "x": 10,
+                "z": 14
+              },
+              "yaw": 180,
+              "boss_state": {
+                "inactive_pose": "standing",
+                "activated": false
+              }
+            }
+          ]
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 600
+      }
+    },
+    {
+      "id": "drops",
+      "objective": {
+        "text": "단계 드롭 비교(/damage, 2분)"
+      },
+      "time_limit_ticks": 2600,
+      "events": [
+        {
+          "id": "on",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "drops_on",
+          "entries": [
+            {
+              "entity": "pomkotsmechs:pmb03",
+              "position": {
+                "type": "anchor",
+                "x": -10,
+                "z": 14
+              },
+              "yaw": 180,
+              "max_health": 120,
+              "suppress_health_stage_drops": false,
+              "boss_state": {
+                "inactive_pose": "standing",
+                "activated": false
+              },
+              "nbt": "{Tags:[\"ms111_on\"]}"
+            }
+          ]
+        },
+        {
+          "id": "off",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "drops_off",
+          "entries": [
+            {
+              "entity": "pomkotsmechs:pmb03",
+              "position": {
+                "type": "anchor",
+                "x": 10,
+                "z": 14
+              },
+              "yaw": 180,
+              "max_health": 120,
+              "suppress_health_stage_drops": true,
+              "suppress_death_drops": true,
+              "boss_state": {
+                "inactive_pose": "standing",
+                "activated": false
+              },
+              "nbt": "{Tags:[\"ms111_off\"]}"
+            }
+          ]
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 2400
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-111 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-111 result=${result}"
+    ]
+  }
+}

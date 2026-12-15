@@ -2,69 +2,141 @@
 
 1.20.1 → 26.3 버전업 전에 **현재 모든 기능**을 목록화하고, 버전업 후 같은 기준으로 확인하기 위한 테스트 케이스 모음이다.
 
-- 기준 코드: 브랜치 `1.20.1` (upstream `grc-mcs/pomkots-mechs`, 커밋 `d3b3f76` "フライトモード基本")
+- 기준 코드: 브랜치 `1.20.1` (upstream `grc-mcs/pomkots-mechs`, 커밋 `d3b3f76` "フライトモード基本", 2026-09-24)
 - 기준 버전: mod 0.0.1-alpha.8 / MC 1.20.1 / Architectury (Fabric 0.16.5 + Fabric API 0.92.2, Forge 47.3.3) / Architectury API 9.2.14 / GeckoLib 4.4.9 / Cloth Config 11.1.118 / ModMenu 7.2.2 / Java 17
-- 작성 방식: 소스 전체(Java 약 11.2만 줄 + 리소스)를 읽고 작성. **기대 결과는 코드 분석 기반**이며 1.20.1 실기 확인은 아직 하지 않았다. 가능하면 업그레이드 전에 1.20.1에서 스모크 세트만이라도 한 번 돌려 기준선을 확정하는 것을 권장한다.
+- **이식 대상: MC 26.3, Fabric 전용** (2026-12-16 결정). Forge 전용 항목은 ➖(범위 제외)로 표시했다.
+- 작성 방식: 소스 전체(Java 약 11.2만 줄 + 리소스)를 읽고 작성한 뒤 2026-12-16에 한 차례 검증했다(아래 "검증 이력"). **기대 결과는 코드 분석 기반**이고, 코드만으로 정할 수 없는 항목은 "1.20.1에서 먼저 실측해 기록"으로 표시했다.
 
 ## 구성
 
 | 파일 | ID | 영역 | 주요 내용 | 케이스 | 🔴 |
 |---|---|---|---|---:|---:|
-| [01-platform.md](01-platform.md) | A-xx | 플랫폼·등록·공통 인프라 | 빌드/기동, 레지스트리 전수, 설정, 데이터팩, 명령어, Forge 전용(월드 프리셋·LostCities), mixin 25종, data 리소스 | 91 | 53 |
+| [01-platform.md](01-platform.md) | A-xx | 플랫폼·등록·공통 인프라 | 빌드/기동, 레지스트리 전수, 설정, 데이터팩, 명령어, Forge 전용(➖), mixin 25종, data 리소스 | 91 | 53 |
 | [02-vehicles.md](02-vehicles.md) | V-xx | 플레이어 기체 | 소환/탑승, 이동·비행·GERWALK, 기체별 무장, PMVC01 커스텀 기체, 록온·스캔, HUD·카메라, 키 입력, 멀티 동기화 | 120 | 54 |
 | [03-customization.md](03-customization.md) | I-xx | 커스터마이징·아이템·블록·경제 | 파츠·무기 27종·회로, 파츠/메카 작업대, 회수기, 상인, 파일럿 설정, 데이터패드·레이더, 캡슐, 레시피 | 108 | 37 |
 | [04-combat.md](04-combat.md) | E-xx | 적·전투 | 보스 PMB01~08/99·레거시, 소형 몹 PMS01~10/PMSS, 드롭쉽, 터렛, 투사체, AI 파일럿, 파티클 | 105 | 21 |
-| [05-mission-arena.md](05-mission-arena.md) | MS-xx | 미션·아레나·이벤트·월드 시스템 | 미션, 라디오, 컷씬, 레이드, 보물 큐브, 기믹 블록, 엘리베이터, 아레나, 스캔, 마이그레이션, BGM | 87 | 58 |
-| **합계** | | | | **511** | **223** |
+| [05-mission-arena.md](05-mission-arena.md) | MS-xx | 미션·아레나·이벤트·월드 시스템 | 미션(정의 DSL 전체 포함), 라디오, 컷씬, 레이드, 보물 큐브, 기믹 블록, 엘리베이터, 아레나, 스캔, BGM | 131 | 76 |
+| [06-cross-cutting.md](06-cross-cutting.md) | X-xx | 영역 공통·환경·유즈케이스 | 기존 월드 호환, 호퍼, 게임 모드·권한, 차원, 영속성 일괄, GUI 배율, 서버, 성능, Optimod 공존, E2E 4종 | 39 | 17 |
+| **합계** | | | | **594** | **258** |
 
-각 파일 끝에는 두 부록이 있다.
-- **기준선 메모**: 현재 코드에서 버그로 보이지만 "현재 동작"인 것들(파일:라인 근거). 업그레이드 후 같은 동작이면 통과, 고쳐졌다면 ⚠️로 기록.
-- **업그레이드 고위험 포인트**: 26.x 이전 시 깨질 가능성이 큰 코드 위치와 이유.
+- [fixtures/](fixtures/README.md): MS-88~MS-131용 미션·컷씬·라디오 정의 파일과 데이터팩(63개). 복사 위치와 테스트별 시작 명령은 fixtures/README.md에 있다.
+- 각 파일 끝 부록: **기준선 메모**(지금 코드의 버그성 동작, 파일:라인 근거. 업그레이드 후 같은 동작이면 통과, 고쳤으면 ⚠️) / **업그레이드 고위험 포인트**(26.x 이식 때 깨지기 쉬운 코드 위치와 이유).
 
 ## 범례
 
-- 위험도: 🔴 1.20.1→26.x 사이 크게 바뀐 API에 의존(렌더링, GUI, mixin, 아이템 NBT→데이터 컴포넌트, 네트워킹, 키 입력, 데이터팩 JSON/폴더명, SavedData, hurt 시그니처 등) / 🟡 일부 영향 가능 / 🟢 순수 로직
-- 결과 기록: 통과하면 `- [x]`로 체크. 실패는 체크하지 말고 항목 아래에 `  - ❌ 결과: …`(증상, 로그 위치), 의도적으로 바뀐 동작은 `  - ⚠️ 변경: …`, 해당 없음은 `  - ➖ …`를 덧붙인다. 결과 기록도 커밋해서 이력으로 남긴다.
-- ID는 파일 안에서 연속 번호. 영역 간 일부 항목(코어스톤, 캡슐, 키카드 등)은 관점이 달라 중복될 수 있다.
+- 위험도: 🔴 1.20.1→26.x 사이 크게 바뀐 API에 의존(렌더링, GUI, mixin, 아이템 NBT→데이터 컴포넌트, 네트워킹, 키 입력, 데이터팩 JSON/폴더명, 엔티티·블록엔티티 저장 API, SavedData, hurt 시그니처, 게임룰 등) / 🟡 일부 영향 가능 / 🟢 순수 로직
+- 결과 기록: 통과하면 `- [x]`로 체크한다. 실패는 체크하지 말고 항목 아래에 `  - ❌ 결과: …`(증상, 로그 위치), 의도적으로 바뀐 동작은 `  - ⚠️ 변경: …`, 해당 없음은 `  - ➖ …`를 덧붙인다. 1.20.1 기준선 실측값은 `  - 기준선: …`으로 적는다. 결과 기록도 커밋해 이력으로 남긴다.
+- ID는 파일 안에서 연속 번호다. 영역 간 일부 항목(코어스톤, 캡슐, 키카드 등)은 관점이 달라 중복될 수 있다.
+
+## 범위: Fabric 전용
+
+- ➖ 범위 제외: A-02(Forge 기동), A-59~A-61(월드 프리셋 `pomkots_world`·LostCities 연동), A-62·A-63(Forge 전용 HUD·아이템 렌더 구현), A-04의 Forge 서버 부분.
+- Fabric 전용으로 가면 **없어지는 기능**: 새 월드 만들기에서 `pomkots_world` 프리셋 자동 선택과 시드·keepInventory 자동 설정, LostCities 도시 BGM. 프리셋 JSON 자체는 데이터(large_biomes 오버월드)라 옮길 수 있지만, 자동 설정은 Forge mixin과 LostCities에 묶여 있다.
+- Forge 전용 HUD 숨김·아이템 렌더 구현은 Fabric 쪽 같은 기능 테스트(A-70, I-06, I-100)로 확인한다.
 
 ## 테스트 환경
 
-1. **싱글 클라이언트**: 크리에이티브 슈퍼플랫 월드(치트 허용), `/gamerule doMobSpawning false`, `/gamerule doDaylightCycle false`. 적 AI/타겟팅 테스트는 서바이벌로 전환(일부 goal이 크리에이티브 플레이어를 제외).
-2. **전용 서버 + 클라이언트 2개**: 탑승·애니메이션·패킷 동기화, 아레나 PvP, 2인승(PMV03P) 확인용. 공용 엔티티 코드가 클라이언트 전용 클래스를 참조하는 곳이 있어 전용 서버 기동 자체가 중요한 테스트다(A-04, V-120).
-3. **로더**: Fabric과 Forge 계열(26.3에서 유지할 로더 결정 후) 각각 최소 스모크 세트.
-4. 로그 확인: `logs/latest.log`에서 `pomkotsmechs` ERROR, `Mixin apply failed` / `InvalidInjectionException`, 누락 텍스처/모델/사운드 경고.
-5. 블록 파괴 테스트 전에는 월드 백업(설정 `enableEntityBlockDestruction` 등).
+1. **싱글 클라이언트**: 크리에이티브 슈퍼플랫 월드(치트 허용), `/gamerule doMobSpawning false`(26.3: `spawn_mobs`), `/gamerule doDaylightCycle false`(26.3: `advance_time`). 적 AI·타겟팅 테스트는 서바이벌로 바꾼다(일부 goal이 크리에이티브 플레이어를 제외).
+2. **전용 서버 + 클라이언트 2개**: 탑승·애니메이션·패킷 동기화, 아레나 PvP, 2인승(PMV03P), 협동 E2E. 공용 엔티티 코드가 클라이언트 전용 클래스를 참조하는 곳이 있어 전용 서버 기동 자체가 중요한 테스트다(A-04, V-120). 1.20.1 Fabric 서버에는 `leawind_third_person`도 설치해야 한다(fabric.mod.json `depends`).
+3. **사용자 환경**: Optimod 공존(X-29~X-34), 선택적으로 Sodium/Iris(X-35).
+4. 로그 확인: `logs/latest.log`에서 `pomkotsmechs` ERROR, `Mixin apply failed` / `InvalidInjectionException`, 누락 텍스처·모델·사운드 경고.
+5. 블록 파괴 테스트 전에는 월드를 백업한다(설정 `enableEntityBlockDestruction` 등).
+6. 파츠 레벨 수치를 보는 항목은 `enablePartsLevelCompatibility=false`로 둔다. 기본값 true에서는 레벨이 항상 최대로 읽힌다(01·03 기준선 메모).
 
-### 저장소에 없는 외부 파일 (테스트 전 준비 필요)
+### 26.3에서 바뀌는 명령어 문법
+
+26.3 클라이언트 jar에서 확인한 게임룰 ID 기준이다. 문서 절차는 1.20.1 문법으로 쓰고, 필요한 곳에 `(26.3: …)`를 덧붙였다.
+
+| 1.20.1 | 26.3 |
+|---|---|
+| `/gamerule doMobSpawning false` | `/gamerule spawn_mobs false` |
+| `/gamerule doDaylightCycle false` | `/gamerule advance_time false` |
+| `/gamerule keepInventory false` | `/gamerule keep_inventory false` |
+| `/gamerule pomkotsmechsMapEditMode true` | 게임룰이 레지스트리 방식으로 바뀌어 이식 때 ID를 새로 정한다 |
+| `/give @s <아이템>{NBT}` | `/give @s <아이템>[minecraft:custom_data={NBT}]`(이식 전 형식 확인용) 또는 이식 후 전용 컴포넌트 문법 |
+| `/summon … {NBT}`, `/setblock … {NBT}`, `/data` | SNBT 문법은 유지. 키 이름과 누락 키 처리는 이식 설계를 따른다 |
+
+### 저장소에 없는 외부 파일
 
 | 항목 | 상태 | 영향받는 테스트 |
 |---|---|---|
-| 효과음 `assets/pomkotsmechs/sounds/*.ogg`, BGM `sounds/bgm/*.ogg`/`*.dat`(암호화) | `.gitignore`로 제외 — `sounds.json`에 등록된 73종 전부 파일 없음 | 모든 사운드 확인 항목, A-19, A-84, MS-19, MS-87 |
-| `forge/libs/` (geckolib-forge-1.20.1-4.4.9-deobf.jar, lostcities-1.20-7.4.11.jar) | 제외 | Forge 빌드 전체 |
-| LostCities 프로필 `00_pomkots_world` | 없음(외부 제공 전제) | A-59~A-61 |
-| 미션 정의가 참조하는 일부 미션 ID·루트 테이블 (`chest.json`) | 없음 | MS-51 등 |
+| 효과음·BGM(`assets/pomkotsmechs/sounds/**/*.ogg`, 암호화 BGM `*.dat`) | 원작자가 `.gitignore`로 제외했다. `scripts/fetch-sounds.sh`가 원작자의 Modrinth 정식 배포본(alpha.8 Fabric jar, SHA-512 검증)에서 꺼내 리소스 폴더에 넣는다(커밋하지 않음). 필요한 79개 중 76개 확보. git 이력·main 브랜치에 남은 63개와 내용이 같다. BGM은 `.ogg`가 등록용 자리표시 파일이고, 실제 음원은 `.dat`를 SoundBufferLibraryMixin이 복호화한다. | 사운드 확인 항목 전반, A-19, A-84, MS-19, MS-87 |
+| `se_beam2_loop`, `se_panel_open`, `se_panel_close` | alpha.8 이후 추가되어 배포본에도 없다. 해당 소리만 나지 않는다(로그에 누락 경고). | I-25·V-80(Kutara 차지 레이저 유지음), MS-05·MS-30·MS-33(라디오·미션 HUD 열림/닫힘), MS-06·MS-95(도달 구역 마커가 닫힐 때) |
+| 미션 정의가 참조하는 일부 미션 ID·루트 테이블(`chest.json`) | 저장소에 없다(외부 정의 전제). | MS-51 등 |
+| `forge/libs/*.jar`, LostCities 프로필 `00_pomkots_world` | Fabric 전용 결정으로 필요 없음. | (➖) |
 
-## 스모크 세트 (빠른 1차 확인, 약 40개)
+## 기준선(1.20.1) 실측 방법
+
+- 브랜치 HEAD `d3b3f76`(2026-09-24)은 Modrinth 정식 배포 alpha.8(2026-07-19, `06d547c` 시점)보다 두 달 새로운 코드(비행 모드 등)를 포함한다. 정확한 기준선을 얻으려면 이 브랜치를 직접 빌드해야 한다. alpha.8 jar는 2026-07 이전 기능의 참고용으로만 쓴다.
+- 1.20.1 빌드(Gradle 8.8)는 JDK 17 또는 21에서 돌려야 한다. 이 PC에는 JDK 25만 있다.
+- "1.20.1에서 먼저 실측해 기록"으로 표시한 항목은 기준선을 돌릴 때 `  - 기준선: …`으로 결과를 적어 둔다. 업그레이드 후에는 그 값과 비교한다.
+
+## 스모크 세트 (빠른 1차 확인, 약 45개)
 
 업그레이드 직후 아래를 먼저 통과시킨 뒤 전체 목록으로 넘어간다.
 
-- 기동/등록: A-01, A-02, A-04, A-07, A-09, A-10, A-13, A-15, A-20, A-21, A-86, A-87, A-88
+- 기동/등록: A-01, A-04, A-07, A-09, A-10, A-13, A-15, A-20, A-21, A-86, A-87, A-88
 - 기체: V-01, V-05, V-12, V-14, V-16, V-17, V-20, V-21, V-22, V-30, V-61, V-73, V-90, V-91, V-104, V-113, V-119, V-120
 - 커스터마이징: I-50, I-58, I-95, I-107
 - 전투: E-01, E-02, E-17, E-19, E-104
 - 미션/아레나: MS-05, MS-45, MS-61, MS-71
+- 영역 공통: X-19, X-20(엔티티·블록엔티티 저장), Optimod를 함께 쓰면 X-29
+
+## 유즈케이스
+
+사용자 관점의 흐름과, 그 흐름을 덮는 테스트다. 기능 단위 테스트가 모두 통과해도 이 흐름이 끊기면 실패로 본다.
+
+| UC | 누가 / 무엇을 | 대표 테스트 | E2E |
+|---|---|---|---|
+| UC-01 | 플레이어 / 모드 설치·첫 기동·설정 | A-01, A-03, A-06, A-07, A-21, V-117 | — |
+| UC-02 | 플레이어 / 기체 소환·탑승·조종 | V-01~V-29, V-48~V-58, V-61, V-112, V-113 | — |
+| UC-03 | 플레이어 / 커스텀 기체 제작·출격 | I-50, I-52, I-58~I-66, V-62 | I-107 |
+| UC-04 | 플레이어 / 기체 보관·회수·원격 호출 | V-08, V-09, I-70~I-72, I-95 | I-108 |
+| UC-05 | 플레이어 / 전투·록온·비행 | V-30~V-47, V-78~V-111, E-55~E-93 | — |
+| UC-06 | 플레이어 / 보스 토벌·레이드·보상 | E-17~E-54, MS-40~MS-50 | MS-47 |
+| UC-07 | 플레이어 / 미션 수행 | MS-07~MS-32, MS-88~MS-121 | MS-05, MS-06 |
+| UC-08 | 플레이어 / 아레나 경쟁 | MS-66~MS-80, MS-127 | MS-71, MS-75 |
+| UC-09 | 플레이어 / AI 파일럿·윙맨 운용 | E-94~E-100, V-96, MS-23, MS-113, MS-114 | — |
+| UC-10 | 플레이어 / 서바이벌 경제 루프(재료→제작→보급→보상) | A-86, I-97, I-74~I-78, MS-45, E-21, E-30 | X-36 |
+| UC-11 | 맵 제작자 / 기믹 블록·외부 정의로 미션 맵 제작 | A-24, MS-01~MS-04, MS-53~MS-65, MS-88~MS-126 | X-37 |
+| UC-12 | 여러 플레이어 / 협동 미션·PvP | V-119, MS-17, MS-39, MS-75 | X-38 |
+| UC-13 | 서버 운영자 / 전용 서버·권한·설정·재시작 | A-04, A-05, A-30, A-47, MS-13, MS-77, X-25 | X-39 |
+| UC-14 | 기존 사용자 / 1.20.1 월드를 26.3에서 계속 | X-01~X-07 | X-01 |
+| UC-15 | 모드팩 사용자 / Optimod·렌더링 모드와 함께 | X-29~X-35 | X-29 |
+
+참고: 모드 데이터만으로는 서바이벌에서 작업대·기체·코어스톤을 얻는 경로가 없다(레시피는 소모품·탄창·주괴, 루트는 설계도·재료). 외부 퀘스트(FTB Quests 버튼, 퀘스트 시트)나 모드팩을 전제한 구조로 보인다(X-36).
 
 ## 업그레이드 고위험 영역 요약 (전 영역 공통)
 
 | 영역 | 내용 | 관련 테스트 |
 |---|---|---|
-| Mixin | `defaultRequire=1`이라 하나만 실패해도 기동 불가. 특히 `TurnToLockonTarget`(MouseHandler 지역변수 캡처), `GuiMixin`, `CameraMixin`, `BotDriverRenderer`, `LivingEntityMixin` | A-70~A-85 |
-| 렌더링 | Tesselator/BufferBuilder/RenderSystem 직접 그리기(월드 내 HP 바·레티클·레이저·스캔·마커), GeckoLib 4→5 렌더러, 엔티티 렌더 상태 구조 변경 | V-16, V-49, V-76, V-115, E-19, E-85, E-92, MS-22, MS-30 |
-| GUI | 메카 작업대(2188줄)·파츠 작업대·아레나·데이터패드 등 Screen/Menu, GuiGraphics | I-48~I-90, MS-66~MS-80 |
-| 아이템 데이터 | NBT(getOrCreateTag) → 데이터 컴포넌트: 파츠 레벨, 회로, 캡슐에 저장된 기체, 코어스톤 사용 플래그, 키카드/레이더, 틴트. 기존 월드 아이템 변환 확인 필요 | V-01, V-07~V-09, I-02, I-36, I-95 |
-| 네트워킹 | C2S 24종 + S2C 16종이 문자열 ID + FriendlyByteBuf → CustomPacketPayload로 재작성. 일부 핸들러는 메인 스레드 큐잉 없음 | A-22, A-23, V-119 |
-| 입력·탑승 | `player.input.up/down/…`, 서버측 `xxa/zza` 기반 탑승 이동, KeyMapping 카테고리 | V-20, V-117, V-118 |
-| 데이터팩 | 폴더명 단수화(recipes→recipe, loot_tables→loot_table, advancements→advancement, tags/blocks→tags/block, tags/entity_types→tags/entity_type) 및 레시피 JSON 포맷 변경. 누락 시 **조용히** 레시피·드롭·발전과제가 사라짐 | A-86~A-88, A-65, E-21, E-30, MS-45 |
-| 데미지 | `hurt` → `hurtServer` 분리. 보스는 히트박스 경유로만 피해, 탑승자 무적 | V-14, E-17, E-29 |
-| 저장 | SavedData(메크 위치·미션·아레나), 블록엔티티 NBT 설정값 | A-67, MS-13, MS-77 |
-| 로더 | Forge 전용 기능(월드 프리셋, LostCities). 26.3에서 Forge/NeoForge·Architectury·LostCities·Leawind Third Person 지원 여부 확인 필요 | A-02, A-59~A-64 |
+| Mixin | `defaultRequire=1`이라 하나만 실패해도 기동 불가. 특히 `TurnToLockonTarget`(MouseHandler 지역변수 캡처), `GuiMixin`, `CameraMixin`, `BotDriverRenderer`, `LivingEntityMixin`, `SoundBufferLibraryMixin`(BGM 복호화) | A-70~A-85 |
+| 렌더링 | Tesselator/BufferBuilder/RenderSystem 직접 그리기(월드 내 HP 바·레티클·레이저·스캔·마커), GeckoLib 4→5 렌더러, 엔티티 렌더 상태 구조 변경 | V-16, V-49, V-76, V-115, E-19, E-85, E-92, MS-22, MS-30, X-35 |
+| GUI | 메카 작업대(2188줄)·파츠 작업대·아레나·데이터패드 등 Screen/Menu, GuiGraphics | I-48~I-90, MS-66~MS-80, X-23 |
+| 아이템 데이터 | NBT(getOrCreateTag) → 데이터 컴포넌트: 파츠 레벨, 회로, 캡슐에 저장한 기체, 코어스톤 사용 플래그, 키카드/레이더, 틴트 | V-01, V-07~V-09, I-02, I-36, I-95, X-02 |
+| 네트워킹 | C2S 24종 + S2C 16종이 문자열 ID + FriendlyByteBuf → CustomPacketPayload로 재작성. 일부 핸들러는 메인 스레드 큐잉 없음 | A-22, A-23, V-119, X-34 |
+| 입력·탑승 | `player.input.up/down/…`, 서버측 `xxa/zza` 기반 탑승 이동, KeyMapping 카테고리 | V-20, V-117, V-118, X-24 |
+| 데이터팩 | 폴더명 단수화(recipes→recipe, loot_tables→loot_table, advancements→advancement, tags/blocks→tags/block, tags/entity_types→tags/entity_type)와 레시피 JSON 포맷 변경. 빠뜨리면 **조용히** 레시피·드롭·발전과제가 사라짐 | A-86~A-88, A-65, E-21, E-30, MS-45 |
+| 저장 | 엔티티·블록엔티티 저장 API(ValueInput/ValueOutput), SavedData 코덱화(메크 위치·미션·아레나), 블록엔티티 NBT 설정값 | A-67, MS-13, MS-77, X-19~X-21 |
+| 기존 월드 | 아이템 모드 NBT는 `minecraft:custom_data`로만 옮겨지고, 모드 엔티티·블록엔티티 안 아이템 목록과 SavedData는 바닐라 변환기가 손대지 않음 | X-01~X-07 |
+| 데미지 | `hurt` → `hurtServer` 분리. 보스는 히트박스 경유로만 피해, 탑승자 무적 | V-14, E-17, E-29, X-15 |
+| 게임룰·명령 | 게임룰 레지스트리화(`pomkotsmechsMapEditMode`), `/give` 컴포넌트 문법 | A-24, X-07, X-37 |
+| 사용자 환경 | Optimod의 블록엔티티 휴면·저장 캐시·호퍼·엔티티 휴면 룰이 모드 블록엔티티와 엔티티 컨테이너를 가정하지 않았을 수 있음 | X-29~X-34 |
+| 의존성 | Leawind Third Person(필수 의존성이지만 연동은 빈 구현), Cloth Config·ModMenu·GeckoLib의 26.3 버전 | A-03, A-06, A-07, A-64 |
+
+## 결정 사항 (이식 전에 정할 것)
+
+1. **1.20.1 월드 호환을 지원할지**: 지원하면 아이템·엔티티·블록엔티티·SavedData 변환 코드가 필요하다(X-01~X-07). 지원하지 않으면 X-02~X-07은 ➖.
+2. **월드 프리셋 `pomkots_world`를 Fabric으로 옮길지**: LostCities 연동 없이 large_biomes 프리셋만 옮길 수 있다(A-59~A-61).
+3. **Leawind Third Person 의존성**: 연동 코드가 빈 구현이라 26.3에서는 의존성을 빼는 것이 간단하다(A-64).
+4. **기준선 버그 처리**: 파츠 레벨 호환 기본값, 호퍼 출입, 권한 검사 없음, 큐브·스포너 `/setblock` 누락 키 등. 권장: 이식 중에는 동작을 1:1로 유지하고, 버그 수정은 이식이 끝난 뒤 별도 커밋으로 한다. 그래야 이 회귀 테스트가 "이식으로 바뀐 것"만 잡아낸다.
+
+## 검증 이력
+
+- **2026-12-15 작성**: 영역별 5개 문서(A·V·I·E·MS, 511개).
+- **2026-12-16 검증**:
+  - 코드 → 문서 대조: 등록 항목(엔티티 102, 블록 25, 블록엔티티 23, 아이템 246, 파티클 16, 메뉴 10, 사운드 73), 명령어 전체, 설정 16개, 키 12개, 이벤트 훅. 누락 없음(아이템·사운드는 그룹 단위로 포함).
+  - 문서 → 코드 역검증: 문서에 나온 ID, `파일:라인` 근거 284개, 명령어가 모두 실제로 존재.
+  - 누락 보강: 미션 정의 JSON 키 98개와 컷씬·라디오·아레나 카메라·레이드·상인·터렛·레이더 분기 → MS-88~MS-131(픽스처 63개). 영역 공통 관점 → 06 문서(X-01~X-39).
+  - 정확성 표본 감사: 94건 중 정확 75, 부분 오류 9, 오류 6, 확인 불가 4. 모두 고쳤고, 확인 불가는 "1.20.1에서 먼저 실측"으로 바꿨다. 미션 영역 추가 정정 13건, `/setblock` 누락 키 절차 4건도 고쳤다.
+  - 한계: 표본 밖 약 500건은 개별 감사하지 않았다. 표본의 오류율(약 16%)을 감안해, 실측 결과가 기대와 다르면 회귀로 판정하기 전에 문서의 코드 근거부터 확인한다.

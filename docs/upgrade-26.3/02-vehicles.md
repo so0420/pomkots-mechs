@@ -4,7 +4,7 @@
 > 기대 결과는 **코드 분석 기반**이며 1.20.1 실기 확인 전이다. 이 파일 끝의 "기준선 메모"는 현재 코드의 버그성 동작으로, 업그레이드 후 회귀로 오인하지 말 것.
 
 대상: 1.20.1 → 26.3 업그레이드. 범위: entity/vehicle 전체, client/input, PomkotsHud, 기체 관련 client/misc, 기체·콕핏·파츠 렌더러, 탑승 관련 mixin, 소환 아이템.
-공통 준비(따로 적지 않으면 적용): 크리에이티브 + 슈퍼플랫 + `/gamerule doMobSpawning false`, 설정(config) 기본값. "Rusty 기체" = 크리에이티브 탭 "Pomkots Mechs (Spawn Items)"의 Rusty 캡슐을 던져서 Pmvc01 소환.
+공통 준비(따로 적지 않으면 적용): 크리에이티브 + 슈퍼플랫 + `/gamerule doMobSpawning false`(26.3: `spawn_mobs`), 설정(config) 기본값. "Rusty 기체" = 크리에이티브 탭 "Pomkots Mechs (Spawn Items)"의 Rusty 캡슐을 던져서 Pmvc01 소환.
 적 더미: `/summon minecraft:husk ~ ~ ~10 {NoAI:1b}` (NoAI 몹은 록온과 데미지 확인용).
 
 ### 기본 조작 키 (UserInteractionManager.java:29-46, 키 카테고리 "Pomkots-Bots")
@@ -131,7 +131,7 @@
 - [ ] **V-21 회피와 대시** 🔴
   - 준비: pmv01 탑승
   - 절차: A를 누른 채 L(또는 Ctrl)을 누르고, 그대로 계속 이동한다
-  - 기대: 입력 방향으로 0.475×15만큼 순간 이동하고 evasion 애니메이션이 나온다. Action(15,0,10)이라 쿨 15틱이다. 이후 멈출 때까지 대시 상태로 속도 1.5와 dash 애니메이션이 유지된다
+  - 기대: 입력 방향으로 크기 0.475×15(=7.125)의 속도가 한 번에 더해져(push) 빠르게 미끄러지듯 이동하고(위치 순간이동은 아님) evasion 애니메이션이 나온다. Action(15,0,10)이라 쿨 15틱이다. 이후 멈출 때까지 대시 상태로 속도 1.5와 dash 애니메이션이 유지된다
 - [ ] **V-22 점프** 🔴
   - 준비: pmv01 탑승
   - 절차: B(또는 Space)를 짧게 누른다
@@ -170,7 +170,7 @@
 - [ ] **V-30 개틀링(메인, 오른팔)** 🔴
   - 준비: pmv01 메인 모드, 10블록 앞에 husk
   - 절차: J(또는 우클릭)를 계속 누른다
-  - 기대: 7틱 차지 후 BulletEntity를 연사한다(속도 0.9, 산포 2, 발당 데미지 3). SE_GATLING은 7틱마다 나고 키를 누르는 동안 이어진다
+  - 기대: 7틱 차지 후 BulletEntity를 연사한다(속도 0.9, 산포 2, 발당 기본 데미지 3. 발사 후 10틱 안에 맞으면 (10-경과틱)×3/20이 더해져 최대 4.5). SE_GATLING은 7틱마다 나고 키를 누르는 동안 이어진다
 - [ ] **V-31 파일벙커(메인, 왼팔)** 🔴
   - 준비: pmv01 메인, husk 하드락(U) 상태
   - 절차: K(또는 좌클릭)
@@ -492,12 +492,12 @@
   - 기대: 지상이나 저속에서는 액션바에 flight.requires_airborne이 나온다. 조건이 맞으면 10틱 변형(5틱째 적용) 후 FLIGHT가 된다. 속도 ≥4.5면 플립을 생략한다. flight_wing/booster 본이 보인다
 - [ ] **V-104 기본 비행 조작(SUPER_BOOST_STYLE)** 🔴
   - 준비: flightControlType="SUPER_BOOST_STYLE"(기본), 비행 중
-  - 절차: 마우스를 크게 빠르게 휘두르고 A/D로 선회한다
-  - 기대: 시선 방향으로 2.8블록/틱 비행한다. 회전은 yaw 100°/s, pitch 80°/s로 제한된다(EntityFlightTurnMixin, FlightClientController). 선회 뱅크는 ±35°다
+  - 절차: 마우스를 크게 빠르게 휘둘러 선회한다(SUPER_BOOST_STYLE에서는 A/D가 비행 이동에 쓰이지 않는다)
+  - 기대: 시선 방향으로 2.8블록/틱 비행한다. 회전은 yaw 100°/s, pitch 80°/s로 제한된다(EntityFlightTurnMixin, FlightClientController). 선회 뱅크는 마우스 yaw 변화량×3으로 정해지는 표시용 기울기이며 최대 ±35°다(회피 중에는 0)
 - [ ] **V-105 자유 비행 조작(SIMPLE_FLIGHT_SIM)** 🔴
   - 준비: config flightControlType="SIMPLE_FLIGHT_SIM"으로 재시작, 멀티 서버
   - 절차: 비행 중 마우스로 pitch/yaw를 조작하고 A/D로 롤하고, 3인칭을 본다
-  - 기대: 쿼터니언 자세가 회전한다(틱당 최대 35°, 롤 2.8°/틱). flight_orientation 패킷이 서버로 가고, 다른 플레이어에게도 같은 자세로 보인다. 3인칭 카메라는 기체 뒤 14, 위 4 블록에서 자세를 따라간다(CameraMixin)
+  - 기대: 클라이언트는 틱당 최대 35°(롤 2.8°/틱)로 쿼터니언을 돌리고 flight_orientation 패킷을 서버로 보낸다. 다만 travel()이 매 틱 조종사 yaw/pitch로 자세를 다시 계산해 덮어쓰므로, 롤이 유지되는지와 다른 플레이어에게 같은 자세로 보이는지는 1.20.1에서 먼저 실측해 기록한다. 3인칭 카메라는 기체 뒤 14, 위 4 블록에서 자세를 따라간다(CameraMixin)
 - [ ] **V-106 비행 슈퍼부스트** 🔴
   - 준비: 비행 모드 + SB 유닛
   - 절차: SB의 EXT를 누르고, 다시 누른다
@@ -561,7 +561,7 @@
   - 절차: A가 pmvc01/pmv01을 조종하고 B가 지켜본다
   - 기대: B 화면에서 A 기체의 이동, 애니메이션, 부스터 화염, 무기 발사가 보인다. pmvc01은 조준 pitch(map 패킷, 3틱마다 0.5° 이상 변할 때)가 반영돼 팔과 무기 방향이 맞는다
 - [ ] **V-120 데디케이티드 서버 기동과 기체 사용** 🔴
-  - 준비: Fabric/Forge 데디케이티드 서버
+  - 준비: Fabric 데디케이티드 서버(Forge는 범위 제외). 1.20.1 기준선에서는 fabric.mod.json `depends`에 `leawind_third_person`이 환경 구분 없이 있으므로 서버에도 설치한다(fabric.mod.json:38).
   - 절차: 서버를 띄우고 접속해서 기체를 소환하고 탑승하고 쏜다
   - 기대: 서버가 클라이언트 전용 클래스 로딩(Minecraft/LocalPlayer, 공용 mixins 목록의 CameraAccessor) 때문에 크래시하지 않는다. 록온 패킷 처리 중 동시성 예외가 없다
 

@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-109 spawn_source pmc02"
+  },
+  "stages": [
+    {
+      "id": "pods",
+      "objective": {
+        "text": "포드에서 나온 적 섬멸"
+      },
+      "time_limit_ticks": 2400,
+      "events": [
+        {
+          "id": "pod",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "pod_shell",
+          "entries": [
+            {
+              "entity": "pomkotsmechs:pmc02",
+              "position": {
+                "type": "anchor",
+                "z": 10
+              },
+              "attack_objective": "owner",
+              "nbt": "{pomkotsmechsSpawnTargetMobs:[\"pomkotsmechs:pmss01\",\"pomkotsmechs:pmss02\",\"pomkotsmechs:pmss03\",\"minecraft:zombie\"]}",
+              "spawn_source": {
+                "source_group": "pods",
+                "objective_group": "pod_kids",
+                "child_health_modifier": 0.5,
+                "child_attack_modifier": 2,
+                "cleanup_policy": "discard"
+              }
+            }
+          ]
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:all_of",
+        "conditions": [
+          {
+            "type": "pomkotsmechs:spawn_sources_completed",
+            "group": "pods"
+          },
+          {
+            "type": "pomkotsmechs:all_tracked_entities_dead",
+            "group": "pod_kids"
+          }
+        ]
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-109 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-109 result=${result}"
+    ]
+  }
+}

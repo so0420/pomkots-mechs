@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-104 cleanup/preserve"
+  },
+  "stages": [
+    {
+      "id": "s1",
+      "objective": {
+        "text": "5초 후 정리(keep_me만 보존)"
+      },
+      "time_limit_ticks": 400,
+      "cleanup_tracked_entities": true,
+      "preserve_tracked_groups": [
+        "keep_me"
+      ],
+      "events": [
+        {
+          "id": "keep",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "keep_me",
+          "entries": [
+            {
+              "entity": "minecraft:pig",
+              "position": {
+                "type": "anchor",
+                "x": 3
+              },
+              "nbt": "{NoAI:1b,Tags:[\"ms104_keep\"]}"
+            }
+          ]
+        },
+        {
+          "id": "drop",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "drop_me",
+          "entries": [
+            {
+              "entity": "minecraft:cow",
+              "position": {
+                "type": "anchor",
+                "x": -3
+              },
+              "nbt": "{NoAI:1b,Tags:[\"ms104_drop\"]}"
+            }
+          ]
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 100
+      }
+    },
+    {
+      "id": "s2",
+      "objective": {
+        "text": "보존된 돼지 처치"
+      },
+      "time_limit_ticks": 2400,
+      "success_grace_ticks": 0,
+      "events": [
+        {
+          "id": "left",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "leftover",
+          "entries": [
+            {
+              "entity": "minecraft:sheep",
+              "position": {
+                "type": "anchor",
+                "z": 3
+              },
+              "nbt": "{NoAI:1b,Tags:[\"ms104_left\"]}"
+            }
+          ]
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:all_tracked_entities_dead",
+        "group": "keep_me"
+      }
+    },
+    {
+      "id": "s3",
+      "objective": {
+        "text": "추적에서 빠진 양 확인(10초 후 시간 성공)"
+      },
+      "time_limit_ticks": 200,
+      "time_limit_result": "success",
+      "success": {
+        "type": "pomkotsmechs:all_tracked_entities_dead",
+        "group": "leftover"
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-104 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-104 result=${result}"
+    ]
+  }
+}

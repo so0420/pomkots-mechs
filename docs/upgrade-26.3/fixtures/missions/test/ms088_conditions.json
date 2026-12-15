@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-88 조건 조합",
+    "color": "gold"
+  },
+  "stages": [
+    {
+      "id": "any",
+      "objective": {
+        "text": "5초 대기 또는 다이아몬드 소지"
+      },
+      "time_limit_ticks": 400,
+      "events": [
+        {
+          "id": "noop",
+          "at_tick": 0,
+          "type": "pomkotsmechs:noop"
+        },
+        {
+          "id": "say_any",
+          "at_tick": 1,
+          "type": "pomkotsmechs:command",
+          "command": "say MS-88 stage any"
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:any_of",
+        "conditions": [
+          {
+            "type": "pomkotsmechs:elapsed_time",
+            "ticks": 100
+          },
+          {
+            "type": "pomkotsmechs:player_has_item",
+            "item": "minecraft:diamond"
+          }
+        ]
+      }
+    },
+    {
+      "id": "all",
+      "objective": {
+        "text": "3초 경과 그리고 다이아몬드 소지"
+      },
+      "time_limit_ticks": 1200,
+      "events": [
+        {
+          "id": "say_all",
+          "at_tick": 0,
+          "type": "pomkotsmechs:command",
+          "command": "say MS-88 stage all"
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:all_of",
+        "conditions": [
+          {
+            "type": "pomkotsmechs:elapsed_time",
+            "ticks": 60
+          },
+          {
+            "type": "pomkotsmechs:player_has_item",
+            "item": "minecraft:diamond"
+          }
+        ]
+      }
+    },
+    {
+      "id": "not",
+      "objective": {
+        "text": "다이아몬드를 모두 버리기"
+      },
+      "time_limit_ticks": 1200,
+      "events": [
+        {
+          "id": "say_not",
+          "at_tick": 0,
+          "type": "pomkotsmechs:command",
+          "command": "say MS-88 stage not"
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:not",
+        "condition": {
+          "type": "pomkotsmechs:player_has_item",
+          "item": "minecraft:diamond"
+        }
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-88 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-88 result=${result}"
+    ]
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-112b activate restore"
+  },
+  "stages": [
+    {
+      "id": "wake",
+      "objective": {
+        "text": "막대기를 받으면 실패(복원 확인)"
+      },
+      "time_limit_ticks": 2400,
+      "events": [
+        {
+          "id": "wake",
+          "at_tick": 0,
+          "type": "pomkotsmechs:activate_entities",
+          "selector": {
+            "position": {
+              "type": "anchor"
+            },
+            "radius": 40
+          },
+          "group": "boss",
+          "activation_mode": "boot",
+          "initial_hate": 50,
+          "preserve_health_on_restore": false
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 2200
+      },
+      "failure": {
+        "type": "pomkotsmechs:player_has_item",
+        "item": "minecraft:stick"
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-112b result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-112b result=${result}"
+    ]
+  }
+}

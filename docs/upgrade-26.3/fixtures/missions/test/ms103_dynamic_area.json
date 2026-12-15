@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-103 dynamic_loaded_area"
+  },
+  "dynamic_loaded_area": {
+    "follow_group": "escort",
+    "radius_chunks": 2,
+    "forward_chunks": 3
+  },
+  "stages": [
+    {
+      "id": "escort",
+      "objective": {
+        "text": "호위 대상 추적 로딩(2분)"
+      },
+      "time_limit_ticks": 2600,
+      "events": [
+        {
+          "id": "escort",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "escort",
+          "entries": [
+            {
+              "entity": "minecraft:pig",
+              "position": {
+                "type": "anchor",
+                "z": 3
+              },
+              "yaw": 90,
+              "persistent": true,
+              "nbt": "{NoAI:1b,Tags:[\"ms103_escort\"]}"
+            }
+          ]
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 2400
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-103 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-103 result=${result}"
+    ]
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-96 callbacks"
+  },
+  "presentation": {
+    "on_success": {
+      "title": {
+        "text": "MS-96 COMPLETE"
+      },
+      "message": {
+        "text": "mission-level on_success"
+      },
+      "style": "mission_success",
+      "duration_ticks": 80
+    },
+    "on_failure": {
+      "title": {
+        "text": "MS-96 FAILED"
+      },
+      "message": {
+        "text": "mission-level on_failure"
+      },
+      "duration_ticks": 80
+    }
+  },
+  "stages": [
+    {
+      "id": "wait",
+      "objective": {
+        "text": "5초 대기"
+      },
+      "time_limit_ticks": 400,
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 100
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-96 success owner=${owner_name} uuid=${owner_uuid}",
+      "/say MS-96 id=${mission_id} inst=[${instance_uuid}] result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-96 failure inst=[${instance_uuid}] result=${result}"
+    ]
+  }
+}

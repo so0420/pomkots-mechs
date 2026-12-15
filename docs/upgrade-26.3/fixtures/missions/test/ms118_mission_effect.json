@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-118 mission_effect radius"
+  },
+  "stages": [
+    {
+      "id": "fx",
+      "objective": {
+        "text": "5초 뒤 효과 발생(앵커 기준 반경 20)"
+      },
+      "time_limit_ticks": 600,
+      "events": [
+        {
+          "id": "fx",
+          "at_tick": 100,
+          "type": "pomkotsmechs:mission_effect",
+          "position": {
+            "type": "anchor"
+          },
+          "effect_radius": 20,
+          "targets": "participants",
+          "sound": {
+            "id": "pomkotsmechs:se_alert",
+            "source": "hostile",
+            "volume": 2,
+            "pitch": 0.8
+          },
+          "screen_shake": {
+            "intensity": 6,
+            "duration_ticks": 60,
+            "frequency": 4
+          },
+          "alert_overlay": {
+            "color": "#00A0FF",
+            "max_alpha": 0.5,
+            "duration_ticks": 160,
+            "period_ticks": 40,
+            "edge_fade_ticks": 20
+          }
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 400
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-118 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-118 result=${result}"
+    ]
+  }
+}

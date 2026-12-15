@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-108 modifiers/attack_objective"
+  },
+  "stages": [
+    {
+      "id": "raid",
+      "objective": {
+        "text": "공격 대상(무적 돼지) 관찰 30초"
+      },
+      "time_limit_ticks": 800,
+      "events": [
+        {
+          "id": "vip",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "vip",
+          "entries": [
+            {
+              "entity": "minecraft:pig",
+              "position": {
+                "type": "anchor",
+                "z": 12
+              },
+              "persistent": true,
+              "nbt": "{NoAI:1b,Invulnerable:1b,Tags:[\"ms108_vip\"]}"
+            }
+          ]
+        },
+        {
+          "id": "raiders",
+          "at_tick": 10,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "raiders",
+          "entries": [
+            {
+              "entity": "pomkotsmechs:pms01",
+              "position": {
+                "type": "anchor",
+                "x": -8
+              },
+              "health_modifier": 2,
+              "attack_modifier": 0.5,
+              "attack_objective": "group:vip",
+              "enable_raid_behavior": true,
+              "nbt": "{Tags:[\"ms108_a\"]}"
+            },
+            {
+              "entity": "pomkotsmechs:pms01",
+              "position": {
+                "type": "anchor",
+                "x": 8
+              },
+              "attack_objective": "group:vip",
+              "nbt": "{Tags:[\"ms108_b\"]}"
+            },
+            {
+              "entity": "minecraft:husk",
+              "position": {
+                "type": "anchor",
+                "z": -8
+              },
+              "health_modifier": 3,
+              "attack_objective": "group:vip",
+              "nbt": "{Tags:[\"ms108_c\"]}"
+            }
+          ]
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 600
+      }
+    },
+    {
+      "id": "bad",
+      "objective": {
+        "text": "해석 불가 attack_objective"
+      },
+      "time_limit_ticks": 200,
+      "events": [
+        {
+          "id": "bad",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "bad",
+          "entries": [
+            {
+              "entity": "pomkotsmechs:pms01",
+              "position": {
+                "type": "anchor",
+                "z": -12
+              },
+              "attack_objective": "group:nobody"
+            }
+          ]
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 100
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-108 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-108 result=${result}"
+    ]
+  }
+}

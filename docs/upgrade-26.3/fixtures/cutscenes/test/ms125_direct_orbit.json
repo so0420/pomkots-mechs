@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "type": "direct_approach_orbit",
+  "start_fade": true,
+  "approach_duration_ticks": 60,
+  "rotation_duration_ticks": 20,
+  "movement_delay_ticks": 4,
+  "approach_distance": 6,
+  "target_height": 2,
+  "orbit_duration_ticks": 80,
+  "angular_speed_degrees": 3,
+  "clockwise": false
+}

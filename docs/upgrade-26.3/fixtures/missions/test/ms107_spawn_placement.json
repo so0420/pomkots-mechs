@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-107 placement"
+  },
+  "stages": [
+    {
+      "id": "place",
+      "objective": {
+        "text": "배치 확인(20초)"
+      },
+      "time_limit_ticks": 600,
+      "events": [
+        {
+          "id": "conn",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "conn",
+          "entries": [
+            {
+              "entity": "minecraft:armor_stand",
+              "count": 10,
+              "position": {
+                "type": "anchor"
+              },
+              "spread": {
+                "x": 12,
+                "z": 12
+              },
+              "glowing": true,
+              "placement": {
+                "type": "connected_air_space",
+                "attempts": 30
+              },
+              "nbt": "{Tags:[\"ms107_conn\"]}"
+            }
+          ]
+        },
+        {
+          "id": "outdoor",
+          "at_tick": 20,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "outdoor",
+          "entries": [
+            {
+              "entity": "minecraft:armor_stand",
+              "count": 10,
+              "position": {
+                "type": "anchor"
+              },
+              "spread": {
+                "x": 14,
+                "z": 14
+              },
+              "placement": {
+                "type": "outdoor_air_space",
+                "attempts": 30
+              },
+              "nbt": "{Small:1b,Tags:[\"ms107_out\"]}"
+            }
+          ]
+        },
+        {
+          "id": "fallback",
+          "at_tick": 40,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "fallback",
+          "entries": [
+            {
+              "entity": "minecraft:armor_stand",
+              "count": 2,
+              "position": {
+                "type": "anchor"
+              },
+              "spread": {
+                "x": 6,
+                "z": 6
+              },
+              "placement": {
+                "type": "connected_air_space",
+                "attempts": 3,
+                "required_space": {
+                  "x": 40,
+                  "y": 4,
+                  "z": 40
+                },
+                "fallback": "origin"
+              },
+              "nbt": "{Tags:[\"ms107_fb\"]}"
+            }
+          ]
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 400
+      }
+    },
+    {
+      "id": "nospace",
+      "objective": {
+        "text": "공간 없음(event_failure 예상)"
+      },
+      "time_limit_ticks": 200,
+      "events": [
+        {
+          "id": "nospace",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "nospace",
+          "entries": [
+            {
+              "entity": "minecraft:armor_stand",
+              "position": {
+                "type": "anchor"
+              },
+              "spread": {
+                "x": 4,
+                "z": 4
+              },
+              "placement": {
+                "type": "outdoor_air_space",
+                "attempts": 5,
+                "required_space": {
+                  "x": 64,
+                  "y": 2,
+                  "z": 64
+                },
+                "fallback": "event_failure"
+              }
+            }
+          ]
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 100
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-107 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-107 result=${result}"
+    ]
+  }
+}

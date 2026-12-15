@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-112 activate instant"
+  },
+  "stages": [
+    {
+      "id": "sleep",
+      "objective": {
+        "text": "비활성 보스 배치(3초)"
+      },
+      "time_limit_ticks": 200,
+      "preserve_tracked_groups": [
+        "sleeper"
+      ],
+      "events": [
+        {
+          "id": "sleeper",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "sleeper",
+          "entries": [
+            {
+              "entity": "pomkotsmechs:pmb03",
+              "position": {
+                "type": "anchor",
+                "z": 14
+              },
+              "yaw": 180,
+              "boss_state": {
+                "inactive_pose": "standing",
+                "activated": false
+              },
+              "nbt": "{Tags:[\"ms112_boss\"]}"
+            }
+          ]
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 60
+      }
+    },
+    {
+      "id": "wake",
+      "objective": {
+        "text": "즉시 기동 관찰(20초)"
+      },
+      "time_limit_ticks": 600,
+      "events": [
+        {
+          "id": "wake",
+          "at_tick": 0,
+          "type": "pomkotsmechs:activate_entities",
+          "selector": {
+            "base_class": "pomkotsmechs:base_boss",
+            "ai_mode": "inactive",
+            "group": "sleeper",
+            "limit": 1
+          },
+          "group": "awake",
+          "activation_mode": "instant",
+          "initial_hate": 200,
+          "targets": "owner",
+          "on_failure": "restore",
+          "preserve_health_on_restore": true
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 400
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-112 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-112 result=${result}"
+    ]
+  }
+}

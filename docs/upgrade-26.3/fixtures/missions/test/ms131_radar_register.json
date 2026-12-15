@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-131 radar register"
+  },
+  "stages": [
+    {
+      "id": "nether",
+      "objective": {
+        "text": "네더에서 등록"
+      },
+      "time_limit_ticks": 200,
+      "events": [
+        {
+          "id": "tp",
+          "at_tick": 0,
+          "type": "pomkotsmechs:teleport_players",
+          "position": {
+            "type": "absolute",
+            "dimension": "minecraft:the_nether",
+            "x": 0.5,
+            "y": 128,
+            "z": 0.5
+          }
+        },
+        {
+          "id": "reg",
+          "at_tick": 20,
+          "type": "pomkotsmechs:command",
+          "source": "owner",
+          "suppress_output": false,
+          "command": "pomkots:register_radartarget @s MS131_N coord ~ ~ ~"
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 40
+      }
+    },
+    {
+      "id": "end",
+      "objective": {
+        "text": "엔드에서 등록"
+      },
+      "time_limit_ticks": 200,
+      "events": [
+        {
+          "id": "tp",
+          "at_tick": 0,
+          "type": "pomkotsmechs:teleport_players",
+          "position": {
+            "type": "absolute",
+            "dimension": "minecraft:the_end",
+            "x": 0.5,
+            "y": 100,
+            "z": 0.5
+          }
+        },
+        {
+          "id": "reg",
+          "at_tick": 20,
+          "type": "pomkotsmechs:command",
+          "source": "owner",
+          "suppress_output": false,
+          "command": "pomkots:register_radartarget @s MS131_E coord ~ ~ ~"
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 40
+      }
+    },
+    {
+      "id": "overworld",
+      "objective": {
+        "text": "오버월드에서 등록 + 같은 라벨 재등록"
+      },
+      "time_limit_ticks": 200,
+      "events": [
+        {
+          "id": "tp",
+          "at_tick": 0,
+          "type": "pomkotsmechs:teleport_players",
+          "position": {
+            "type": "anchor"
+          }
+        },
+        {
+          "id": "reg",
+          "at_tick": 20,
+          "type": "pomkotsmechs:command",
+          "source": "owner",
+          "suppress_output": false,
+          "command": "pomkots:register_radartarget @s MS131_O coord ~ ~ ~"
+        },
+        {
+          "id": "reg_dup",
+          "at_tick": 30,
+          "type": "pomkotsmechs:command",
+          "source": "owner",
+          "suppress_output": false,
+          "command": "pomkots:register_radartarget @s MS131_O coord ~10 ~ ~"
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 40
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-131 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-131 result=${result}"
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "type": "linear_sessions",
+  "start_fade": true,
+  "relative_to_target_yaw": true,
+  "sessions": [
+    {
+      "from": {
+        "x": 0,
+        "y": 2,
+        "z": 10
+      },
+      "to": {
+        "x": 0,
+        "y": 2,
+        "z": 4
+      },
+      "duration_ticks": 60,
+      "look_mode": "track"
+    },
+    {
+      "from": {
+        "x": 6,
+        "y": 3,
+        "z": 0
+      },
+      "to": {
+        "x": -6,
+        "y": 3,
+        "z": 0
+      },
+      "duration_ticks": 60,
+      "look_mode": "fixed"
+    }
+  ]
+}

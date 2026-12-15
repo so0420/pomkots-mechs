@@ -1,0 +1,153 @@
+{
+  "messages": [
+    {
+      "id": "pomkotsmechs:test/ms126_slim",
+      "speaker": {
+        "text": "MS-126 slim"
+      },
+      "portrait": {
+        "type": "player_model",
+        "texture": "minecraft:textures/entity/player/slim/alex.png",
+        "model": "slim",
+        "yaw": -20,
+        "pitch": 10,
+        "scale": 1,
+        "offset_x": 20,
+        "offset_y": 20,
+        "bust_up": true
+      },
+      "texts": [
+        {
+          "text": {
+            "text": "player_model slim: 팔이 얇게(3px) 보이고 offset/bust_up은 무시된다"
+          },
+          "duration_ticks": 100
+        }
+      ]
+    },
+    {
+      "id": "pomkotsmechs:test/ms126_wide",
+      "speaker": {
+        "text": "MS-126 wide"
+      },
+      "portrait": {
+        "type": "player_model",
+        "texture": "minecraft:textures/entity/player/wide/steve.png",
+        "model": "wide",
+        "yaw": -20,
+        "pitch": 10
+      },
+      "texts": [
+        {
+          "text": {
+            "text": "player_model wide: 비교 기준"
+          },
+          "duration_ticks": 100
+        }
+      ]
+    },
+    {
+      "id": "pomkotsmechs:test/ms126_entity_plain",
+      "speaker": {
+        "text": "MS-126 entity plain"
+      },
+      "portrait": {
+        "type": "entity_model",
+        "entity": "minecraft:zombie",
+        "yaw": 20,
+        "scale": 1
+      },
+      "texts": [
+        {
+          "text": {
+            "text": "entity_model 기본 배치"
+          },
+          "duration_ticks": 100
+        }
+      ]
+    },
+    {
+      "id": "pomkotsmechs:test/ms126_entity_offset",
+      "speaker": {
+        "text": "MS-126 entity offset"
+      },
+      "portrait": {
+        "type": "entity_model",
+        "entity": "minecraft:zombie",
+        "yaw": 20,
+        "offset_x": 16,
+        "offset_y": -12
+      },
+      "texts": [
+        {
+          "text": {
+            "text": "entity_model offset_x 16 / offset_y -12"
+          },
+          "duration_ticks": 100
+        }
+      ]
+    },
+    {
+      "id": "pomkotsmechs:test/ms126_entity_bust",
+      "speaker": {
+        "text": "MS-126 entity bust_up"
+      },
+      "portrait": {
+        "type": "entity_model",
+        "entity": "minecraft:zombie",
+        "yaw": 20,
+        "bust_up": true
+      },
+      "texts": [
+        {
+          "text": {
+            "text": "entity_model bust_up: 1.5배 확대, 상반신 위주"
+          },
+          "duration_ticks": 100
+        }
+      ]
+    },
+    {
+      "id": "pomkotsmechs:test/ms126_texture_offset",
+      "speaker": {
+        "text": "MS-126 texture"
+      },
+      "portrait": {
+        "type": "texture",
+        "texture": "pomkotsmechs:textures/entity/pms01.png",
+        "yaw": 90,
+        "pitch": 30,
+        "scale": 2,
+        "offset_x": 30,
+        "offset_y": 30,
+        "bust_up": true
+      },
+      "texts": [
+        {
+          "text": {
+            "text": "texture 초상: yaw/pitch/scale/offset/bust_up 모두 무시"
+          },
+          "duration_ticks": 100
+        }
+      ]
+    },
+    {
+      "id": "pomkotsmechs:test/ms126_entity_nonliving",
+      "speaker": {
+        "text": "MS-126 non-living"
+      },
+      "portrait": {
+        "type": "entity_model",
+        "entity": "minecraft:minecart"
+      },
+      "texts": [
+        {
+          "text": {
+            "text": "LivingEntity가 아닌 엔티티: 초상 배경만 표시"
+          },
+          "duration_ticks": 100
+        }
+      ]
+    }
+  ]
+}

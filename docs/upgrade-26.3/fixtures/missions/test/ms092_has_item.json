@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-92 player_has_item"
+  },
+  "settings": {
+    "participant_mode": "team"
+  },
+  "stages": [
+    {
+      "id": "owner3",
+      "objective": {
+        "text": "소유자: 에메랄드 3개"
+      },
+      "time_limit_ticks": 2400,
+      "events": [
+        {
+          "id": "s1",
+          "at_tick": 0,
+          "type": "pomkotsmechs:command",
+          "command": "say MS-92 owner3"
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:player_has_item",
+        "item": "minecraft:emerald",
+        "count": 3
+      }
+    },
+    {
+      "id": "any",
+      "objective": {
+        "text": "참가자 중 누구든 금괴 1개"
+      },
+      "time_limit_ticks": 2400,
+      "events": [
+        {
+          "id": "s2",
+          "at_tick": 0,
+          "type": "pomkotsmechs:command",
+          "command": "say MS-92 any"
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:player_has_item",
+        "item": "minecraft:gold_ingot",
+        "target": "participants",
+        "mode": "any"
+      }
+    },
+    {
+      "id": "all",
+      "objective": {
+        "text": "참가자 전원 철 투구 1개"
+      },
+      "time_limit_ticks": 2400,
+      "events": [
+        {
+          "id": "s3",
+          "at_tick": 0,
+          "type": "pomkotsmechs:command",
+          "command": "say MS-92 all"
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:player_has_item",
+        "item": "minecraft:iron_helmet",
+        "target": "participants",
+        "mode": "all"
+      }
+    },
+    {
+      "id": "unknown",
+      "objective": {
+        "text": "없는 아이템 ID(5초 뒤 시간 성공)"
+      },
+      "time_limit_ticks": 100,
+      "time_limit_result": "success",
+      "events": [
+        {
+          "id": "s4",
+          "at_tick": 0,
+          "type": "pomkotsmechs:command",
+          "command": "say MS-92 unknown"
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:player_has_item",
+        "item": "pomkotsmechs:no_such_item"
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-92 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-92 result=${result}"
+    ]
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-116 marker tags"
+  },
+  "stages": [
+    {
+      "id": "tags",
+      "objective": {
+        "text": "마커 색·표시 여부 확인(20초)"
+      },
+      "time_limit_ticks": 600,
+      "events": [
+        {
+          "id": "tagged",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "tagged",
+          "entries": [
+            {
+              "entity": "minecraft:pig",
+              "position": {
+                "type": "anchor",
+                "x": 4
+              },
+              "nbt": "{NoAI:1b,Tags:[\"pomkots_mission_hostile_marker\"]}"
+            },
+            {
+              "entity": "minecraft:pig",
+              "position": {
+                "type": "anchor",
+                "z": 4
+              },
+              "nbt": "{NoAI:1b}"
+            },
+            {
+              "entity": "minecraft:husk",
+              "position": {
+                "type": "anchor",
+                "x": -4
+              },
+              "nbt": "{NoAI:1b,Tags:[\"pomkots_mission_hide_marker\"]}"
+            },
+            {
+              "entity": "minecraft:husk",
+              "position": {
+                "type": "anchor",
+                "z": -4
+              },
+              "nbt": "{NoAI:1b}"
+            }
+          ]
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 400
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-116 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-116 result=${result}"
+    ]
+  }
+}

@@ -1,0 +1,178 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-93 allow_empty"
+  },
+  "stages": [
+    {
+      "id": "A_never",
+      "objective": {
+        "text": "스폰 안 된 그룹(5초 대기 예상)"
+      },
+      "time_limit_ticks": 100,
+      "time_limit_result": "success",
+      "success_grace_ticks": 0,
+      "events": [
+        {
+          "id": "say_A_never",
+          "at_tick": 0,
+          "type": "pomkotsmechs:command",
+          "command": "say MS-93 A_never"
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:all_tracked_entities_dead",
+        "group": "ghost"
+      }
+    },
+    {
+      "id": "B_empty_ok",
+      "objective": {
+        "text": "require_group_spawned false + allow_empty true(즉시)"
+      },
+      "time_limit_ticks": 100,
+      "time_limit_result": "success",
+      "success_grace_ticks": 0,
+      "events": [
+        {
+          "id": "say_B_empty_ok",
+          "at_tick": 0,
+          "type": "pomkotsmechs:command",
+          "command": "say MS-93 B_empty_ok"
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:all_tracked_entities_dead",
+        "group": "ghost",
+        "require_group_spawned": false,
+        "allow_empty": true
+      }
+    },
+    {
+      "id": "C_src_default",
+      "objective": {
+        "text": "생성원 없는 그룹, 기본값(즉시)"
+      },
+      "time_limit_ticks": 100,
+      "time_limit_result": "success",
+      "success_grace_ticks": 0,
+      "events": [
+        {
+          "id": "say_C_src_default",
+          "at_tick": 0,
+          "type": "pomkotsmechs:command",
+          "command": "say MS-93 C_src_default"
+        },
+        {
+          "id": "spawn_src",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "src",
+          "entries": [
+            {
+              "entity": "minecraft:armor_stand",
+              "position": {
+                "type": "anchor",
+                "x": 3
+              }
+            }
+          ]
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:spawn_sources_completed",
+        "group": "src"
+      }
+    },
+    {
+      "id": "D_src_strict",
+      "objective": {
+        "text": "생성원 없는 그룹, allow_empty false(5초)"
+      },
+      "time_limit_ticks": 100,
+      "time_limit_result": "success",
+      "success_grace_ticks": 0,
+      "events": [
+        {
+          "id": "say_D_src_strict",
+          "at_tick": 0,
+          "type": "pomkotsmechs:command",
+          "command": "say MS-93 D_src_strict"
+        },
+        {
+          "id": "spawn_src2",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "src2",
+          "entries": [
+            {
+              "entity": "minecraft:armor_stand",
+              "position": {
+                "type": "anchor",
+                "x": -3
+              }
+            }
+          ]
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:spawn_sources_completed",
+        "group": "src2",
+        "allow_empty": false
+      }
+    },
+    {
+      "id": "E_src_never",
+      "objective": {
+        "text": "스폰 안 된 그룹, 기본값(5초)"
+      },
+      "time_limit_ticks": 100,
+      "time_limit_result": "success",
+      "success_grace_ticks": 0,
+      "events": [
+        {
+          "id": "say_E_src_never",
+          "at_tick": 0,
+          "type": "pomkotsmechs:command",
+          "command": "say MS-93 E_src_never"
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:spawn_sources_completed",
+        "group": "never"
+      }
+    },
+    {
+      "id": "F_src_never_loose",
+      "objective": {
+        "text": "스폰 안 된 그룹, require_group_spawned false(즉시)"
+      },
+      "time_limit_ticks": 100,
+      "time_limit_result": "success",
+      "success_grace_ticks": 0,
+      "events": [
+        {
+          "id": "say_F_src_never_loose",
+          "at_tick": 0,
+          "type": "pomkotsmechs:command",
+          "command": "say MS-93 F_src_never_loose"
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:spawn_sources_completed",
+        "group": "never",
+        "require_group_spawned": false
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-93 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-93 result=${result}"
+    ]
+  }
+}

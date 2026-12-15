@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-91 entity_dead"
+  },
+  "stages": [
+    {
+      "id": "tracked",
+      "objective": {
+        "text": "돼지 1마리 처치(tracked_entity_dead)"
+      },
+      "time_limit_ticks": 2400,
+      "cleanup_tracked_entities": true,
+      "events": [
+        {
+          "id": "spawn1",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "pigs1",
+          "entries": [
+            {
+              "entity": "minecraft:pig",
+              "count": 3,
+              "position": {
+                "type": "anchor",
+                "x": 4
+              },
+              "spread": {
+                "x": 4,
+                "z": 4
+              },
+              "nbt": "{NoAI:1b}"
+            }
+          ]
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:tracked_entity_dead",
+        "group": "pigs1"
+      }
+    },
+    {
+      "id": "alias",
+      "objective": {
+        "text": "돼지 1마리 처치(entity_dead)"
+      },
+      "time_limit_ticks": 2400,
+      "cleanup_tracked_entities": true,
+      "events": [
+        {
+          "id": "spawn2",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "pigs2",
+          "entries": [
+            {
+              "entity": "minecraft:pig",
+              "count": 3,
+              "position": {
+                "type": "anchor",
+                "x": -4
+              },
+              "spread": {
+                "x": 4,
+                "z": 4
+              },
+              "nbt": "{NoAI:1b}"
+            }
+          ]
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:entity_dead",
+        "group": "pigs2"
+      }
+    },
+    {
+      "id": "all",
+      "objective": {
+        "text": "돼지 전부 처치(all_tracked_entities_dead)"
+      },
+      "time_limit_ticks": 2400,
+      "events": [
+        {
+          "id": "spawn3",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "pigs3",
+          "entries": [
+            {
+              "entity": "minecraft:pig",
+              "count": 3,
+              "position": {
+                "type": "anchor",
+                "z": 4
+              },
+              "spread": {
+                "x": 4,
+                "z": 4
+              },
+              "nbt": "{NoAI:1b}"
+            }
+          ]
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:all_tracked_entities_dead",
+        "group": "pigs3"
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-91 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-91 result=${result}"
+    ]
+  }
+}

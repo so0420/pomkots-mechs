@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-113 piloted mech options"
+  },
+  "stages": [
+    {
+      "id": "guard",
+      "objective": {
+        "text": "기체를 파손시키면 성공"
+      },
+      "time_limit_ticks": 6000,
+      "events": [
+        {
+          "id": "guard",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_piloted_mech",
+          "group": "guard",
+          "position": {
+            "type": "anchor",
+            "x": 6
+          },
+          "yaw": 90,
+          "objective_entity": "mech",
+          "pilot": {
+            "license": "intermediate",
+            "role": "guardian",
+            "action_range": 12
+          },
+          "mech": {
+            "parts": {
+              "head": "pomkotsmechs:rustyhead",
+              "body": "pomkotsmechs:rustybody",
+              "arms": "pomkotsmechs:rustyarm",
+              "legs": "pomkotsmechs:rustylegs",
+              "generator": "pomkotsmechs:shiga",
+              "booster": "pomkotsmechs:narita"
+            },
+            "weapons": {
+              "right_hand": "pomkotsmechs:shakuji",
+              "left_hand": "pomkotsmechs:tenpou",
+              "right_shoulder": "pomkotsmechs:kawasemi",
+              "left_shoulder": "pomkotsmechs:kutara"
+            },
+            "texture_color": 3,
+            "supply_consumables": true,
+            "additional_circuits": [
+              {
+                "prefix": "pomkotsmechs:offence",
+                "rarity": "rare",
+                "skills": [
+                  "pomkotsmechs:rifle_attack_up_2",
+                  "pomkotsmechs:target_assist_soft"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:all_tracked_entities_dead",
+        "group": "guard"
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-113 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-113 result=${result}"
+    ]
+  }
+}

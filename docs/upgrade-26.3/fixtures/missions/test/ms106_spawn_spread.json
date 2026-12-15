@@ -1,0 +1,169 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-106 spread/radial/snap"
+  },
+  "stages": [
+    {
+      "id": "spawn",
+      "objective": {
+        "text": "배치 확인(60초, stop으로 조기 종료 가능)"
+      },
+      "time_limit_ticks": 1400,
+      "events": [
+        {
+          "id": "spread",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "spread",
+          "entries": [
+            {
+              "entity": "minecraft:armor_stand",
+              "count": 8,
+              "position": {
+                "type": "anchor",
+                "z": 8
+              },
+              "spread": {
+                "x": 10,
+                "y": 0,
+                "z": 2
+              },
+              "glowing": true
+            }
+          ]
+        },
+        {
+          "id": "ring",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "ring",
+          "entries": [
+            {
+              "entity": "minecraft:armor_stand",
+              "count": 8,
+              "position": {
+                "type": "anchor"
+              },
+              "spread": {
+                "x": 50,
+                "z": 50
+              },
+              "radial_spread": {
+                "min_radius": 6,
+                "max_radius": 7
+              },
+              "show_marker": false,
+              "glowing": true,
+              "nbt": "{Tags:[\"ms106_ring\"]}"
+            }
+          ]
+        },
+        {
+          "id": "float",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "float",
+          "entries": [
+            {
+              "entity": "minecraft:armor_stand",
+              "count": 3,
+              "position": {
+                "type": "anchor",
+                "x": -6,
+                "y": 10,
+                "z": -8
+              },
+              "spread": {
+                "x": 4,
+                "z": 4
+              },
+              "nbt": "{NoGravity:1b,Tags:[\"ms106_float\"]}"
+            },
+            {
+              "entity": "minecraft:armor_stand",
+              "count": 3,
+              "position": {
+                "type": "anchor",
+                "x": 6,
+                "y": 10,
+                "z": -8
+              },
+              "spread": {
+                "x": 4,
+                "z": 4
+              },
+              "snap_to_surface": true,
+              "nbt": "{NoGravity:1b,Tags:[\"ms106_snap\"]}"
+            }
+          ]
+        },
+        {
+          "id": "mixed",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "mixed",
+          "entries": [
+            {
+              "entities": [
+                "minecraft:cow",
+                "minecraft:sheep"
+              ],
+              "count": 6,
+              "position": {
+                "type": "anchor",
+                "x": -10
+              },
+              "spread": {
+                "x": 4,
+                "z": 4
+              },
+              "nbt": "{NoAI:1b}"
+            }
+          ]
+        },
+        {
+          "id": "persist",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "persist",
+          "entries": [
+            {
+              "entity": "minecraft:husk",
+              "position": {
+                "type": "anchor",
+                "x": 10,
+                "z": -3
+              },
+              "persistent": true,
+              "nbt": "{NoAI:1b,Tags:[\"ms106_persist\"]}"
+            },
+            {
+              "entity": "minecraft:husk",
+              "position": {
+                "type": "anchor",
+                "x": 10,
+                "z": 3
+              },
+              "nbt": "{NoAI:1b,Tags:[\"ms106_plain\"]}"
+            }
+          ]
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 1200
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-106 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-106 result=${result}"
+    ]
+  }
+}

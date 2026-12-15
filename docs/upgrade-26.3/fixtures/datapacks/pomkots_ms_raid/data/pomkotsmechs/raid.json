@@ -1,0 +1,53 @@
+{
+  "ms128_spawn_random": {
+    "type": "sweep",
+    "display_name": "MS-128",
+    "waves": [
+      {
+        "title": "MS-128 Sweep",
+        "sub_title": "spawn_random",
+        "duration_ticks": 1200,
+        "events": [
+          {
+            "id": "r1",
+            "type": "spawn_random",
+            "trigger_type": "time",
+            "trigger_tick": 20,
+            "message": "MS-128 r1 open area",
+            "amount": 4,
+            "range_x": 6,
+            "range_y": 0,
+            "range_z": 6,
+            "spawn_mobs_in_closed_area": false,
+            "spawn_targets": [
+              {
+                "mob_type": "pomkotsmechs:pms01",
+                "snbt": "{Glowing:1b}"
+              }
+            ]
+          },
+          {
+            "id": "r2",
+            "type": "spawn_random",
+            "trigger_type": "time",
+            "trigger_tick": 60,
+            "message": "MS-128 r2 closed area",
+            "amount": 4,
+            "range_x": 10,
+            "range_y": 4,
+            "range_z": 10,
+            "spawn_mobs_in_closed_area": true,
+            "spawn_targets": [
+              {
+                "mob_type": "pomkotsmechs:pmss01"
+              },
+              {
+                "mob_type": "minecraft:zombie"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

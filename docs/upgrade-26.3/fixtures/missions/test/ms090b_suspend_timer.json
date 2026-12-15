@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-90b suspend timer"
+  },
+  "settings": {
+    "owner_disconnect": "suspend"
+  },
+  "stages": [
+    {
+      "id": "wait",
+      "objective": {
+        "text": "20초 제한(접속 종료 중에도 흐르는지 확인)"
+      },
+      "time_limit_ticks": 400,
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 2400
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-90b result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-90b result=${result}"
+    ]
+  }
+}

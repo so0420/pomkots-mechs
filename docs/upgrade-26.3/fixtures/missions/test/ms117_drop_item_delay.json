@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-117 drop_item pickup_delay"
+  },
+  "stages": [
+    {
+      "id": "pick",
+      "objective": {
+        "text": "발밑 다이아몬드 줍기"
+      },
+      "time_limit_ticks": 1200,
+      "events": [
+        {
+          "id": "drop",
+          "at_tick": 0,
+          "type": "pomkotsmechs:drop_item",
+          "group": "loot",
+          "item": {
+            "id": "minecraft:diamond",
+            "count": 2
+          },
+          "position": {
+            "type": "anchor",
+            "y": 0.5
+          },
+          "pickup_delay": 100,
+          "cleanup_policy": "discard"
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:tracked_item_acquired",
+        "group": "loot"
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-117 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-117 result=${result}"
+    ]
+  }
+}

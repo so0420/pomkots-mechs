@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "type": "direct_approach",
+  "start_fade": false,
+  "duration_ticks": 80,
+  "rotation_duration_ticks": 20,
+  "movement_delay_ticks": 10,
+  "approach_distance": 5,
+  "target_height": 3
+}

@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-105 success_grace_ticks"
+  },
+  "stages": [
+    {
+      "id": "grace",
+      "objective": {
+        "text": "2초 뒤 성공 확정, 10초 유예"
+      },
+      "time_limit_ticks": 2400,
+      "success_grace_ticks": 200,
+      "presentation": {
+        "on_success": {
+          "title": {
+            "text": "MS-105 STAGE CLEAR"
+          },
+          "duration_ticks": 40
+        },
+        "on_failure": {
+          "title": {
+            "text": "MS-105 STAGE FAILED"
+          },
+          "duration_ticks": 40
+        }
+      },
+      "events": [
+        {
+          "id": "start",
+          "at_tick": 0,
+          "type": "pomkotsmechs:command",
+          "command": "say MS-105 stage start"
+        },
+        {
+          "id": "before_grace",
+          "at_tick": 38,
+          "type": "pomkotsmechs:command",
+          "command": "say MS-105 grace begins now"
+        },
+        {
+          "id": "inside_grace",
+          "at_tick": 100,
+          "type": "pomkotsmechs:command",
+          "command": "say MS-105 tick100 event (must not appear)"
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 40
+      },
+      "failure": {
+        "type": "pomkotsmechs:any_of",
+        "conditions": [
+          {
+            "type": "pomkotsmechs:elapsed_time",
+            "ticks": 60
+          },
+          {
+            "type": "pomkotsmechs:player_has_item",
+            "item": "minecraft:stick"
+          }
+        ]
+      }
+    },
+    {
+      "id": "end",
+      "objective": {
+        "text": "종료"
+      },
+      "time_limit_ticks": 200,
+      "events": [
+        {
+          "id": "end",
+          "at_tick": 0,
+          "type": "pomkotsmechs:command",
+          "command": "say MS-105 stage end"
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 20
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-105 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-105 result=${result}"
+    ]
+  }
+}

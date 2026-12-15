@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-119 command options"
+  },
+  "stages": [
+    {
+      "id": "cmd",
+      "objective": {
+        "text": "명령 이벤트 5종(7초)"
+      },
+      "time_limit_ticks": 400,
+      "events": [
+        {
+          "id": "owner_feedback",
+          "at_tick": 20,
+          "type": "pomkotsmechs:command",
+          "source": "owner",
+          "suppress_output": false,
+          "command": "setblock ~ ~3 ~ minecraft:gold_block"
+        },
+        {
+          "id": "owner_silent",
+          "at_tick": 40,
+          "type": "pomkotsmechs:command",
+          "source": "owner",
+          "command": "setblock ~ ~4 ~ minecraft:diamond_block"
+        },
+        {
+          "id": "owner_perm0_say",
+          "at_tick": 60,
+          "type": "pomkotsmechs:command",
+          "source": "owner",
+          "permission": 0,
+          "suppress_output": false,
+          "command": "say MS-119 this line must not appear"
+        },
+        {
+          "id": "server_feedback",
+          "at_tick": 80,
+          "type": "pomkotsmechs:command",
+          "source": "server",
+          "suppress_output": false,
+          "command": "/setblock ~ ~ ~2 minecraft:emerald_block"
+        },
+        {
+          "id": "owner_perm2_say",
+          "at_tick": 100,
+          "type": "pomkotsmechs:command",
+          "source": "owner",
+          "permission": 2,
+          "command": "say MS-119 permission two"
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 140
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-119 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-119 result=${result}"
+    ]
+  }
+}

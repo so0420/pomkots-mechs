@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-98 anchor_facing"
+  },
+  "stages": [
+    {
+      "id": "facing",
+      "objective": {
+        "text": "앵커 전방 8블록 마커로 이동"
+      },
+      "time_limit_ticks": 2400,
+      "events": [
+        {
+          "id": "fwd",
+          "at_tick": 0,
+          "type": "pomkotsmechs:position_marker",
+          "group": "fwd",
+          "position": {
+            "type": "anchor_facing",
+            "forward": 8
+          },
+          "display_height": 3
+        },
+        {
+          "id": "right",
+          "at_tick": 0,
+          "type": "pomkotsmechs:position_marker",
+          "group": "right",
+          "position": {
+            "type": "anchor_facing",
+            "right": 5,
+            "up": 2
+          },
+          "hostile": true
+        },
+        {
+          "id": "stand",
+          "at_tick": 5,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "stand",
+          "entries": [
+            {
+              "entity": "minecraft:armor_stand",
+              "position": {
+                "type": "anchor_facing",
+                "forward": 4,
+                "right": -2
+              },
+              "glowing": true,
+              "nbt": "{NoGravity:1b}"
+            }
+          ]
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:player_reached",
+        "position": {
+          "type": "anchor_facing",
+          "forward": 8
+        },
+        "radius": 2
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-98 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-98 result=${result}"
+    ]
+  }
+}

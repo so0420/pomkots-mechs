@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-101b cross dimension"
+  },
+  "loaded_areas": [
+    {
+      "from": {
+        "type": "anchor",
+        "x": -8,
+        "z": -8
+      },
+      "to": {
+        "type": "absolute",
+        "dimension": "minecraft:the_nether",
+        "x": 8,
+        "y": 64,
+        "z": 8
+      }
+    }
+  ],
+  "stages": [
+    {
+      "id": "never",
+      "time_limit_ticks": 100,
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 20
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-101b result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-101b result=${result}"
+    ]
+  }
+}

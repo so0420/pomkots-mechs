@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "type": "orbit",
+  "start_fade": false,
+  "duration_ticks": 90,
+  "radius": 8,
+  "height": 4,
+  "angular_speed_degrees": 4,
+  "clockwise": true
+}

@@ -4,7 +4,7 @@
 > 기대 결과는 **코드 분석 기반**이며 1.20.1 실기 확인 전이다. 이 파일 끝의 "기준선 메모"는 현재 코드의 버그성 동작으로, 업그레이드 후 회귀로 오인하지 말 것.
 
 > 대상: Pomkots Mechs 1.20.1(Architectury: Fabric/Forge, GeckoLib 4.4.9)을 MC 26.3으로 올린 뒤 게임 안에서 확인하는 회귀 테스트.
-> 공통 준비: 크리에이티브 테스트 월드, 치트 허용, `/gamerule keepInventory false`. 서버 동기화 확인용으로 데디케이티드 서버 1회 + 싱글 1회를 권장한다.
+> 공통 준비: 크리에이티브 테스트 월드, 치트 허용, `/gamerule keepInventory false`(26.3: `keep_inventory`). 파츠 레벨 수치를 보는 항목(I-07, I-50, I-52, I-107 등)은 Cloth Config에서 enablePartsLevelCompatibility=false로 둔다(기본값 true에서는 레벨이 항상 최대로 읽힌다, 기준선 메모). 설정을 바꾼 뒤에는 새로 받은 아이템으로 확인한다(툴팁이 클라이언트 쪽 레벨 값을 덮어쓰기 때문, BasePartsItem.java:168-200). 서버 동기화 확인용으로 데디케이티드 서버 1회 + 싱글 1회를 권장한다.
 > 표기: `pm:` = `pomkotsmechs:`. 레벨·수치는 `data/pomkotsmechs/parts.json` 기준이다.
 
 ## 공통: 파츠 데이터·레벨·툴팁
@@ -16,11 +16,11 @@
 - [ ] **I-02 파츠 레벨 NBT 기본값** 🔴
   - 준비: `/give @s pomkotsmechs:denebhead` (NBT 없음)
   - 절차: 툴팁의 Level을 확인한 뒤 `/data get entity @s SelectedItem` 을 실행한다.
-  - 기대: NBT가 없으면 maxLevel(=level_param 개수, deneb=5)로 간주하고 기록한다. 키는 `pomkotsmechsLevel`(콜론 없음)이다. 26.x에서는 custom_data 컴포넌트에 같은 값이 있어야 한다.
+  - 기대: NBT가 없으면 maxLevel(=level_param 개수, deneb=5)로 간주해 툴팁에 Lv5가 보인다. 이 값이 서버 쪽 NBT(`/data get`)에도 바로 기록되는지는 1.20.1에서 먼저 실측해 기록한다. 키는 `pomkotsmechsLevel`(콜론 없음)이다. 26.x에서는 custom_data 컴포넌트에 같은 값이 있어야 한다.
 - [ ] **I-03 enablePartsLevelCompatibility 설정** 🟡
   - 준비: Cloth Config 화면에서 enablePartsLevelCompatibility=true로 바꾸고, 파츠 작업대에서 Lv1 파츠 1개를 만든다.
   - 절차: 툴팁의 Level을 본다. 그다음 설정을 false로 되돌리고 다시 본다.
-  - 기대(현재 동작): true일 때는 "Level" 키를 읽는데, 쓰기는 늘 `pomkotsmechsLevel`에 하므로 항상 최대 레벨로 보인다. false로 돌리면 실제 레벨(1)이 보인다. 기준선 메모를 참고한다.
+  - 기대(현재 동작): true일 때는 "Level" 키를 읽는데, 쓰기는 늘 `pomkotsmechsLevel`에 하므로 항상 최대 레벨로 보인다. false로 돌린 뒤 새로 만든 Lv1 파츠에서는 실제 레벨(1)이 보인다. true 상태에서 툴팁을 본 기존 아이템의 표시는 1.20.1에서 먼저 실측해 기록한다. 기준선 메모를 참고한다.
 ### 툴팁 공통
 - [ ] **I-04 파츠 툴팁 항목 구성** 🟡
   - 준비: `/give @s pomkotsmechs:deneblegs`, `pomkotsmechs:chiba`, `pomkotsmechs:narita`, `pomkotsmechs:protosbunit`
@@ -164,7 +164,7 @@
 
 ## 회로(Circuit)
 - [ ] **I-36 회로 지급과 자동 감정** 🔴
-  - 준비: `/give @s pomkotsmechs:circuits/circuit{Circuit:{Identified:0b,Prefix:"pomkotsmechs:defence",Rarity:"common"}}`
+  - 준비: `/give @s pomkotsmechs:circuits/circuit{Circuit:{Identified:0b,Prefix:"pomkotsmechs:defence",Rarity:"common"}}` (26.3 이식 전 형식 확인용: `/give @s pomkotsmechs:circuits/circuit[minecraft:custom_data={Circuit:{Identified:0b,Prefix:"pomkotsmechs:defence",Rarity:"common"}}]`. 이식 후 전용 컴포넌트를 쓰면 그 문법으로 바꾼다)
   - 절차: 받는 순간 툴팁을 보고, 1틱 뒤 다시 본다.
   - 기대: 서버의 inventoryTick에서 감정되어 "Unidentified"가 사라지고 스킬 1개(armor_up_1 또는 stability_1)가 표시된다. NBT는 `Circuit.Identified=1b`, `Skills` 리스트. NBT 없이 /give 하면 Balanced/Common으로 감정된다.
 - [ ] **I-37 크리에이티브 탭의 회로 샘플** 🟡
@@ -224,13 +224,13 @@
 - [ ] **I-50 파츠 제작 성공** 🔴
   - 준비: `/give` 로 `pm:blue_print_deneb 1`, `pm:p_titanium_ingot 12`, `minecraft:iron_ingot 12`, `minecraft:coal 12`, `minecraft:redstone 12`, `pm:materials/heavy_mech_armor_shard 4`, `pm:materials/heavy_mech_circuit_board 3` 을 받는다.
   - 절차: denebhead를 선택하고 제작 버튼을 누른다.
-  - 기대: 재료가 정확히 위 수량만큼 줄고(청사진 포함), 출력 슬롯에 Lv1 denebhead(durability 10, Weight 75)가 생긴다. NBT는 `pomkotsmechsLevel:1`.
+  - 기대: 재료가 정확히 위 수량만큼 줄고(청사진 포함), 출력 슬롯에 denebhead(Weight 75)가 생기고 서버 쪽 NBT는 `pomkotsmechsLevel:1`이다. 툴팁의 Lv1(durability 10)은 enablePartsLevelCompatibility=false일 때만 보이고, 기본값 true에서는 Lv5(durability 35)로 보인다(기준선 메모).
 - [ ] **I-51 제작 실패 메시지** 🟢
   - 준비: I-50 직후(출력 슬롯이 찬 상태). 재료가 부족한 상태도 따로 준비한다.
   - 절차: 다시 제작 버튼을 누른다.
   - 기대: 출력 슬롯이 차 있으면 "Output slot is full"(partsworkbench.01), 재료가 부족하면 "Not enough materials in your inventory"(03)가 뜨고 재료는 줄지 않는다.
 - [ ] **I-52 파츠 강화 성공** 🔴
-  - 준비: 입력 슬롯에 Lv1 denebhead를 넣고, `p_titanium_ingot 3, iron_ingot 3, coal 3, redstone 3, materials/heavy_mech_armor_shard 1` 을 준비한다.
+  - 준비: Cloth Config에서 enablePartsLevelCompatibility=false로 바꾼 뒤 입력 슬롯에 Lv1 denebhead를 넣고, `p_titanium_ingot 3, iron_ingot 3, coal 3, redstone 3, materials/heavy_mech_armor_shard 1` 을 준비한다.
   - 절차: 강화 탭에서 강화 버튼을 누른다.
   - 기대: recipes[1]만큼 재료가 줄고 Lv2가 된다(durability 15). 레벨별 행 목록에서 현재 레벨에 "Current"가 표시된다.
 - [ ] **I-53 강화 실패 조건** 🟢
@@ -392,7 +392,7 @@
   - 절차: 등록 명령을 실행하고 레이더를 우클릭한다.
   - 기대(현재 동작): 명령은 데이터패드에만 등록하므로 레이더 단독으로는 목록이 비어 있다. 대상을 고르는 순서는 메인핸드 → 오프핸드 → 인벤토리의 첫 데이터패드이다.
 - [ ] **I-90 사망 시 키카드·레이더 유지** 🟡
-  - 준비: keepInventory false. 인벤토리에 키카드, 레이더, 데이터패드, 철을 둔다.
+  - 준비: keepInventory false(26.3: `keep_inventory`). 인벤토리에 키카드, 레이더, 데이터패드, 철을 둔다.
   - 절차: `/kill @s` 후 리스폰한다.
   - 기대: KEYCARD와 RADAR는 새 인벤토리에 복사되어 남는다. 데이터패드와 철은 떨어진다(PLAYER_CLONE 처리).
 
@@ -404,7 +404,7 @@
 - [ ] **I-92 수리 키트** 🟡
   - 준비: `/give @s pomkotsmechs:repairkit 8`, 체력이 깎인 pmvc01과 만피 pmvc01.
   - 절차: 각각 우클릭한다.
-  - 기대: 깎인 기체는 체력 +100, HAPPY_VILLAGER 파티클 10개, PLAYER_LEVELUP 소리가 나오고 키트가 1개 줄어든다. 만피 기체는 반응이 없다.
+  - 기대: 깎인 기체는 체력 +100, HAPPY_VILLAGER 파티클 10개, PLAYER_LEVELUP 소리가 나오고 키트가 1개 줄어든다. 만피 기체는 수리되지 않고 키트도 줄지 않는다. 다만 Pmvc01.interact가 PASS하지 않으므로, 잠기지 않고 고장나지 않은 빈 기체라면 일반 우클릭처럼 탑승한다(Shift+우클릭이면 아무 일도 없다).
 - [ ] **I-93 터렛 설치** 🟡
   - 준비: `/give @s pomkotsmechs:turret01`, `/setblock ~ ~-1 ~3 minecraft:netherite_block`
   - 절차: 네더라이트 블록을 바라보며(20블록 이내) 우클릭한다. 다른 블록에 대고도 해 본다.
@@ -468,7 +468,8 @@
 
 ## 엔드투엔드
 - [ ] **I-107 E2E-1: 파츠 제작부터 출격까지** 🔴
-  - 준비: 서바이벌. `corestone_pmvc01`, 파츠 작업대, 메카 작업대, 그리고 I-50 수량대로 deneb 4부위 + shakuji + shiga + narita 제작 재료와 청사진(`blue_print_deneb/shakuji/shiga/narita`), `magazinerifle 8`, `pellet 16`
+  - 준비: 서바이벌. Cloth Config에서 enablePartsLevelCompatibility=false로 둔다. `corestone_pmvc01`, 파츠 작업대, 메카 작업대, 그리고 parts.json recipes[0] 수량대로 deneb 4부위 + shakuji + shiga + narita 제작 재료, denebhead Lv2 강화 재료(recipes[1]), 청사진 `blue_print_deneb` 4개와 `blue_print_shakuji`·`blue_print_shiga`·`blue_print_narita` 각 1개(합계는 아래 "실행 불가/모호한 절차" 참고), `magazinerifle 8`, `pellet 16`
+  - 참고(재료 합계, parts.json recipes 기준, 제작 7개 + denebhead Lv2 강화 1회): `blue_print_deneb` 4, `blue_print_shakuji`·`blue_print_shiga`·`blue_print_narita` 각 1(청사진은 스택 1). `p_titanium_ingot`·`minecraft:iron_ingot`·`minecraft:coal`·`minecraft:redstone` 각 123, `materials/heavy_mech_armor_shard` 23, `materials/heavy_mech_circuit_board` 22, `materials/heavy_mech_power_cell_debris` 10, `materials/heavy_mech_high_torque_actuator` 3, `materials/heavy_mech_mgun_fragment` 2, `materials/heavy_mech_booster_debris` 4. 인벤토리에 다 들어가지 않으면 부위별로 나눠 `/give` 하며 진행한다.
   - 절차: ① 파츠 작업대에서 7개 파츠를 모두 제작하고 denebhead는 Lv2로 강화한다. ② 메카 작업대 뒤에 코어스톤으로 pmvc01을 소환한다. ③ 작업대 GUI에서 탭별로 장착하고, Auto Supply, 색 blue, 이름 "TEST-01"을 설정한다. ④ Get Card로 키카드를 받는다. ⑤ 탑승해 shakuji를 쏜다. ⑥ 하차한 뒤 키카드로 잠근다.
   - 기대: 재료가 레시피 수량만큼 정확히 줄어든다. Specs는 HP 285(head Lv2 15 + 90 + 30 + 50 + 100), Energy 200/1.5, Weight 1330/1800. 탄약 슬롯에 rifle 탄창이 자동으로 들어가고, 쏘면 탄이 1발씩 준다. 기체 전체가 파란 텍스처가 된다. 잠근 뒤에는 다른 플레이어가 작업대로 열 수 없다.
 - [ ] **I-108 E2E-2: 보관·원격 호출·회로 강화** 🔴

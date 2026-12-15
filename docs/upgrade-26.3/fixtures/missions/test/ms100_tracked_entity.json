@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-100 tracked_entity"
+  },
+  "stages": [
+    {
+      "id": "lead",
+      "objective": {
+        "text": "기준 엔티티 주변 배치 확인(10초)"
+      },
+      "time_limit_ticks": 400,
+      "events": [
+        {
+          "id": "lead",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "lead",
+          "entries": [
+            {
+              "entity": "minecraft:armor_stand",
+              "position": {
+                "type": "anchor",
+                "z": 6
+              },
+              "yaw": 90,
+              "glowing": true
+            }
+          ]
+        },
+        {
+          "id": "follower",
+          "at_tick": 5,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "follower",
+          "entries": [
+            {
+              "entity": "minecraft:armor_stand",
+              "position": {
+                "type": "tracked_entity_facing",
+                "group": "lead",
+                "forward": 4,
+                "right": 2
+              },
+              "glowing": true,
+              "nbt": "{Small:1b}"
+            }
+          ]
+        },
+        {
+          "id": "above",
+          "at_tick": 5,
+          "type": "pomkotsmechs:position_marker",
+          "group": "above",
+          "position": {
+            "type": "tracked_entity",
+            "group": "lead",
+            "y": 3
+          }
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 200
+      }
+    },
+    {
+      "id": "lost",
+      "objective": {
+        "text": "보존하지 않은 그룹 참조"
+      },
+      "time_limit_ticks": 400,
+      "events": [
+        {
+          "id": "again",
+          "at_tick": 0,
+          "type": "pomkotsmechs:position_marker",
+          "group": "again",
+          "position": {
+            "type": "tracked_entity",
+            "group": "lead",
+            "y": 3
+          }
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 100
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-100 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-100 result=${result}"
+    ]
+  }
+}

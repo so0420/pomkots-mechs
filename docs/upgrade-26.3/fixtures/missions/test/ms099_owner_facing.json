@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-99 owner_facing"
+  },
+  "stages": [
+    {
+      "id": "look",
+      "objective": {
+        "text": "배치 확인(30초)"
+      },
+      "time_limit_ticks": 800,
+      "events": [
+        {
+          "id": "front",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "front",
+          "entries": [
+            {
+              "entity": "minecraft:armor_stand",
+              "position": {
+                "type": "owner_facing",
+                "forward": 5
+              },
+              "glowing": true
+            }
+          ]
+        },
+        {
+          "id": "right",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "right",
+          "entries": [
+            {
+              "entity": "minecraft:armor_stand",
+              "position": {
+                "type": "owner_facing",
+                "right": 3,
+                "up": 1
+              },
+              "glowing": true,
+              "nbt": "{NoGravity:1b,Small:1b}"
+            }
+          ]
+        },
+        {
+          "id": "above",
+          "at_tick": 0,
+          "type": "pomkotsmechs:position_marker",
+          "group": "above",
+          "position": {
+            "type": "owner",
+            "y": 4
+          }
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 600
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-99 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-99 result=${result}"
+    ]
+  }
+}

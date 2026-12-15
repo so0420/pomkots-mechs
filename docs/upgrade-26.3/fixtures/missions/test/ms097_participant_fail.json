@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-97 participant_disconnect=fail"
+  },
+  "settings": {
+    "participant_mode": "team",
+    "participant_disconnect": "fail"
+  },
+  "stages": [
+    {
+      "id": "hold",
+      "objective": {
+        "text": "2분 유지(participant_disconnect=fail)"
+      },
+      "time_limit_ticks": 2400,
+      "time_limit_result": "success",
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 2400
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-97-fail result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-97-fail result=${result}"
+    ]
+  }
+}

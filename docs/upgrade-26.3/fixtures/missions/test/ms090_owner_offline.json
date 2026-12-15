@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-90 owner_offline"
+  },
+  "settings": {
+    "owner_disconnect": "suspend"
+  },
+  "stages": [
+    {
+      "id": "leave",
+      "objective": {
+        "text": "접속을 끊으면 성공"
+      },
+      "time_limit_ticks": 2400,
+      "success": {
+        "type": "pomkotsmechs:owner_offline"
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-90 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-90 result=${result}"
+    ]
+  }
+}

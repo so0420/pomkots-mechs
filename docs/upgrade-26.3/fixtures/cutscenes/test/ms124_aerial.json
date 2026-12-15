@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "type": "aerial_approach",
+  "start_fade": true,
+  "ascent_height": 30,
+  "ascent_duration_ticks": 40,
+  "turn_duration_ticks": 30,
+  "approach_duration_ticks": 60,
+  "approach_distance": 12,
+  "target_height": 6
+}

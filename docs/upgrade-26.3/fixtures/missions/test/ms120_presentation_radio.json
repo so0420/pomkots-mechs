@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-120 presentation/radio"
+  },
+  "stages": [
+    {
+      "id": "show",
+      "objective": {
+        "text": "연출 큐 확인(15초)"
+      },
+      "time_limit_ticks": 600,
+      "events": [
+        {
+          "id": "pres_default",
+          "at_tick": 0,
+          "type": "pomkotsmechs:mission_presentation",
+          "title": {
+            "text": "MS-120 A"
+          },
+          "message": {
+            "text": "style 생략(stage_start)"
+          },
+          "duration_ticks": 60
+        },
+        {
+          "id": "pres_custom",
+          "at_tick": 1,
+          "type": "pomkotsmechs:mission_presentation",
+          "title": {
+            "text": "MS-120 B"
+          },
+          "message": {
+            "text": "style anything"
+          },
+          "style": "anything",
+          "duration_ticks": 60,
+          "targets": "owner"
+        },
+        {
+          "id": "radio1",
+          "at_tick": 140,
+          "type": "pomkotsmechs:radio",
+          "message": "pomkotsmechs:samples/basic_welcome",
+          "targets": "owner"
+        },
+        {
+          "id": "radio2",
+          "at_tick": 145,
+          "type": "pomkotsmechs:radio",
+          "message": "pomkotsmechs:test/ms126_slim",
+          "interrupt": "queue"
+        },
+        {
+          "id": "radio3",
+          "at_tick": 150,
+          "type": "pomkotsmechs:radio",
+          "message": "pomkotsmechs:test/ms126_entity_bust",
+          "interrupt": "replace"
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 300
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-120 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-120 result=${result}"
+    ]
+  }
+}

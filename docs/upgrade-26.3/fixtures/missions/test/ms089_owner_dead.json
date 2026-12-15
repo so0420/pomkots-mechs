@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-89 owner_dead"
+  },
+  "settings": {
+    "owner_death": "ignore"
+  },
+  "stages": [
+    {
+      "id": "die",
+      "objective": {
+        "text": "사망하면 성공"
+      },
+      "time_limit_ticks": 1200,
+      "success": {
+        "type": "pomkotsmechs:owner_dead"
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-89 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-89 result=${result}"
+    ]
+  }
+}

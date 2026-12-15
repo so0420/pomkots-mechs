@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-102 mission_anchor"
+  },
+  "loaded_areas": [
+    {
+      "from": {
+        "type": "anchor",
+        "x": -24,
+        "y": -8,
+        "z": -24
+      },
+      "to": {
+        "type": "anchor",
+        "x": 24,
+        "y": 8,
+        "z": 24
+      }
+    }
+  ],
+  "stages": [
+    {
+      "id": "all",
+      "objective": {
+        "text": "같은 ID 앵커 3개에 일괄 배치"
+      },
+      "time_limit_ticks": 400,
+      "events": [
+        {
+          "id": "stands",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "at_anchors",
+          "entries": [
+            {
+              "entity": "minecraft:armor_stand",
+              "position": {
+                "type": "mission_anchor",
+                "id": "spawnpt",
+                "y": 1
+              },
+              "glowing": true
+            }
+          ]
+        },
+        {
+          "id": "marks",
+          "at_tick": 0,
+          "type": "pomkotsmechs:position_marker",
+          "group": "anchor_marks",
+          "position": {
+            "type": "mission_anchor",
+            "id": "spawnpt",
+            "y": 2
+          },
+          "display_height": 2
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 200
+      }
+    },
+    {
+      "id": "single",
+      "objective": {
+        "text": "단일 위치로 해석(중복 오류 예상)"
+      },
+      "time_limit_ticks": 400,
+      "events": [
+        {
+          "id": "tp_single",
+          "at_tick": 0,
+          "type": "pomkotsmechs:teleport_players",
+          "position": {
+            "type": "mission_anchor",
+            "id": "spawnpt",
+            "y": 1
+          }
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 100
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-102 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-102 result=${result}"
+    ]
+  }
+}

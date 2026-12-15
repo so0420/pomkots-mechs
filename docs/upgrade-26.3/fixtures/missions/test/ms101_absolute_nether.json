@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-101 absolute the_nether"
+  },
+  "loaded_areas": [
+    {
+      "from": {
+        "type": "anchor",
+        "x": -16,
+        "y": -8,
+        "z": -16
+      },
+      "to": {
+        "type": "anchor",
+        "x": 16,
+        "y": 8,
+        "z": 16
+      }
+    },
+    {
+      "from": {
+        "type": "absolute",
+        "dimension": "minecraft:the_nether",
+        "x": -16,
+        "y": 120,
+        "z": -16
+      },
+      "to": {
+        "type": "absolute",
+        "dimension": "minecraft:the_nether",
+        "x": 16,
+        "y": 140,
+        "z": 16
+      }
+    }
+  ],
+  "stages": [
+    {
+      "id": "go",
+      "objective": {
+        "text": "네더 천장 위 10초"
+      },
+      "time_limit_ticks": 1200,
+      "events": [
+        {
+          "id": "tp_nether",
+          "at_tick": 0,
+          "type": "pomkotsmechs:teleport_players",
+          "position": {
+            "type": "absolute",
+            "dimension": "minecraft:the_nether",
+            "x": 0.5,
+            "y": 128,
+            "z": 0.5
+          }
+        },
+        {
+          "id": "nether_pig",
+          "at_tick": 5,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "nether_pig",
+          "entries": [
+            {
+              "entity": "minecraft:pig",
+              "position": {
+                "type": "absolute",
+                "dimension": "minecraft:the_nether",
+                "x": 3.5,
+                "y": 128,
+                "z": 0.5
+              },
+              "nbt": "{NoAI:1b}"
+            }
+          ]
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:all_of",
+        "conditions": [
+          {
+            "type": "pomkotsmechs:player_reached",
+            "position": {
+              "type": "absolute",
+              "dimension": "minecraft:the_nether",
+              "x": 0.5,
+              "y": 128,
+              "z": 0.5
+            },
+            "radius": 3
+          },
+          {
+            "type": "pomkotsmechs:elapsed_time",
+            "ticks": 200
+          }
+        ]
+      }
+    },
+    {
+      "id": "back",
+      "objective": {
+        "text": "앵커로 복귀"
+      },
+      "time_limit_ticks": 400,
+      "events": [
+        {
+          "id": "tp_back",
+          "at_tick": 0,
+          "type": "pomkotsmechs:teleport_players",
+          "position": {
+            "type": "anchor"
+          }
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 40
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-101 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-101 result=${result}"
+    ]
+  }
+}

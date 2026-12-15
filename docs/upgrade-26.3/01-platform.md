@@ -18,12 +18,14 @@
   - 준비: pomkotsmechs-forge + architectury-forge, geckolib-forge, cloth_config, leawind_third_person(필수, CLIENT). (선택) gbf>=1.0.1, lostcities.
   - 절차: 실행 → 월드 생성/진입. 로그 확인.
   - 기대: `pomkots.forge.mixins.json`, `pomkotsmechs.mixins.json` 모두 로드. lostcities 설치 시 `MIXIN CreateWorldScreen LOADED`, `Lost Cities is loaded. enabled specific sound system` 로그. 미설치 시 CreateWorldScreenMixin은 플러그인에 의해 스킵되고 크래시 없음.
+  - ➖ 범위 제외: 26.3은 Fabric 전용으로 이식한다(2026-12-16 결정).
 - [ ] **A-03 필수 의존성 누락 시 거부** 🟡
   - 절차: leawind_third_person(또는 cloth-config/geckolib/architectury)만 빼고 실행 (Fabric/Forge 각각).
   - 기대: 로더가 "missing dependency" 화면을 띄우고 기동 중단 (fabric.mod.json `depends`, mods.toml `mandatory=true`). Fabric의 `minecraft: ~1.20.1`, Forge의 `minecraft [1.20.1,)` 범위 확인.
 - [ ] **A-04 전용 서버 기동 (Fabric/Forge)** 🔴
-  - 절차: 각 로더 전용 서버에 모드+의존성(클라 전용 leawind/modmenu 제외) 설치 후 기동, `stop`으로 종료.
+  - 절차: 각 로더 전용 서버에 모드와 의존성을 설치한 뒤 기동하고 `stop`으로 종료한다. Forge는 leawind가 mods.toml에서 CLIENT 전용이라 빼도 되지만, Fabric은 fabric.mod.json `depends`에 `leawind_third_person`이 환경 구분 없이 들어 있으므로 서버에도 설치한다(modmenu만 제외). Fabric 서버가 leawind 때문에 기동하지 않으면 1.20.1에서 먼저 실측해 기록한다.
   - 기대: 클라이언트 클래스 로딩 크래시 없음(Forge `ClientModEvents`/`ClientForgeEvents`는 Dist.CLIENT). `Data Pack loaded` 로그. 종료 시 MissionManager onServerStopping 예외 없음.
+  - ➖ Forge 전용 서버 부분은 범위 제외(Fabric 전용).
 - [ ] **A-05 전용 서버 접속 시 데이터팩 동기화(udp)** 🔴
   - 절차: A-04 서버에 클라이언트 접속 → 파츠 아이템(예: `/give @s pomkotsmechs:altairbody`) 툴팁 확인.
   - 기대: 접속 시 서버가 `pomkotsmechs:udp`(Java 직렬화된 PomkotsDataPack)를 보내 클라이언트 툴팁의 무게/내구도 등이 parts.json 값으로 표시. 로그에 `Failed to recieve datapack to client` 없음.
@@ -166,7 +168,7 @@
 ## A-3 공통 이벤트 · 라이프사이클
 
 - [ ] **A-26 사망 시 키카드/레이더 보존** 🔴
-  - 준비: `/gamerule keepInventory false`, `/give @s pomkotsmechs:keycard`, `/give @s pomkotsmechs:pomkots_radar`, `/give @s pomkotsmechs:pomkots_datapad`, 돌 몇 개.
+  - 준비: `/gamerule keepInventory false`(26.3: `keep_inventory`), `/give @s pomkotsmechs:keycard`, `/give @s pomkotsmechs:pomkots_radar`, `/give @s pomkotsmechs:pomkots_datapad`, 돌 몇 개.
   - 절차: `/kill @s` → 리스폰.
   - 기대: keycard·pomkots_radar는 드롭되지 않고 리스폰 후 인벤토리에 복사되어 존재(PlayerMixin + PLAYER_CLONE). datapad·돌은 바닥에 드롭. 소실 저주 아이템은 삭제.
 - [ ] **A-27 BGM 상태 추적(서버→클라)** 🔴
@@ -206,8 +208,8 @@
   - 절차: 서바이벌에서 빌더 계열(amagi/shoutou 무기, pmv02 설치) 블록 배치.
   - 기대: true면 인벤토리 블록 소모·부족 시 배치 불가, false면 무소모. 크리에이티브는 항상 무소모.
 - [ ] **A-37 enablePartsLevelCompatibility (기본 true)** 🟡
-  - 절차: `/give @s pomkotsmechs:altairbody{pomkotsmechsLevel:1}` → 툴팁 레벨 확인 → 설정 false 후 재확인.
-  - 기대: true면 레거시 키 `Level`만 읽어 레벨이 최대치로 표시(현재 동작, 기준선 메모 참조), false면 `pomkotsmechsLevel` 값(1) 표시.
+  - 절차: `/give @s pomkotsmechs:altairbody{pomkotsmechsLevel:1}`(26.3 이식 전 형식 확인용: `/give @s pomkotsmechs:altairbody[minecraft:custom_data={pomkotsmechsLevel:1}]`) → 툴팁 레벨 확인 → 설정 false 후 재확인.
+  - 기대: true면 레거시 키 `Level`만 읽어 레벨이 최대치로 표시(현재 동작, 기준선 메모 참조), false면 `pomkotsmechsLevel` 값을 표시한다. true 상태에서 툴팁을 본 아이템은 클라이언트 쪽 값이 5로 덮어써졌을 수 있으므로, false로 바꾼 뒤 같은 `/give`로 새로 받은 아이템에서 1이 보이는지 확인하고, 기존 아이템의 표시는 1.20.1에서 먼저 실측해 기록한다.
 - [ ] **A-38 debugModeEnabled (기본 false)** 🟢
   - 절차: true 저장 → tenpou 무기 명중 / 빨강 큐브에 cubekey 사용.
   - 기대: tenpou 데미지 100000 고정, 빨강 큐브 인카운터 시작 시 cubekey 미소모.
@@ -267,7 +269,7 @@
   - 기대: 무전 HUD(화자·초상·텍스트 60틱) 표시, "Playing radio message ... for 1 player(s)". replace는 현재 메시지 대체, queue는 대기열. stop은 "Stopped radio for 1 player(s)". 미등록 ID는 "Unknown radio message: ...".
 - [ ] **A-54 /pomkots:cutscene play_pos / play_entity** 🔴
   - 절차: `/pomkots:cutscene play_pos @s pomkotsmechs:samples/basic_orbit ~ ~ ~`, `/pomkots:cutscene play_entity @s pomkotsmechs:samples/basic_orbit @e[type=pomkotsmechs:pms01,limit=1]`.
-  - 기대: 페이드 후 반경 6·높이 2.5·2°/틱 반시계 궤도 카메라 60틱, 종료 후 원래 시점 복원. 다른 차원 플레이어는 제외. 미등록 ID "Unknown cutscene".
+  - 기대: 페이드 후 반경 6·높이 2.5·2°/틱 궤도 카메라(동→남→서→북 순서, 위에서 북쪽을 위로 보면 시계 방향, `clockwise:false`) 60틱, 종료 후 원래 시점 복원. 다른 차원 플레이어는 제외. 미등록 ID "Unknown cutscene".
 - [ ] **A-55 /pomkots:mission start (+ 성공/실패 명령)** 🔴
   - 절차: `/pomkots:mission start @s pomkotsmechs:samples/basic_sample` → 동일 명령에 `"say success" "say fail"` 추가.
   - 기대: 플레이어 위치를 앵커로 시작. 5틱 무전, 50틱 컷신, 140틱 경과 시 성공 연출(200틱 제한). 오버라이드 시 성공 때 "say success" 실행. 미등록 ID "Unknown mission: ...".
@@ -288,19 +290,24 @@
   - 준비: Forge + lostcities, `survivalModeEnabled: true`.
   - 절차: 싱글플레이 → 새 월드 만들기 → 월드 탭 확인.
   - 기대: 월드 유형 기본값이 pomkotsmechs:pomkots_world(오버월드 large_biomes 노이즈 + 바닐라 네더/엔드), 시드 `-7229487307260543510` 자동 입력, keepInventory ON, LostCities 프로필이 `00_pomkots_world`를 복사한 "customized"로 설정.
+  - ➖ 범위 제외(Fabric 전용). 프리셋 JSON(large_biomes 오버월드)은 데이터라 이식할 수 있지만, 시드·keepInventory 자동 설정과 프로필 연동은 Forge mixin과 LostCities에 묶여 있다. 이식 여부는 README "결정 사항" 참고.
 - [ ] **A-60 프리셋 전환 시 원복** 🔴
   - 절차: A-59 화면에서 월드 유형을 "기본"으로 변경 → 다시 pomkots_world로.
   - 기대: 다른 유형 선택 시 시드(해당 값일 때) 비움, keepInventory OFF, LostCities 프로필 해제. 되돌리면 다시 설정. `survivalModeEnabled:false`이거나 lostcities 미설치면 아무 변경 없음.
+  - ➖ 범위 제외(Fabric 전용, A-59와 같은 이유).
 - [ ] **A-61 LostCities 도시 BGM** 🔴
   - 준비: A-59 월드(survivalModeEnabled true).
   - 절차: 도시 청크로 이동 후 5초 대기 → 도시 밖으로 이동.
   - 기대: isCity 청크에서 RUIN_CITY BGM(바닐라 3곡+모드 곡 후보), 벗어나면 NONE으로 페이드아웃.
+  - ➖ 범위 제외(Fabric 전용). LostCities 연동이 없으면 도시 BGM 상태는 발생하지 않는다.
 - [ ] **A-62 Forge HUD 오버레이 숨김** 🔴
   - 절차: Forge에서 Pmvc01 탑승 → 체력/갑옷/탈것 체력/허기 표시 관찰.
   - 기대: `player_health`, `mount_health`, `armor_level` 오버레이 취소(ClientRenderEvents), "hide_mech_hud" 오버레이가 left/rightHeight 0으로 설정. 하차 시 원복. (Fabric은 GuiMixin이 담당 — A-70)
+  - ➖ 범위 제외(Fabric 전용). 같은 기능은 Fabric에서 GuiMixin이 맡으므로 A-70으로 확인한다.
 - [ ] **A-63 Forge 전용 아이템 렌더 확장** 🔴
   - 절차: Forge에서 파츠(altairbody), carton을 손에 들기 / pomkotsarmor·wandererarmor 착용.
   - 기대: IClientItemExtensions로 GeckoLib 커스텀 아이템 렌더러·GeoArmorRenderer 적용(바닐라 평면 아이콘 아님).
+  - ➖ 범위 제외(Fabric 전용). 같은 기능은 Fabric 쪽 렌더러 등록으로 확인한다(I-06, I-100).
 - [ ] **A-64 Third Person 호환** 🟡
   - 절차: leawind_third_person 설치 상태에서 메크 탑승/하차.
   - 기대: 크래시 없음. ThirdPersonCompat.enable/disable은 빈 구현(no-op)이라 연동 동작 없음 — 시점은 A-39 로직만 적용.
@@ -381,7 +388,7 @@
   - 절차: 제작대에서 각 패턴 제작 — cubekey(cubekeyfragment 2×2), pellet×8(석탄 6 + 철 3), repairkit(너겟 5 + 철 4), magazinerifle/machinegun/shotgun/gatling/grenade/missile/missilelarge(철·화약·너겟 조합), p_titanium_ingot(너겟 9).
   - 기대: 각 결과물 생성(category misc). 레시피북: cubekey 외 10종은 ride_the_mech 발전과제 보상으로 해금.
 - [ ] **A-87 발전과제 10종** 🔴
-  - 절차: 진입 직후 발전과제 탭 확인 → 메크 첫 탑승 → pmb03 처치 → 아레나 등록/랭크 → raid yellow_cube_mini 클리어.
+  - 절차: 진입 직후 발전과제 탭 확인 → 메크 첫 탑승 → pmb03 처치 → 아레나 등록/랭크 → raid yellow_cube_mini 클리어(`/pomkots:raidstart yellow_cube_mini "" ""` 실행 후 20틱에 나오는 소형 몹 5마리를 2400틱 안에 처치하거나 MS-47 절차를 따른다). arena_rank_c/b/a/s는 레이팅 300/600/900/1200 이상이 필요하므로(ArenaRank.java) `/advancement grant @s only pomkotsmechs:pomkots_mechs/arena_rank_c` 등으로 표시만 확인하고, 코드 부여 경로는 arena_rank_d로 대표 확인한다.
   - 기대: root(tick 트리거, 돌 배경)가 즉시 달성. ride_the_mech(탑승 시 코드로 부여, 레시피 10종 해금), defeat_pmb03(player_killed_entity), arena_register, arena_rank_d/c/b/a/s(E는 D로 부여), raid_01(일본어 하드코딩 제목). 나머지는 hidden=true라 달성 전 비표시.
 - [ ] **A-88 루트 테이블** 🔴
   - 절차: `/loot give @s loot pomkotsmechs:pomkotscube/base/loot_yellow` 등 29개 경로 실행, pmb03 처치.

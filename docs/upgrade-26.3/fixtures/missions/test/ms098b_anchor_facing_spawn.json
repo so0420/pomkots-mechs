@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-98b anchor_facing spawn first"
+  },
+  "stages": [
+    {
+      "id": "spawn_first",
+      "time_limit_ticks": 400,
+      "events": [
+        {
+          "id": "spawn_first",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "s",
+          "entries": [
+            {
+              "entity": "minecraft:armor_stand",
+              "position": {
+                "type": "anchor_facing",
+                "forward": 3
+              }
+            }
+          ]
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 200
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-98b result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-98b result=${result}"
+    ]
+  }
+}

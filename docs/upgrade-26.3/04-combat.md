@@ -10,7 +10,7 @@
 ### 등록·획득·소환
 - [ ] **E-01 보스 스폰알 9종** 🟡
   - 준비: `/give @s pomkotsmechs:pmb01_spawn_egg`, `pmb01mk2_spawn_egg`, `pmb02_spawn_egg` ~ `pmb08_spawn_egg`
-  - 절차: 크리에이티브 탭 "Pomkots Mechs"에 알이 보이는지 확인한다. 각 알로 평지에 우클릭해 소환한다.
+  - 절차: 크리에이티브 탭 "Pomkots Mechs (Spawn Items)"에 알이 보이는지 확인한다. 각 알로 평지에 우클릭해 소환한다.
   - 기대: 각각 pmb01(레거시), pmb01mk2, pmb02~08 엔티티가 생성된다. 알 색과 아이콘이 정상이어야 한다(ArchitecturySpawnEggItem).
 - [ ] **E-02 소형 몹 스폰알 10종** 🟡
   - 준비: `/give @s pomkotsmechs:pms01_spawn_egg` ~ `pms10_spawn_egg`
@@ -67,9 +67,9 @@
   - 절차: 근거리에서 몹을 때려 HP를 줄인다.
   - 기대: 머리 위에 폭 20짜리 흰/검 HP 바가 보이고 감소량이 반영된다. 이벤트 몹(`{pomkotsmechsIsInEvent:1b}`)은 깊이 무시(NO_DEPTH) 빨간 삼각 마커가 벽 너머로 보인다. 터렛과 캐리어에는 바가 없다.
 - [ ] **E-15 미션 태그 몹 드롭 억제 (LivingEntityMixin)** 🔴
-  - 준비: `/summon minecraft:zombie ~ ~ ~ {Tags:["pomkots_mission:test"]}`, 같은 태그의 pmb03(SuppressDeathDrops 없음) 하나와 일반 좀비 하나
+  - 준비: `/summon minecraft:zombie ~ ~ ~ {Tags:["pomkots_mission:test"]}`, 같은 태그의 pmb03(SuppressDeathDrops 없음) 하나, 같은 태그에 `pomkotsmechsSuppressDeathDrops:1b`를 준 pmb03 하나, 일반 좀비 하나
   - 절차: 셋 모두 처치한다.
-  - 기대: 태그가 붙은 비보스 Enemy는 아이템·경험치 드롭이 0이다. 일반 좀비는 정상 드롭한다. `{pomkotsmechsSuppressDeathDrops:1b}` 보스는 사망 드롭이 없다.
+  - 기대: 태그가 붙은 비보스 Enemy는 아이템·경험치 드롭이 0이다. 일반 좀비는 정상 드롭한다. 태그만 붙은 pmb03은 보스라 태그 억제 대상이 아니어서 정상 드롭하고(LivingEntityMixin은 비보스 Enemy만 억제), `{pomkotsmechsSuppressDeathDrops:1b}` 보스는 사망 드롭이 없다.
 
 ### 보스 공통 (BaseBossEntity / BossHitBoxEntity / HateTargetGoal)
 - [ ] **E-16 소환 직후 60틱 대기** 🟢
@@ -87,7 +87,7 @@
 - [ ] **E-19 월드 내 보스 HP·스턴 바 (바닐라 보스바 숨김)** 🔴
   - 준비: pmb03 소환
   - 절차: 보스를 바라보며 히트박스에 피해를 준다.
-  - 기대: 보스 머리 위(높이 오프셋 7, pmb06은 30, pmb08은 6)에 폭 40 HP 바와 스턴 게이지가 렌더링된다. 화면 상단 바닐라 보스바는 보이지 않고(setVisible(false)) 보스 음악 플래그만 켜진다. INACTIVE 상태이거나 tickCount<5이면 바를 숨긴다.
+  - 기대: 보스 머리 위(높이 오프셋 7, pmb06은 30, pmb08은 6)에 폭 40 HP 바와 스턴 게이지가 렌더링된다. 화면 상단 바닐라 보스바는 보이지 않는다(startSeenByPlayer에서 setVisible(false)). setPlayBossMusic(true)는 INACTIVE에서 활성으로 바뀔 때만 호출되므로, 처음부터 활성인 보스를 소환한 이 준비에서는 켜지지 않는다. INACTIVE 상태이거나 tickCount<5이면 바를 숨긴다.
 - [ ] **E-20 HP%에 따른 페이즈 전환** 🟢
   - 준비: pmb01mk2 소환(HP 5120)
   - 절차: 히트박스에 /damage로 HP를 81% → 79% → 59% → 19%까지 차례로 낮추며 행동을 관찰한다.
@@ -95,7 +95,7 @@
 - [ ] **E-21 HP 단계 소다운 + 파편 드롭** 🟡
   - 준비: pmb03 소환(유일하게 loot_tables/entities/pmb03.json을 가진 보스)
   - 절차: 히트박스에 피해를 주어 HP 5단계 경계(80/60/40/20%)를 하나씩 넘긴다.
-  - 기대: 경계를 넘을 때마다 모든 goal이 멈추고 hurt(소다운) 애니메이션이 재생된다. heavy_mech armor_shard, circuit_board 등의 아이템이 1개씩 터져 나온다(픽업 지연 40틱). 설계도는 약 1/8 확률이다. 4단계에 진입할 때는 소다운이 없다. `{pomkotsmechsSuppressHealthStageDrops:1b}`이면 드롭이 없다.
+  - 기대: 경계를 넘을 때마다 모든 goal이 멈추고 hurt(소다운) 애니메이션이 재생된다. heavy_mech armor_shard, circuit_board 등의 아이템이 1개씩 터져 나온다(픽업 지연 40틱). 설계도는 `random.nextInt() % 8 < 7`이면 버려지므로(음수 나머지 포함) 실제 확률은 약 1/16이다. HP가 100%에서 처음 줄어 80% 초과 구간에 들어갈 때(afterStage=4)는 소다운이 없고, 80/60/40/20% 경계를 넘을 때마다 소다운이 나온다(BaseBossEntity.java:322-331). `{pomkotsmechsSuppressHealthStageDrops:1b}`이면 드롭이 없다.
 - [ ] **E-22 스턴 게이지와 스턴** 🟡
   - 준비: pmb03 소환, 스턴 수치가 있는 탄(예: BulletGrenade stun 2~20)
   - 절차: 스턴 포인트를 200 이상 누적시킨다.
@@ -103,7 +103,7 @@
 - [ ] **E-23 비활성 보스 기동과 "Activated!!" 타이틀** 🟡
   - 준비: `/summon pomkotsmechs:pmb03 ~ ~ ~20 {pomkotsmechsBossActivated:0b}`
   - 절차: 히트박스에 피해를 준다. 이어서 미션 이벤트(boss.boot/activateImmediately)로 기동한다. 다른 에이전트 영역의 미션 명령을 쓴다.
-  - 기대: INACTIVE 동안 피해가 0이고 AI가 없으며, 모델은 비활성 자세(모델의 INACTIVE 분기)이다. 기동하면 boot 98틱 + 대기 60틱 뒤 타이틀(이름) / 서브타이틀 "Activated!!"가 20/60/20틱으로 표시되고 보스 음악이 켜진다.
+  - 기대: INACTIVE 동안 피해가 0이고 AI가 없으며, 모델은 비활성 자세(모델의 INACTIVE 분기)이다. 기동하면 boot 98틱 + 대기 60틱 뒤 AI가 움직인다. 다만 boot/activateImmediately는 AI_MODE를 직접 BATTLE_PHASE_1로 바꾸므로, 코드상으로는 타이틀(이름) / 서브타이틀 "Activated!!"(20/60/20틱)와 보스 음악이 나오지 않는다. 이 연출은 `/data merge entity <보스> {pomkotsmechsBossActivated:1b}`처럼 INACTIVE 상태에서 활성 플래그만 켤 때 다음 틱에 나온다. 실제 표시 여부는 1.20.1에서 먼저 실측해 기록한다.
 - [ ] **E-24 /pomkots:reset_boss_pos 명령** 🟢
   - 준비: pmb04 소환, UUID 확인(`/data get entity @e[type=pomkotsmechs:pmb04,limit=1] UUID`)
   - 절차: `/pomkots:reset_boss_pos <uuid> ~ ~ ~`

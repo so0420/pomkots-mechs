@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-95 player_reached aabb"
+  },
+  "stages": [
+    {
+      "id": "box",
+      "objective": {
+        "text": "앵커 남쪽 10블록의 상자 영역"
+      },
+      "time_limit_ticks": 2400,
+      "success": {
+        "type": "pomkotsmechs:player_reached",
+        "position": {
+          "type": "anchor",
+          "z": 10
+        },
+        "aabb": {
+          "min": {
+            "x": -2,
+            "y": 0,
+            "z": -1
+          },
+          "max": {
+            "x": 2,
+            "y": 3,
+            "z": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "swapped",
+      "objective": {
+        "text": "min/max를 뒤바꾼 상자 영역(앵커 동쪽 10블록)"
+      },
+      "time_limit_ticks": 2400,
+      "success": {
+        "type": "pomkotsmechs:player_reached",
+        "position": {
+          "type": "anchor",
+          "x": 10
+        },
+        "aabb": {
+          "min": {
+            "x": 2,
+            "y": 3,
+            "z": 1
+          },
+          "max": {
+            "x": -2,
+            "y": 0,
+            "z": -1
+          }
+        }
+      }
+    },
+    {
+      "id": "cube",
+      "objective": {
+        "text": "앵커 북쪽 10블록, radius 3"
+      },
+      "time_limit_ticks": 2400,
+      "success": {
+        "type": "pomkotsmechs:player_reached",
+        "position": {
+          "type": "anchor",
+          "z": -10
+        },
+        "radius": 3
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-95 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-95 result=${result}"
+    ]
+  }
+}

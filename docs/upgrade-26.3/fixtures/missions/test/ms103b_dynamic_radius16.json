@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-103b radius_chunks 16"
+  },
+  "dynamic_loaded_area": {
+    "follow_group": "escort",
+    "radius_chunks": 16
+  },
+  "stages": [
+    {
+      "id": "escort",
+      "time_limit_ticks": 400,
+      "events": [
+        {
+          "id": "escort",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "escort",
+          "entries": [
+            {
+              "entity": "minecraft:pig",
+              "position": {
+                "type": "anchor",
+                "z": 3
+              },
+              "yaw": 90,
+              "persistent": true,
+              "nbt": "{NoAI:1b,Tags:[\"ms103_escort\"]}"
+            }
+          ]
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 200
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-103b result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-103b result=${result}"
+    ]
+  }
+}

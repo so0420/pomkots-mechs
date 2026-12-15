@@ -1,0 +1,172 @@
+{
+  "entries": [
+    {
+      "category": "MATERIAL",
+      "offer_item": "minecraft:iron_ingot",
+      "offer_count": 4,
+      "price_item": "pomkotsmechs:pom_coin",
+      "price_count": 1,
+      "weight": 10
+    },
+    {
+      "category": "MATERIAL",
+      "offer_item": "minecraft:gold_ingot",
+      "offer_count": 4,
+      "price_item": "pomkotsmechs:pom_coin",
+      "price_count": 2,
+      "weight": 10
+    },
+    {
+      "category": "MATERIAL",
+      "offer_item": "minecraft:copper_ingot",
+      "offer_count": 4,
+      "price_item": "pomkotsmechs:pom_coin",
+      "price_count": 3,
+      "weight": 10
+    },
+    {
+      "category": "MATERIAL",
+      "offer_item": "minecraft:redstone",
+      "offer_count": 4,
+      "price_item": "pomkotsmechs:pom_coin",
+      "price_count": 4,
+      "weight": 10
+    },
+    {
+      "category": "MATERIAL",
+      "offer_item": "minecraft:lapis_lazuli",
+      "offer_count": 4,
+      "price_item": "pomkotsmechs:pom_coin",
+      "price_count": 5,
+      "weight": 10
+    },
+    {
+      "category": "MATERIAL",
+      "offer_item": "minecraft:quartz",
+      "offer_count": 4,
+      "price_item": "pomkotsmechs:pom_coin",
+      "price_count": 6,
+      "weight": 10
+    },
+    {
+      "category": "MATERIAL",
+      "offer_item": "minecraft:coal",
+      "offer_count": 4,
+      "price_item": "pomkotsmechs:pom_coin",
+      "price_count": 7,
+      "weight": 10
+    },
+    {
+      "category": "MATERIAL",
+      "offer_item": "minecraft:diamond",
+      "offer_count": 4,
+      "price_item": "pomkotsmechs:pom_coin",
+      "price_count": 8,
+      "weight": 10
+    },
+    {
+      "category": "MATERIAL",
+      "offer_item": "minecraft:emerald",
+      "offer_count": 4,
+      "price_item": "pomkotsmechs:pom_coin",
+      "price_count": 9,
+      "weight": 10
+    },
+    {
+      "category": "MATERIAL",
+      "offer_item": "minecraft:netherite_scrap",
+      "offer_count": 4,
+      "price_item": "pomkotsmechs:pom_coin",
+      "price_count": 10,
+      "weight": 10
+    },
+    {
+      "category": "CONSUMABLE",
+      "offer_item": "pomkotsmechs:repairkit",
+      "offer_count": 1,
+      "price_item": "pomkotsmechs:pom_coin",
+      "price_count": 1,
+      "weight": 10
+    },
+    {
+      "category": "CONSUMABLE",
+      "offer_item": "pomkotsmechs:pellet",
+      "offer_count": 1,
+      "price_item": "pomkotsmechs:pom_coin",
+      "price_count": 2,
+      "weight": 10
+    },
+    {
+      "category": "CONSUMABLE",
+      "offer_item": "pomkotsmechs:magazinerifle",
+      "offer_count": 1,
+      "price_item": "pomkotsmechs:pom_coin",
+      "price_count": 3,
+      "weight": 10
+    },
+    {
+      "category": "CONSUMABLE",
+      "offer_item": "pomkotsmechs:magazinemissile",
+      "offer_count": 1,
+      "price_item": "pomkotsmechs:pom_coin",
+      "price_count": 4,
+      "weight": 10
+    },
+    {
+      "category": "CONSUMABLE",
+      "offer_item": "pomkotsmechs:magazinegrenade",
+      "offer_count": 1,
+      "price_item": "pomkotsmechs:pom_coin",
+      "price_count": 5,
+      "weight": 10
+    },
+    {
+      "category": "CONSUMABLE",
+      "offer_item": "minecraft:arrow",
+      "offer_count": 1,
+      "price_item": "pomkotsmechs:pom_coin",
+      "price_count": 6,
+      "weight": 10
+    },
+    {
+      "category": "CONSUMABLE",
+      "offer_item": "minecraft:golden_apple",
+      "offer_count": 1,
+      "price_item": "pomkotsmechs:pom_coin",
+      "price_count": 7,
+      "weight": 10
+    },
+    {
+      "category": "CONSUMABLE",
+      "offer_item": "minecraft:ender_pearl",
+      "offer_count": 1,
+      "price_item": "pomkotsmechs:pom_coin",
+      "price_count": 8,
+      "weight": 10
+    },
+    {
+      "category": "CONSUMABLE",
+      "offer_item": "minecraft:experience_bottle",
+      "offer_count": 1,
+      "price_item": "pomkotsmechs:pom_coin",
+      "price_count": 9,
+      "weight": 10
+    },
+    {
+      "category": "CONSUMABLE",
+      "offer_item": "minecraft:firework_rocket",
+      "offer_count": 1,
+      "price_item": "pomkotsmechs:pom_coin",
+      "price_count": 10,
+      "weight": 10
+    },
+    {
+      "category": "material",
+      "offer_item": "minecraft:cake",
+      "offer_count": 1,
+      "price_item": "pomkotsmechs:pom_coin",
+      "price_count": 1,
+      "weight": 10
+    }
+  ]
+}

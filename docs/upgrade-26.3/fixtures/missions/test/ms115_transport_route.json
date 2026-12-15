@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-115 transport route"
+  },
+  "stages": [
+    {
+      "id": "sail",
+      "objective": {
+        "text": "수송선 end 지점 도착"
+      },
+      "time_limit_ticks": 6000,
+      "events": [
+        {
+          "id": "ship",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_transport_ship",
+          "group": "ship",
+          "position": {
+            "type": "anchor",
+            "z": 20
+          },
+          "yaw": -90,
+          "show_marker": false,
+          "cleanup_policy": "discard",
+          "route": {
+            "waypoints": [
+              {
+                "id": "start",
+                "position": {
+                  "type": "anchor",
+                  "z": 20
+                }
+              },
+              {
+                "id": "mid",
+                "position": {
+                  "type": "anchor",
+                  "x": 40,
+                  "z": 20
+                }
+              },
+              {
+                "id": "end",
+                "position": {
+                  "type": "anchor",
+                  "x": 40,
+                  "z": 60
+                }
+              }
+            ],
+            "speed": 0.35,
+            "turn_speed_degrees": 4,
+            "arrival_radius": 6,
+            "stuck_limit_ticks": 60,
+            "water_surface_offset": 0.5,
+            "water_search_range": 6
+          }
+        },
+        {
+          "id": "go",
+          "at_tick": 20,
+          "type": "pomkotsmechs:transport_ship_control",
+          "group": "ship",
+          "action": "move_to",
+          "waypoint": "end"
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:transport_ship_reached",
+        "group": "ship",
+        "waypoint": "end"
+      },
+      "failure": {
+        "type": "pomkotsmechs:transport_ship_stuck",
+        "group": "ship",
+        "ticks": 400
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-115 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-115 result=${result}"
+    ]
+  }
+}

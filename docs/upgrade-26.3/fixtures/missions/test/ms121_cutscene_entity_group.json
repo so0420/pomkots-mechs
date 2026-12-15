@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-121 cutscene entity_group"
+  },
+  "stages": [
+    {
+      "id": "watch",
+      "objective": {
+        "text": "돼지 중심 컷씬"
+      },
+      "time_limit_ticks": 400,
+      "events": [
+        {
+          "id": "star",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_entities",
+          "group": "star",
+          "entries": [
+            {
+              "entity": "minecraft:pig",
+              "position": {
+                "type": "anchor",
+                "x": 6
+              },
+              "yaw": 90,
+              "nbt": "{NoAI:1b,Tags:[\"ms121_star\"]}"
+            }
+          ]
+        },
+        {
+          "id": "cs",
+          "at_tick": 20,
+          "type": "pomkotsmechs:cutscene",
+          "cutscene": "pomkotsmechs:samples/basic_orbit",
+          "target": {
+            "type": "entity_group",
+            "group": "star"
+          },
+          "targets": "owner"
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 140
+      }
+    },
+    {
+      "id": "empty",
+      "objective": {
+        "text": "빈 그룹 대상(오류 예상)"
+      },
+      "time_limit_ticks": 200,
+      "events": [
+        {
+          "id": "cs_empty",
+          "at_tick": 0,
+          "type": "pomkotsmechs:cutscene",
+          "cutscene": "pomkotsmechs:samples/basic_orbit",
+          "target": {
+            "type": "entity_group",
+            "group": "nobody"
+          }
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 100
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-121 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-121 result=${result}"
+    ]
+  }
+}

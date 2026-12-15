@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "display_name": {
+    "text": "MS-114 wingman nearest_participant"
+  },
+  "settings": {
+    "participant_mode": "team"
+  },
+  "stages": [
+    {
+      "id": "wing",
+      "objective": {
+        "text": "윙맨 추종 대상 확인(60초)"
+      },
+      "time_limit_ticks": 1400,
+      "events": [
+        {
+          "id": "wing",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_piloted_mech",
+          "group": "wing",
+          "position": {
+            "type": "anchor",
+            "z": -6
+          },
+          "pilot": {
+            "license": "advanced",
+            "role": "wingman",
+            "master": "nearest_participant"
+          },
+          "mech": {
+            "parts": {
+              "head": "pomkotsmechs:rustyhead",
+              "body": "pomkotsmechs:rustybody",
+              "arms": "pomkotsmechs:rustyarm",
+              "legs": "pomkotsmechs:rustylegs",
+              "generator": "pomkotsmechs:shiga",
+              "booster": "pomkotsmechs:narita"
+            }
+          }
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 1200
+      }
+    },
+    {
+      "id": "bad_master",
+      "objective": {
+        "text": "guardian에 master 지정(오류 예상)"
+      },
+      "time_limit_ticks": 200,
+      "events": [
+        {
+          "id": "bad",
+          "at_tick": 0,
+          "type": "pomkotsmechs:spawn_piloted_mech",
+          "group": "bad",
+          "position": {
+            "type": "anchor",
+            "x": 4,
+            "z": -6
+          },
+          "pilot": {
+            "role": "guardian",
+            "master": "owner"
+          },
+          "mech": {
+            "parts": {
+              "head": "pomkotsmechs:rustyhead",
+              "body": "pomkotsmechs:rustybody",
+              "arms": "pomkotsmechs:rustyarm",
+              "legs": "pomkotsmechs:rustylegs",
+              "generator": "pomkotsmechs:shiga",
+              "booster": "pomkotsmechs:narita"
+            }
+          }
+        }
+      ],
+      "success": {
+        "type": "pomkotsmechs:elapsed_time",
+        "ticks": 100
+      }
+    }
+  ],
+  "on_success": {
+    "commands": [
+      "say MS-114 result=${result}"
+    ]
+  },
+  "on_failure": {
+    "commands": [
+      "say MS-114 result=${result}"
+    ]
+  }
+}
