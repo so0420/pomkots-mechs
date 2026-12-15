@@ -29,16 +29,14 @@
     "pomkotsmechs.mixins.json"
   ],
   "depends": {
-    "fabricloader": ">=0.16.5",
-    "cloth-config2": ">=11.1.118",
-    "minecraft": "~1.20.1",
-    "java": ">=17",
-    "architectury": ">=9.2.14",
-    "geckolib": ">=4.4.9",
-    "leawind_third_person": ">=2.1.0",
-    "fabric-api": "*"
+    "fabricloader": ">=0.19.5",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*",
+    "geckolib": ">=5.5.7",
+    "cloth-config2": ">=26.3.172"
   },
   "suggests": {
-    "another-mod": "*"
+    "modmenu": "*"
   }
 }

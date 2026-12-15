@@ -10,7 +10,7 @@ URL="https://cdn.modrinth.com/data/2rcrhKI8/versions/T0AMRg8m/pomkotsmechs-fabri
 SHA512="cef1752182d6573e11e79eb4dff2846e61ad2b89161553db14e35706596daac6100107d73b48382c6bd314fb96a3e3ff7e770c61efe41e39a9b6302c7fc27b11"
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-DEST="${1:-$ROOT/common/src/main/resources/assets/pomkotsmechs/sounds}"
+DEST="${1:-$ROOT/src/main/resources/assets/pomkotsmechs/sounds}"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
