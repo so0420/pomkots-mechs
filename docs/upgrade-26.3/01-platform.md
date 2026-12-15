@@ -89,8 +89,8 @@
 - [ ] **A-23 S2C 패킷 수신기 16종** 🔴
   - 절차: 아래 S2C 표의 유발 조건 수행(대부분 /pomkots:radio, /pomkots:mission, /pomkots:cutscene, 아레나, 보스 스턴으로 유발 가능).
   - 기대: 클라이언트 연출(HUD/카메라/페이드/BGM/스파크) 발생, 로그 예외 없음.
-- [ ] **A-24 게임룰 pomkotsmechsMapEditMode** 🔴
-  - 절차: `/gamerule pomkotsmechsMapEditMode`(기본 false) → `/setblock ~ ~ ~2 pomkotsmechs:place_holder` → `/gamerule pomkotsmechsMapEditMode true` 후 다시 설치.
+- [ ] **A-24 게임룰 pomkotsmechs:map_edit_mode (1.20.1: pomkotsmechsMapEditMode)** 🔴
+  - 절차: `/gamerule pomkotsmechs:map_edit_mode`(1.20.1: `pomkotsmechsMapEditMode`)(기본 false) → `/setblock ~ ~ ~2 pomkotsmechs:place_holder` → `/gamerule pomkotsmechs:map_edit_mode true`(1.20.1: `pomkotsmechsMapEditMode`) 후 다시 설치.
   - 기대: false면 place_holder가 다음 서버 틱에 즉시 제거, true면 유지. (Utils.isMapEditingMode는 서버 없는 레벨에서 항상 true)
 - [ ] **A-25 엔티티 속성 등록** 🟡
   - 절차: `/summon pomkotsmechs:pmb08`, `/attribute @e[type=pomkotsmechs:pmb08,limit=1,sort=nearest] minecraft:generic.max_health get`; pms10, karan 동일하게.

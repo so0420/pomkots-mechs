@@ -7,6 +7,8 @@
 - **이식 대상: MC 26.3, Fabric 전용** (2026-12-16 결정). Forge 전용 항목은 ➖(범위 제외)로 표시했다.
 - 작성 방식: 소스 전체(Java 약 11.2만 줄 + 리소스)를 읽고 작성한 뒤 2026-12-16에 한 차례 검증했다(아래 "검증 이력"). **기대 결과는 코드 분석 기반**이고, 코드만으로 정할 수 없는 항목은 "1.20.1에서 먼저 실측해 기록"으로 표시했다.
 
+> 이식 결과와 26.3에서 달라진 점은 [07-port-result.md](07-port-result.md)에 정리했다.
+
 ## 구성
 
 | 파일 | ID | 영역 | 주요 내용 | 케이스 | 🔴 |
@@ -52,7 +54,7 @@
 | `/gamerule doMobSpawning false` | `/gamerule spawn_mobs false` |
 | `/gamerule doDaylightCycle false` | `/gamerule advance_time false` |
 | `/gamerule keepInventory false` | `/gamerule keep_inventory false` |
-| `/gamerule pomkotsmechsMapEditMode true` | 게임룰이 레지스트리 방식으로 바뀌어 이식 때 ID를 새로 정한다 |
+| `/gamerule pomkotsmechs:map_edit_mode true`(1.20.1: `pomkotsmechsMapEditMode`) | 게임룰이 레지스트리 방식으로 바뀌어 이식 때 ID를 새로 정한다 |
 | `/give @s <아이템>{NBT}` | `/give @s <아이템>[minecraft:custom_data={NBT}]`(이식 전 형식 확인용) 또는 이식 후 전용 컴포넌트 문법 |
 | `/summon … {NBT}`, `/setblock … {NBT}`, `/data` | SNBT 문법은 유지. 키 이름과 누락 키 처리는 이식 설계를 따른다 |
 

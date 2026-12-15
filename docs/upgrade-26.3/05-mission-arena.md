@@ -262,7 +262,7 @@
   - 절차: 설치 직후 관찰.
   - 기대: 권한 2로 1회 실행(채팅 "hello") 후 블록 스스로 제거.
 - [ ] **MS-58 Place Holder · 맵 편집 게임룰** 🟢
-  - 준비: `/gamerule pomkotsmechsMapEditMode true` → `/setblock ~ ~ ~2 pomkotsmechs:place_holder`.
+  - 준비: `/gamerule pomkotsmechs:map_edit_mode true`(1.20.1: `pomkotsmechsMapEditMode`) → `/setblock ~ ~ ~2 pomkotsmechs:place_holder`.
   - 절차: 게임룰을 false로 변경.
   - 기대: true 동안 유지, false 직후 tick에서 스스로 제거. true 동안 Entity Spawner·Arena Controller/Gate·Asset Anchor 자동 동작도 정지.
 - [ ] **MS-59 Pomkots Lever (명령 + 컷씬)** 🔴
