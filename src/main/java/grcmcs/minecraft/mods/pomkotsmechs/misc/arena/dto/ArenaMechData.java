@@ -3,6 +3,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.misc.arena.dto;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.BasePartsItem;
+import com.mojang.serialization.DynamicOps;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -41,7 +42,7 @@ public class ArenaMechData {
 
     private NonNullList<ItemStack> parts = NonNullList.withSize(18, ItemStack.EMPTY);
 
-    public CompoundTag save() {
+    public CompoundTag save(DynamicOps<Tag> ops) {
         CompoundTag tag = new CompoundTag();
 
         tag.putString("MechName", mechName);
@@ -65,7 +66,8 @@ public class ArenaMechData {
                 stackTag.putInt(PomkotsMechs.nbtName("Level"), basePartsItem.getLevel(stack));
             }
 
-            stack.save(stackTag);
+            // PORT-NOTE(26.3): ItemStack.save(tag) is gone; the stack codec output ({id, count, components}) is merged into the entry.
+            stackTag.merge((CompoundTag) ItemStack.CODEC.encodeStart(ops, stack).getOrThrow());
 
             partsList.add(stackTag);
         }
@@ -75,25 +77,25 @@ public class ArenaMechData {
         return tag;
     }
 
-    public static ArenaMechData load(CompoundTag tag) {
+    public static ArenaMechData load(CompoundTag tag, DynamicOps<Tag> ops) {
         ArenaMechData data = new ArenaMechData();
 
-        data.mechName = tag.getString("MechName");
+        data.mechName = tag.getStringOr("MechName", "");
 
-        data.textureColor = tag.getInt("TextureColor");
+        data.textureColor = tag.getIntOr("TextureColor", 0);
 
         ListTag partsList =
-                tag.getList("Parts", Tag.TAG_COMPOUND);
+                tag.getListOrEmpty("Parts");
 
         NonNullList<ItemStack> parts =
                 NonNullList.withSize(18, ItemStack.EMPTY);
 
         for (Tag element : partsList) {
             CompoundTag stackTag = (CompoundTag) element;
-            int slot = stackTag.getInt("Slot");
+            int slot = stackTag.getIntOr("Slot", 0);
             parts.set(
                     slot,
-                    ItemStack.of(stackTag)
+                    ItemStack.OPTIONAL_CODEC.parse(ops, stackTag).result().orElse(ItemStack.EMPTY)
             );
         }
 

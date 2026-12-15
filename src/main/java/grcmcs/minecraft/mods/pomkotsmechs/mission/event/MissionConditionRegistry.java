@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.mission.event;
 
+import net.minecraft.world.entity.EquipmentSlot;
 import grcmcs.minecraft.mods.pomkotsmechs.mission.event.MissionPositionResolver;
 import grcmcs.minecraft.mods.pomkotsmechs.mission.event.MissionSpawnSource;
 import grcmcs.minecraft.mods.pomkotsmechs.mission.runtime.MissionInstance;
@@ -215,7 +216,7 @@ public final class MissionConditionRegistry {
     }
 
     private static boolean reached(ServerPlayer player, MissionPositionResolver.ResolvedPosition target, AABB area) {
-        return player.serverLevel() == target.level() && area.contains(player.position());
+        return player.level() == target.level() && area.contains(player.position());
     }
 
     private static AABB reachedArea(JsonObject data, Vec3 origin) {
@@ -274,9 +275,14 @@ public final class MissionConditionRegistry {
 
     private static int countItem(ServerPlayer player, Item item) {
         int count = 0;
-        for (ItemStack stack : player.getInventory().items) if (stack.is(item)) count += stack.getCount();
-        for (ItemStack stack : player.getInventory().armor) if (stack.is(item)) count += stack.getCount();
-        for (ItemStack stack : player.getInventory().offhand) if (stack.is(item)) count += stack.getCount();
+        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) if (stack.is(item)) count += stack.getCount();
+        // PORT-NOTE(26.3): Inventory.armor/offhand were removed; read the equipment slots instead.
+        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD}) {
+            ItemStack stack = player.getItemBySlot(slot);
+            if (stack.is(item)) count += stack.getCount();
+        }
+        ItemStack offhand = player.getItemBySlot(EquipmentSlot.OFFHAND);
+        if (offhand.is(item)) count += offhand.getCount();
         return count;
     }
 

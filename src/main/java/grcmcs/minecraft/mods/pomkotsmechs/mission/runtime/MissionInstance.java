@@ -1,5 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.mission.runtime;
 
+import net.minecraft.nbt.IntArrayTag;
+import net.minecraft.core.UUIDUtil;
 import grcmcs.minecraft.mods.pomkotsmechs.mission.runtime.MissionState;
 import grcmcs.minecraft.mods.pomkotsmechs.mission.support.MissionEntityCleanupPolicy;
 
@@ -8,7 +10,6 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
@@ -212,13 +213,13 @@ public final class MissionInstance {
 
     public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
-        tag.putUUID("InstanceId", instanceId);
+        tag.store("InstanceId", UUIDUtil.CODEC, instanceId);
         tag.putString("MissionId", missionId.toString());
         tag.putInt("DefinitionVersion", definitionVersion);
-        tag.putUUID("OwnerId", ownerId);
+        tag.store("OwnerId", UUIDUtil.CODEC, ownerId);
         tag.putString("OwnerName", ownerName);
         tag.putString("State", state.name());
-        tag.putString("AnchorDimension", anchor.dimension().location().toString());
+        tag.putString("AnchorDimension", anchor.dimension().identifier().toString());
         tag.putLong("AnchorPos", anchor.pos().asLong());
         tag.putLong("StartedGameTime", startedGameTime);
         tag.putInt("StageIndex", stageIndex);
@@ -228,7 +229,7 @@ public final class MissionInstance {
         tag.putBoolean("CallbackExecuted", callbackExecuted);
 
         ListTag participants = new ListTag();
-        participantIds.forEach(id -> participants.add(NbtUtils.createUUID(id)));
+        participantIds.forEach(id -> participants.add(new IntArrayTag(UUIDUtil.uuidToIntArray(id))));
         tag.put("Participants", participants);
         tag.put("SuccessCommands", saveStrings(successCommands));
         tag.put("FailureCommands", saveStrings(failureCommands));
@@ -239,13 +240,13 @@ public final class MissionInstance {
         CompoundTag groups = new CompoundTag();
         trackedEntityGroups.forEach((group, ids) -> {
             ListTag list = new ListTag();
-            ids.forEach(id -> list.add(NbtUtils.createUUID(id)));
+            ids.forEach(id -> list.add(new IntArrayTag(UUIDUtil.uuidToIntArray(id))));
             groups.put(group, list);
         });
         tag.put("TrackedEntityGroups", groups);
         tag.put("SpawnedGroups", saveStrings(spawnedGroups));
         ListTag dead = new ListTag();
-        deadTrackedEntities.forEach(id -> dead.add(NbtUtils.createUUID(id)));
+        deadTrackedEntities.forEach(id -> dead.add(new IntArrayTag(UUIDUtil.uuidToIntArray(id))));
         tag.put("DeadTrackedEntities", dead);
         tag.put("AcquiredItemGroups", saveStrings(acquiredItemGroups));
         ListTag chunks = new ListTag();
@@ -260,12 +261,12 @@ public final class MissionInstance {
         }
         tag.put("ForcedChunks", chunks);
         ListTag cleanupIds = new ListTag();
-        trackedEntityCleanup.keySet().forEach(id -> cleanupIds.add(NbtUtils.createUUID(id)));
+        trackedEntityCleanup.keySet().forEach(id -> cleanupIds.add(new IntArrayTag(UUIDUtil.uuidToIntArray(id))));
         tag.put("CleanupEntityIds", cleanupIds);
         ListTag cleanupEntries = new ListTag();
         trackedEntityCleanup.forEach((id, cleanup) -> {
             CompoundTag entry = new CompoundTag();
-            entry.putUUID("EntityId", id);
+            entry.store("EntityId", UUIDUtil.CODEC, id);
             entry.putString("Policy", cleanup.policy().name());
             String cleanupGroup = trackedEntityCleanupGroups.get(id);
             if (cleanupGroup != null) entry.putString("Group", cleanupGroup);
@@ -276,12 +277,12 @@ public final class MissionInstance {
         CompoundTag sources = new CompoundTag();
         spawnSourceGroups.forEach((group, ids) -> {
             ListTag list = new ListTag();
-            ids.forEach(id -> list.add(NbtUtils.createUUID(id)));
+            ids.forEach(id -> list.add(new IntArrayTag(UUIDUtil.uuidToIntArray(id))));
             sources.put(group, list);
         });
         tag.put("SpawnSourceGroups", sources);
         ListTag completedSources = new ListTag();
-        completedSpawnSources.forEach(id -> completedSources.add(NbtUtils.createUUID(id)));
+        completedSpawnSources.forEach(id -> completedSources.add(new IntArrayTag(UUIDUtil.uuidToIntArray(id))));
         tag.put("CompletedSpawnSources", completedSources);
         return tag;
     }
@@ -289,67 +290,67 @@ public final class MissionInstance {
     public static MissionInstance load(CompoundTag tag) {
         ResourceKey<Level> dimension = ResourceKey.create(
                 Registries.DIMENSION,
-                Identifier.parse(tag.getString("AnchorDimension"))
+                Identifier.parse(tag.getStringOr("AnchorDimension", ""))
         );
         Set<UUID> participants = new HashSet<>();
-        for (Tag element : tag.getList("Participants", Tag.TAG_INT_ARRAY)) {
-            participants.add(NbtUtils.loadUUID(element));
+        for (Tag element : tag.getListOrEmpty("Participants")) {
+            participants.add(UUIDUtil.uuidFromIntArray(((IntArrayTag) element).getAsIntArray()));
         }
         MissionInstance instance = new MissionInstance(
-                tag.getUUID("InstanceId"),
-                Identifier.parse(tag.getString("MissionId")),
-                tag.getInt("DefinitionVersion"),
-                tag.getUUID("OwnerId"),
-                tag.getString("OwnerName"),
+                tag.read("InstanceId", UUIDUtil.CODEC).orElseThrow(),
+                Identifier.parse(tag.getStringOr("MissionId", "")),
+                tag.getIntOr("DefinitionVersion", 0),
+                tag.read("OwnerId", UUIDUtil.CODEC).orElseThrow(),
+                tag.getStringOr("OwnerName", ""),
                 participants,
-                GlobalPos.of(dimension, BlockPos.of(tag.getLong("AnchorPos"))),
-                loadStrings(tag.getList("SuccessCommands", Tag.TAG_STRING)),
-                loadStrings(tag.getList("FailureCommands", Tag.TAG_STRING)),
-                tag.getLong("StartedGameTime"),
-                tag.getString("StageId")
+                GlobalPos.of(dimension, BlockPos.of(tag.getLongOr("AnchorPos", 0L))),
+                loadStrings(tag.getListOrEmpty("SuccessCommands")),
+                loadStrings(tag.getListOrEmpty("FailureCommands")),
+                tag.getLongOr("StartedGameTime", 0L),
+                tag.getStringOr("StageId", "")
         );
-        instance.state = MissionState.valueOf(tag.getString("State"));
-        instance.stageIndex = tag.getInt("StageIndex");
-        instance.stageTick = tag.getInt("StageTick");
+        instance.state = MissionState.valueOf(tag.getStringOr("State", ""));
+        instance.stageIndex = tag.getIntOr("StageIndex", 0);
+        instance.stageTick = tag.getIntOr("StageTick", 0);
         instance.stageSuccessPendingTick = tag.contains("StageSuccessPendingTick")
-                ? tag.getInt("StageSuccessPendingTick") : -1;
-        instance.callbackExecuted = tag.getBoolean("CallbackExecuted");
-        instance.firedEventIds.addAll(loadStrings(tag.getList("FiredEvents", Tag.TAG_STRING)));
-        CompoundTag sequenceStarts = tag.getCompound("SequenceStartTicks");
-        for (String sequenceId : sequenceStarts.getAllKeys()) {
-            instance.sequenceStartTicks.put(sequenceId, sequenceStarts.getInt(sequenceId));
+                ? tag.getIntOr("StageSuccessPendingTick", 0) : -1;
+        instance.callbackExecuted = tag.getBooleanOr("CallbackExecuted", false);
+        instance.firedEventIds.addAll(loadStrings(tag.getListOrEmpty("FiredEvents")));
+        CompoundTag sequenceStarts = tag.getCompoundOrEmpty("SequenceStartTicks");
+        for (String sequenceId : sequenceStarts.keySet()) {
+            instance.sequenceStartTicks.put(sequenceId, sequenceStarts.getIntOr(sequenceId, 0));
         }
-        CompoundTag groups = tag.getCompound("TrackedEntityGroups");
-        for (String group : groups.getAllKeys()) {
+        CompoundTag groups = tag.getCompoundOrEmpty("TrackedEntityGroups");
+        for (String group : groups.keySet()) {
             Set<UUID> ids = new HashSet<>();
-            for (Tag element : groups.getList(group, Tag.TAG_INT_ARRAY)) ids.add(NbtUtils.loadUUID(element));
+            for (Tag element : groups.getListOrEmpty(group)) ids.add(UUIDUtil.uuidFromIntArray(((IntArrayTag) element).getAsIntArray()));
             instance.trackedEntityGroups.put(group, ids);
         }
-        instance.spawnedGroups.addAll(loadStrings(tag.getList("SpawnedGroups", Tag.TAG_STRING)));
-        for (Tag element : tag.getList("DeadTrackedEntities", Tag.TAG_INT_ARRAY)) {
-            instance.deadTrackedEntities.add(NbtUtils.loadUUID(element));
+        instance.spawnedGroups.addAll(loadStrings(tag.getListOrEmpty("SpawnedGroups")));
+        for (Tag element : tag.getListOrEmpty("DeadTrackedEntities")) {
+            instance.deadTrackedEntities.add(UUIDUtil.uuidFromIntArray(((IntArrayTag) element).getAsIntArray()));
         }
-        instance.acquiredItemGroups.addAll(loadStrings(tag.getList("AcquiredItemGroups", Tag.TAG_STRING)));
-        for (Tag element : tag.getList("ForcedChunks", Tag.TAG_COMPOUND)) {
+        instance.acquiredItemGroups.addAll(loadStrings(tag.getListOrEmpty("AcquiredItemGroups")));
+        for (Tag element : tag.getListOrEmpty("ForcedChunks")) {
             CompoundTag chunk = (CompoundTag) element;
             instance.forcedChunks.add(new ForcedChunk(
-                    Identifier.parse(chunk.getString("Dimension")), chunk.getInt("X"), chunk.getInt("Z"),
-                    chunk.getBoolean("OriginallyForced"), chunk.getBoolean("Dynamic")));
+                    Identifier.parse(chunk.getStringOr("Dimension", "")), chunk.getIntOr("X", 0), chunk.getIntOr("Z", 0),
+                    chunk.getBooleanOr("OriginallyForced", false), chunk.getBooleanOr("Dynamic", false)));
         }
-        for (Tag element : tag.getList("TrackedEntityCleanup", Tag.TAG_COMPOUND)) {
+        for (Tag element : tag.getListOrEmpty("TrackedEntityCleanup")) {
             CompoundTag entry = (CompoundTag) element;
-            UUID id = entry.getUUID("EntityId");
+            UUID id = entry.read("EntityId", UUIDUtil.CODEC).orElseThrow();
             instance.trackedEntityCleanup.put(id, new TrackedEntityCleanup(
-                    MissionEntityCleanupPolicy.fromSerializedName(entry.getString("Policy")),
-                    entry.contains("RestoreData", Tag.TAG_COMPOUND)
-                            ? entry.getCompound("RestoreData").copy() : new CompoundTag()));
-            if (entry.contains("Group", Tag.TAG_STRING)) {
-                instance.trackedEntityCleanupGroups.put(id, entry.getString("Group"));
+                    MissionEntityCleanupPolicy.fromSerializedName(entry.getStringOr("Policy", "")),
+                    entry.contains("RestoreData")
+                            ? entry.getCompoundOrEmpty("RestoreData").copy() : new CompoundTag()));
+            if (entry.contains("Group")) {
+                instance.trackedEntityCleanupGroups.put(id, entry.getStringOr("Group", ""));
             }
         }
         // Phase A以前の保存データも確実に掃除対象へ移行する。
-        for (Tag element : tag.getList("CleanupEntityIds", Tag.TAG_INT_ARRAY)) {
-            instance.trackedEntityCleanup.putIfAbsent(NbtUtils.loadUUID(element),
+        for (Tag element : tag.getListOrEmpty("CleanupEntityIds")) {
+            instance.trackedEntityCleanup.putIfAbsent(UUIDUtil.uuidFromIntArray(((IntArrayTag) element).getAsIntArray()),
                     new TrackedEntityCleanup(MissionEntityCleanupPolicy.DISCARD, new CompoundTag()));
         }
         instance.trackedEntityGroups.values().forEach(ids -> ids.forEach(id ->
@@ -357,14 +358,14 @@ public final class MissionInstance {
                         new TrackedEntityCleanup(MissionEntityCleanupPolicy.DISCARD, new CompoundTag()))));
         instance.trackedEntityGroups.forEach((group, ids) -> ids.forEach(id ->
                 instance.trackedEntityCleanupGroups.putIfAbsent(id, group)));
-        CompoundTag sources = tag.getCompound("SpawnSourceGroups");
-        for (String group : sources.getAllKeys()) {
+        CompoundTag sources = tag.getCompoundOrEmpty("SpawnSourceGroups");
+        for (String group : sources.keySet()) {
             Set<UUID> ids = new HashSet<>();
-            for (Tag element : sources.getList(group, Tag.TAG_INT_ARRAY)) ids.add(NbtUtils.loadUUID(element));
+            for (Tag element : sources.getListOrEmpty(group)) ids.add(UUIDUtil.uuidFromIntArray(((IntArrayTag) element).getAsIntArray()));
             instance.spawnSourceGroups.put(group, ids);
         }
-        for (Tag element : tag.getList("CompletedSpawnSources", Tag.TAG_INT_ARRAY)) {
-            instance.completedSpawnSources.add(NbtUtils.loadUUID(element));
+        for (Tag element : tag.getListOrEmpty("CompletedSpawnSources")) {
+            instance.completedSpawnSources.add(UUIDUtil.uuidFromIntArray(((IntArrayTag) element).getAsIntArray()));
         }
         return instance;
     }
@@ -377,7 +378,7 @@ public final class MissionInstance {
 
     private static List<String> loadStrings(ListTag list) {
         List<String> values = new ArrayList<>();
-        for (Tag element : list) values.add(element.getAsString());
+        for (Tag element : list) values.add(element.asString().orElse(""));
         return values;
     }
 

@@ -8,6 +8,8 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.LinkedHashMap;
@@ -19,12 +21,15 @@ public final class MissionSavedData extends SavedData {
     private final Map<UUID, MissionInstance> instances = new LinkedHashMap<>();
     private final Map<UUID, PendingMissionCallback> pendingCallbacks = new LinkedHashMap<>();
 
+    // PORT-NOTE(26.3): SavedData is keyed by an Identifier now (file data/pomkotsmechs/pomkotsmechs_missions.dat).
+    public static final SavedDataType<MissionSavedData> TYPE = new SavedDataType<>(
+            PomkotsMechs.id(DATA_NAME),
+            MissionSavedData::new,
+            CompoundTag.CODEC.xmap(MissionSavedData::load, data -> data.save(new CompoundTag())),
+            null);
+
     public static MissionSavedData get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(
-                MissionSavedData::load,
-                MissionSavedData::new,
-                DATA_NAME
-        );
+        return server.overworld().getDataStorage().computeIfAbsent(TYPE);
     }
 
     public Map<UUID, MissionInstance> instances() { return instances; }
@@ -50,7 +55,6 @@ public final class MissionSavedData extends SavedData {
         if (pendingCallbacks.remove(id) != null) setDirty();
     }
 
-    @Override
     public @NotNull CompoundTag save(CompoundTag tag) {
         ListTag instanceTags = new ListTag();
         instances.values().forEach(instance -> instanceTags.add(instance.save()));
@@ -64,11 +68,11 @@ public final class MissionSavedData extends SavedData {
 
     public static MissionSavedData load(CompoundTag tag) {
         MissionSavedData data = new MissionSavedData();
-        for (Tag element : tag.getList("Instances", Tag.TAG_COMPOUND)) {
+        for (Tag element : tag.getListOrEmpty("Instances")) {
             MissionInstance instance = MissionInstance.load((CompoundTag) element);
             data.instances.put(instance.instanceId(), instance);
         }
-        for (Tag element : tag.getList("PendingCallbacks", Tag.TAG_COMPOUND)) {
+        for (Tag element : tag.getListOrEmpty("PendingCallbacks")) {
             PendingMissionCallback callback = PendingMissionCallback.load((CompoundTag) element);
             data.pendingCallbacks.put(callback.callbackId(), callback);
         }

@@ -1,5 +1,13 @@
 package grcmcs.minecraft.mods.pomkotsmechs.mission.event;
 
+import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.entity.Relative;
+import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
+import grcmcs.minecraft.mods.pomkotsmechs.port.NbtBridge;
+import grcmcs.minecraft.mods.pomkotsmechs.port.ItemNbt;
+import net.minecraft.world.entity.EntitySpawnReason;
+import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import grcmcs.minecraft.mods.pomkotsmechs.mission.event.MissionPilotedMechSpawner;
 import grcmcs.minecraft.mods.pomkotsmechs.mission.event.MissionPositionResolver;
 import grcmcs.minecraft.mods.pomkotsmechs.mission.event.MissionSpawnContext;
@@ -196,7 +204,7 @@ public final class MissionEventRegistry {
         }
 
         TransportShipEntity ship = new TransportShipEntity(PomkotsMechs.TRANSPORT_SHIP.get(), spawn.level());
-        ship.moveTo(spawn.position().x, spawn.position().y, spawn.position().z,
+        ship.snapTo(spawn.position().x, spawn.position().y, spawn.position().z,
                 GsonHelper.getAsFloat(data, "yaw", 0.0F), 0.0F);
         ship.configureRoute(points, speed, turnSpeed, arrivalRadius, stuckLimitTicks,
                 waterSurfaceOffset, waterSearchRange);
@@ -313,7 +321,7 @@ public final class MissionEventRegistry {
         }
 
         for (ServerPlayer player : context.targets(targets)) {
-            if (player.serverLevel() != resolved.level()) continue;
+            if (player.level() != resolved.level()) continue;
             double distance = player.position().distanceTo(resolved.position());
             if (effectRadius > 0.0D && distance > effectRadius) continue;
             float playerIntensity = intensity;
@@ -323,13 +331,13 @@ public final class MissionEventRegistry {
             }
 
             FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
-            buffer.writeResourceLocation(resolved.level().dimension().location());
+            buffer.writeIdentifier(resolved.level().dimension().identifier());
             buffer.writeDouble(resolved.position().x);
             buffer.writeDouble(resolved.position().y);
             buffer.writeDouble(resolved.position().z);
             buffer.writeBoolean(sound != null);
             if (sound != null) {
-                buffer.writeResourceLocation(soundId);
+                buffer.writeIdentifier(soundId);
                 buffer.writeEnum(soundSource);
                 buffer.writeFloat(volume);
                 buffer.writeFloat(pitch);
@@ -386,7 +394,7 @@ public final class MissionEventRegistry {
             throw new IllegalArgumentException("Unknown cutscene target type: " + type);
         }
         for (ServerPlayer viewer : context.targets(GsonHelper.getAsString(data, "targets", "participants"))) {
-            if (viewer.serverLevel() == resolved.level()) {
+            if (viewer.level() == resolved.level()) {
                 CutsceneService.play(viewer, definition, resolved.position(), targetEntity);
             }
         }
@@ -429,7 +437,7 @@ public final class MissionEventRegistry {
             for (MissionPositionResolver.ResolvedPosition resolved : resolvedPositions) {
             for (int i = 0; i < count; i++) {
                 SpawnType selected = candidates.get(random.nextInt(candidates.size()));
-                Entity entity = selected.type().create(resolved.level());
+                Entity entity = selected.type().create(resolved.level(), EntitySpawnReason.EVENT);
                 if (entity == null) throw new IllegalStateException("Could not create entity: " + selected.id());
                 if (entry.has("nbt")) applyEntityNbt(entity, GsonHelper.getAsString(entry, "nbt"));
                 Vec3 pos = resolveSpawnPosition(context, entry, resolved, entity, spread, random);
@@ -440,7 +448,7 @@ public final class MissionEventRegistry {
                             "mission.pomkotsmechs.error.spawn_outside_loaded_areas", coordinates));
                 }
                 float spawnYaw = GsonHelper.getAsFloat(entry, "yaw", 0.0F);
-                entity.moveTo(pos.x, pos.y, pos.z, spawnYaw, 0.0F);
+                entity.snapTo(pos.x, pos.y, pos.z, spawnYaw, 0.0F);
                 if (entity instanceof BaseBossEntity boss) {
                     // Inactive bosses do not run the normal Mob look/body update, so
                     // synchronize every render-facing yaw value at spawn time.
@@ -706,7 +714,7 @@ public final class MissionEventRegistry {
             master = context.owner();
         } else if (selector.equals("nearest_participant")) {
             master = context.targets("participants").stream()
-                    .filter(player -> player.serverLevel() == position.level())
+                    .filter(player -> player.level() == position.level())
                     .min(java.util.Comparator.comparingDouble(
                             player -> player.distanceToSqr(position.position())))
                     .orElse(null);
@@ -822,7 +830,7 @@ public final class MissionEventRegistry {
         for (BaseBossEntity boss : bosses) {
             CompoundTag restoreData = new CompoundTag();
             CompoundTag metadata = new CompoundTag();
-            metadata.putString("Dimension", boss.level().dimension().location().toString());
+            metadata.putString("Dimension", boss.level().dimension().identifier().toString());
             metadata.putDouble("X", boss.getX());
             metadata.putDouble("Y", boss.getY());
             metadata.putDouble("Z", boss.getZ());
@@ -981,7 +989,7 @@ public final class MissionEventRegistry {
                 teleportPlayer(player, resolved, yaw, pitch);
             } else if (movedRoots.add(root.getUUID())) {
                 teleportVehicleWithPlayers(root, context.targets("participants"), resolved, yaw, pitch);
-            } else if (player.serverLevel() != resolved.level()) {
+            } else if (player.level() != resolved.level()) {
                 teleportPlayer(player, resolved, yaw, pitch);
             }
         }
@@ -994,7 +1002,8 @@ public final class MissionEventRegistry {
         Item item = BuiltInRegistries.ITEM.getOptional(itemId)
                 .orElseThrow(() -> new IllegalArgumentException("Unknown item: " + itemId));
         ItemStack stack = new ItemStack(item, Math.max(1, GsonHelper.getAsInt(itemJson, "count", 1)));
-        if (itemJson.has("nbt")) stack.setTag(TagParser.parseTag(GsonHelper.getAsString(itemJson, "nbt")));
+        // PORT-NOTE(26.3): item NBT now lives in minecraft:custom_data; the SNBT is stored there as before.
+        if (itemJson.has("nbt")) ItemNbt.set(stack, TagParser.parseCompoundFully(GsonHelper.getAsString(itemJson, "nbt")));
         MissionPositionResolver.ResolvedPosition resolved = context.resolve(GsonHelper.getAsJsonObject(data, "position"));
         Vec3 pos = resolved.position();
         ItemEntity entity = new ItemEntity(resolved.level(), pos.x, pos.y, pos.z, stack);
@@ -1070,7 +1079,7 @@ public final class MissionEventRegistry {
             MissionPositionResolver.ResolvedPosition anchor = context.resolve(anchorPosition());
             source = context.server().createCommandSourceStack().withLevel(anchor.level()).withPosition(anchor.position());
         }
-        source = source.withPermission(GsonHelper.getAsInt(data, "permission", 4));
+        source = source.withPermission(LevelBasedPermissionSet.forLevel(PermissionLevel.byId(GsonHelper.getAsInt(data, "permission", 4))));
         if (GsonHelper.getAsBoolean(data, "suppress_output", true)) source = source.withSuppressedOutput();
         context.server().getCommands().performPrefixedCommand(source, raw);
     }
@@ -1098,7 +1107,7 @@ public final class MissionEventRegistry {
 
     private static Component component(JsonObject data, String key, Component fallback) {
         if (!data.has(key)) return fallback;
-        Component value = Component.Serializer.fromJson(data.get(key));
+        Component value = Utils.componentFromJson(data.get(key));
         return value == null ? fallback : value;
     }
 
@@ -1117,22 +1126,21 @@ public final class MissionEventRegistry {
     }
 
     private static void applyEntityNbt(Entity entity, String snbt) throws Exception {
-        CompoundTag safe = TagParser.parseTag(snbt);
+        CompoundTag safe = TagParser.parseCompoundFully(snbt);
         safe.remove("UUID");
         safe.remove("UUIDMost");
         safe.remove("UUIDLeast");
         safe.remove("Pos");
         safe.remove("Dimension");
-        CompoundTag base = new CompoundTag();
-        entity.saveWithoutId(base);
+        CompoundTag base = NbtBridge.write(entity.registryAccess(), entity::saveWithoutId);
         base.merge(safe);
-        entity.load(base);
+        entity.load(NbtBridge.read(entity.registryAccess(), base));
     }
 
     private static void teleportPlayer(ServerPlayer player, MissionPositionResolver.ResolvedPosition target,
                                        float yaw, float pitch) {
         Vec3 pos = target.position();
-        player.teleportTo(target.level(), pos.x, pos.y, pos.z, yaw, pitch);
+        player.teleportTo(target.level(), pos.x, pos.y, pos.z, Set.<Relative>of(), yaw, pitch, true);
     }
 
     private static void teleportVehicleWithPlayers(Entity root, List<ServerPlayer> missionPlayers,
@@ -1150,7 +1158,7 @@ public final class MissionEventRegistry {
                 .filter(player -> player.getRootVehicle() == root)
                 .toList();
         riders.forEach(Entity::stopRiding);
-        Entity moved = root.changeDimension(target.level());
+        Entity moved = root.teleport(new TeleportTransition(target.level(), pos, Vec3.ZERO, yaw, pitch, TeleportTransition.DO_NOTHING)); // PORT-NOTE(26.3): changeDimension removed
         if (moved == null) {
             riders.forEach(player -> teleportPlayer(player, target, yaw, pitch));
             throw new IllegalStateException("Could not teleport mission vehicle across dimensions");
@@ -1160,7 +1168,7 @@ public final class MissionEventRegistry {
         moved.setXRot(pitch);
         for (ServerPlayer rider : riders) {
             teleportPlayer(rider, target, yaw, pitch);
-            rider.startRiding(moved, true);
+            rider.startRiding(moved, true, true);
         }
     }
 

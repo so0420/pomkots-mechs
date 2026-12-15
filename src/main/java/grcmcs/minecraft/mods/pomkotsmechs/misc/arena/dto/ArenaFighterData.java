@@ -1,7 +1,10 @@
 package grcmcs.minecraft.mods.pomkotsmechs.misc.arena.dto;
 
+import net.minecraft.core.UUIDUtil;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
+import com.mojang.serialization.DynamicOps;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 
 import java.util.UUID;
@@ -152,11 +155,11 @@ public class ArenaFighterData {
         this.texture = texture;
     }
 
-    public CompoundTag save() {
+    public CompoundTag save(DynamicOps<Tag> ops) {
 
         CompoundTag tag = new CompoundTag();
 
-        tag.putUUID("FighterId", fighterId);
+        tag.store("FighterId", UUIDUtil.CODEC, fighterId);
 
         tag.putString("Name", displayName);
         tag.putString("Comment", comment);
@@ -177,38 +180,38 @@ public class ArenaFighterData {
         tag.putString("Texture", texture.toString());
         tag.putString("Model", model.toString());
 
-        tag.put("Mech", mechData.save());
+        tag.put("Mech", mechData.save(ops));
 
         return tag;
     }
 
-    public static ArenaFighterData load(CompoundTag tag) {
+    public static ArenaFighterData load(CompoundTag tag, DynamicOps<Tag> ops) {
         ArenaFighterData data = new ArenaFighterData();
 
-        data.fighterId = tag.getUUID("FighterId");
+        data.fighterId = tag.read("FighterId", UUIDUtil.CODEC).orElseThrow();
 
-        data.displayName = tag.getString("Name");
-        data.comment = tag.getString("Comment");
+        data.displayName = tag.getStringOr("Name", "");
+        data.comment = tag.getStringOr("Comment", "");
 
-        data.rating = tag.getInt("Rating");
+        data.rating = tag.getIntOr("Rating", 0);
 
-        data.wins = tag.getInt("Wins");
-        data.losses = tag.getInt("Losses");
-        data.draws = tag.getInt("Draws");
+        data.wins = tag.getIntOr("Wins", 0);
+        data.losses = tag.getIntOr("Losses", 0);
+        data.draws = tag.getIntOr("Draws", 0);
 
-        var type = tag.getInt("Type");
+        var type = tag.getIntOr("Type", 0);
         if (type == 0) {
             data.type = FighterType.PLAYER;
         } else {
             data.type = FighterType.NPC;
         }
 
-        data.aiLevel = tag.getString("AiLevel");
-        data.texture = Identifier.parse(tag.getString("Texture"));
-        data.model = Identifier.parse(tag.getString("Model"));
+        data.aiLevel = tag.getStringOr("AiLevel", "");
+        data.texture = Identifier.parse(tag.getStringOr("Texture", ""));
+        data.model = Identifier.parse(tag.getStringOr("Model", ""));
 
         data.mechData =
-                ArenaMechData.load(tag.getCompound("Mech"));
+                ArenaMechData.load(tag.getCompoundOrEmpty("Mech"), ops);
 
         return data;
     }

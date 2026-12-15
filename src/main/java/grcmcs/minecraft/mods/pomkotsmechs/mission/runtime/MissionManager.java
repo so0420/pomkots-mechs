@@ -1,5 +1,8 @@
 package grcmcs.minecraft.mods.pomkotsmechs.mission.runtime;
 
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
+import grcmcs.minecraft.mods.pomkotsmechs.port.NbtBridge;
+import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import grcmcs.minecraft.mods.pomkotsmechs.mission.event.MissionConditionRegistry;
 import grcmcs.minecraft.mods.pomkotsmechs.mission.event.MissionEventRegistry;
 import grcmcs.minecraft.mods.pomkotsmechs.mission.event.MissionPositionResolver;
@@ -74,7 +77,7 @@ public final class MissionManager {
         String validationFailure = validateStart(data, definition, participants);
         if (validationFailure != null) {
             executeOrPendCallback(
-                    server, data, owner, owner.getUUID(), owner.getGameProfile().getName(),
+                    server, data, owner, owner.getUUID(), owner.getGameProfile().name(),
                     definition.id(), null, MissionResult.FAILURE, failureCommands
             );
             return MissionStartResult.failed(validationFailure);
@@ -89,7 +92,7 @@ public final class MissionManager {
                 definition.id(),
                 definition.version(),
                 owner.getUUID(),
-                owner.getGameProfile().getName(),
+                owner.getGameProfile().name(),
                 participantIds,
                 anchor,
                 successCommands,
@@ -100,7 +103,7 @@ public final class MissionManager {
         String chunkFailure = MissionChunkManager.acquire(server, owner, definition, instance);
         if (chunkFailure != null) {
             executeOrPendCallback(
-                    server, data, owner, owner.getUUID(), owner.getGameProfile().getName(),
+                    server, data, owner, owner.getUUID(), owner.getGameProfile().name(),
                     definition.id(), null, MissionResult.FAILURE, failureCommands
             );
             return MissionStartResult.failed(chunkFailure);
@@ -110,7 +113,7 @@ public final class MissionManager {
         updateObjectiveHud(server, instance, definition, definition.stages().get(0));
         MissionTargetMarkerService.sync(server, instance);
         PomkotsMechs.LOGGER.info("Started mission {} instance {} for {}",
-                definition.id(), instanceId, owner.getGameProfile().getName());
+                definition.id(), instanceId, owner.getGameProfile().name());
         return MissionStartResult.started(instanceId);
     }
 
@@ -155,12 +158,12 @@ public final class MissionManager {
     }
 
     public static void onPlayerJoin(ServerPlayer player) {
-        MissionSavedData data = MissionSavedData.get(player.server);
+        MissionSavedData data = MissionSavedData.get(player.level().getServer());
         List<PendingMissionCallback> callbacks = data.pendingCallbacks().values().stream()
                 .filter(callback -> callback.ownerId().equals(player.getUUID()))
                 .toList();
         for (PendingMissionCallback callback : callbacks) {
-            executeCommands(player.server, player, callback.missionId(), callback.instanceId(),
+            executeCommands(player.level().getServer(), player, callback.missionId(), callback.instanceId(),
                     callback.result(), callback.commands());
             data.removePendingCallback(callback.callbackId());
         }
@@ -173,17 +176,17 @@ public final class MissionManager {
     }
 
     public static void onPlayerQuit(ServerPlayer player) {
-        MissionSavedData data = MissionSavedData.get(player.server);
+        MissionSavedData data = MissionSavedData.get(player.level().getServer());
         List<MissionInstance> instances = new ArrayList<>(data.instances().values());
         for (MissionInstance instance : instances) {
             MissionDefinition definition = definitionFor(instance);
             if (instance.ownerId().equals(player.getUUID())) {
                 if (definition == null || definition.settings().ownerDisconnect().equals("fail")) {
-                    finish(player.server, instance.instanceId(), MissionResult.FAILURE, "Mission owner disconnected", player);
+                    finish(player.level().getServer(), instance.instanceId(), MissionResult.FAILURE, "Mission owner disconnected", player);
                 }
             } else if (instance.participantIds().contains(player.getUUID()) && definition != null) {
                 switch (definition.settings().participantDisconnect()) {
-                    case "fail" -> finish(player.server, instance.instanceId(), MissionResult.FAILURE,
+                    case "fail" -> finish(player.level().getServer(), instance.instanceId(), MissionResult.FAILURE,
                             "A mission participant disconnected", player);
                     case "remove" -> {
                         instance.removeParticipant(player.getUUID());
@@ -264,11 +267,11 @@ public final class MissionManager {
     }
 
     public static boolean discardOrphanedMissionEntity(Entity entity) {
-        if (entity.level().isClientSide() || entity.getServer() == null) {
+        if (entity.level().isClientSide() || entity.level().getServer() == null) {
             return false;
         }
 
-        for (String tag : entity.getTags()) {
+        for (String tag : entity.entityTags()) {
             if (!tag.startsWith("pomkots_mission:")) {
                 continue;
             }
@@ -281,7 +284,7 @@ public final class MissionManager {
             }
 
             MissionInstance instance =
-                    MissionSavedData.get(entity.getServer()).instances().get(instanceId);
+                    MissionSavedData.get(entity.level().getServer()).instances().get(instanceId);
             if (instance == null || instance.state() != MissionState.RUNNING) {
                 entity.discard();
                 PomkotsMechs.LOGGER.info(
@@ -307,7 +310,7 @@ public final class MissionManager {
                 MissionSavedData.get(server),
                 owner,
                 owner.getUUID(),
-                owner.getGameProfile().getName(),
+                owner.getGameProfile().name(),
                 definition.id(),
                 null,
                 MissionResult.FAILURE,
@@ -588,8 +591,8 @@ public final class MissionManager {
     }
 
     public static void onEntityDeath(Entity entity) {
-        if (entity.level().isClientSide() || entity.getServer() == null) return;
-        MissionSavedData data = MissionSavedData.get(entity.getServer());
+        if (entity.level().isClientSide() || entity.level().getServer() == null) return;
+        MissionSavedData data = MissionSavedData.get(entity.level().getServer());
         boolean changed = false;
         for (MissionInstance instance : data.instances().values()) {
             changed |= instance.markTrackedEntityDead(entity.getUUID());
@@ -598,8 +601,8 @@ public final class MissionManager {
     }
 
     public static void onTrackedItemPickedUp(ItemEntity itemEntity) {
-        if (itemEntity.level().isClientSide() || itemEntity.getServer() == null) return;
-        MissionSavedData data = MissionSavedData.get(itemEntity.getServer());
+        if (itemEntity.level().isClientSide() || itemEntity.level().getServer() == null) return;
+        MissionSavedData data = MissionSavedData.get(itemEntity.level().getServer());
         boolean changed = false;
         for (MissionInstance instance : data.instances().values()) {
             changed |= instance.markTrackedItemAcquired(itemEntity.getUUID());
@@ -667,12 +670,12 @@ public final class MissionManager {
             List<String> commands
     ) {
         CommandSourceStack source = owner.createCommandSourceStack()
-                .withPermission(4)
+                .withPermission(LevelBasedPermissionSet.OWNER)
                 .withSuppressedOutput();
         for (String raw : commands) {
             String command = raw
                     .replace("${owner_uuid}", owner.getUUID().toString())
-                    .replace("${owner_name}", owner.getGameProfile().getName())
+                    .replace("${owner_name}", owner.getGameProfile().name())
                     .replace("${mission_id}", missionId.toString())
                     .replace("${instance_uuid}", instanceId == null ? "" : instanceId.toString())
                     .replace("${result}", result.name().toLowerCase());
@@ -785,7 +788,7 @@ public final class MissionManager {
 
     private static Component component(JsonObject json, String key, Component fallback) {
         if (!json.has(key)) return fallback;
-        Component value = Component.Serializer.fromJson(json.get(key));
+        Component value = Utils.componentFromJson(json.get(key));
         return value == null ? fallback : value;
     }
 
@@ -805,6 +808,7 @@ public final class MissionManager {
         int remainingSeconds = (remaining + 19) / 20;
         ServerBossEvent bar = TIMER_BARS.computeIfAbsent(instance.instanceId(), ignored ->
                 new ServerBossEvent(
+                        UUID.randomUUID(),
                         Component.empty(),
                         BossEvent.BossBarColor.BLUE,
                         BossEvent.BossBarOverlay.PROGRESS
@@ -908,22 +912,22 @@ public final class MissionManager {
             pomkots.setTarget(null);
         }
         entity.removeTag("pomkots_mission:" + missionInstanceId);
-        entity.getTags().stream()
+        entity.entityTags().stream()
                 .filter(tag -> tag.startsWith("pomkots_mission_group:"))
                 .toList()
                 .forEach(entity::removeTag);
 
-        if (restoreData.contains("PomkotsMissionBossRestore", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
-            net.minecraft.nbt.CompoundTag metadata = restoreData.getCompound("PomkotsMissionBossRestore");
+        if (restoreData.getCompound("PomkotsMissionBossRestore").isPresent()) {
+            net.minecraft.nbt.CompoundTag metadata = restoreData.getCompoundOrEmpty("PomkotsMissionBossRestore");
             float health = entity instanceof LivingEntity living ? living.getHealth() : 0.0F;
             var dimension = net.minecraft.resources.ResourceKey.create(
                     net.minecraft.core.registries.Registries.DIMENSION,
-                    new net.minecraft.resources.Identifier(metadata.getString("Dimension")));
+                    net.minecraft.resources.Identifier.parse(metadata.getStringOr("Dimension", "")));
             var targetLevel = server.getLevel(dimension);
             if (targetLevel == entity.level()) {
-                entity.moveTo(
-                        metadata.getDouble("X"), metadata.getDouble("Y"), metadata.getDouble("Z"),
-                        metadata.getFloat("Yaw"), metadata.getFloat("Pitch"));
+                entity.snapTo(
+                        metadata.getDoubleOr("X", 0.0), metadata.getDoubleOr("Y", 0.0), metadata.getDoubleOr("Z", 0.0),
+                        metadata.getFloatOr("Yaw", 0.0F), metadata.getFloatOr("Pitch", 0.0F));
             } else {
                 PomkotsMechs.LOGGER.warn(
                         "Mission boss {} moved to another dimension; preserving the same entity/UUID and restoring only its inactive state",
@@ -932,17 +936,16 @@ public final class MissionManager {
             if (entity instanceof grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.BaseBossEntity boss) {
                 boss.clearAllHate();
                 boss.setTarget(null);
-                boss.setActivated(metadata.getBoolean("Activated"));
-                boss.setAiMode(metadata.getInt("AiMode"));
-                if (metadata.getBoolean("PreserveHealth")) boss.setHealth(health);
+                boss.setActivated(metadata.getBooleanOr("Activated", false));
+                boss.setAiMode(metadata.getIntOr("AiMode", 0));
+                if (metadata.getBooleanOr("PreserveHealth", false)) boss.setHealth(health);
             }
             return;
         }
 
-        net.minecraft.nbt.CompoundTag current = new net.minecraft.nbt.CompoundTag();
-        entity.saveWithoutId(current);
+        net.minecraft.nbt.CompoundTag current = NbtBridge.write(entity.registryAccess(), entity::saveWithoutId);
         current.merge(restoreData.copy());
-        entity.load(current);
+        entity.load(NbtBridge.read(entity.registryAccess(), current));
     }
 
     private static void unlockAnchorCube(MinecraftServer server, MissionInstance instance) {

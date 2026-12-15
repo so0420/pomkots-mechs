@@ -34,7 +34,7 @@ public final class MissionTargetMarkerService {
     }
 
     public static void sync(ServerPlayer player, MissionInstance instance) {
-        send(player, collect(player.server, instance));
+        send(player, collect(player.level().getServer(), instance));
     }
 
     public static void clear(Iterable<ServerPlayer> players) {
@@ -50,8 +50,8 @@ public final class MissionTargetMarkerService {
                 if (entity == null || entity.isRemoved()
                         || entity instanceof ItemEntity
                         || entity instanceof CutsceneCameraEntity
-                        || entity.getTags().contains(HIDE_MARKER_TAG)) continue;
-                targets.add(new Target(entity, entity.getTags().contains(HOSTILE_MARKER_TAG)
+                        || entity.entityTags().contains(HIDE_MARKER_TAG)) continue;
+                targets.add(new Target(entity, entity.entityTags().contains(HOSTILE_MARKER_TAG)
                         || entity instanceof Enemy
                         || PilotDisposition.isHostilePilot(entity)
                         || PilotDisposition.hasHostilePilot(entity)));
@@ -85,7 +85,7 @@ public final class MissionTargetMarkerService {
             buf.writeVarInt(entity.getId());
             buf.writeUUID(entity.getUUID());
             buf.writeBoolean(target.hostile());
-            buf.writeResourceLocation(entity.level().dimension().location());
+            buf.writeIdentifier(entity.level().dimension().identifier());
             buf.writeDouble(displayX(entity));
             buf.writeDouble(entity.getY());
             buf.writeDouble(displayZ(entity));

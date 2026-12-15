@@ -1,5 +1,8 @@
 package grcmcs.minecraft.mods.pomkotsmechs.command;
 
+import net.minecraft.world.phys.Vec3;
+import grcmcs.minecraft.mods.pomkotsmechs.port.NbtBridge;
+import net.minecraft.world.entity.EntitySpawnReason;
 import grcmcs.minecraft.mods.pomkotsmechs.mission.support.MissionParticipantResolver;
 
 import com.mojang.brigadier.CommandDispatcher;
@@ -84,7 +87,7 @@ public class PomkotsCommands {
 
         dispatcher.register(
                 Commands.literal("pomkots:radio")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.literal("play")
                                 .then(Commands.argument("targets", EntityArgument.players())
                                         .then(Commands.argument("message_id", IdentifierArgument.id())
@@ -100,7 +103,7 @@ public class PomkotsCommands {
 
         dispatcher.register(
                 Commands.literal("pomkots:cutscene")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.literal("play_pos")
                                 .then(Commands.argument("viewers", EntityArgument.players())
                                         .then(Commands.argument("cutscene_id", IdentifierArgument.id())
@@ -115,7 +118,7 @@ public class PomkotsCommands {
 
         dispatcher.register(
                 Commands.literal("pomkots:mission")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.literal("start")
                                 .then(Commands.argument("owner", EntityArgument.player())
                                         .then(Commands.argument("mission_id", IdentifierArgument.id())
@@ -183,10 +186,10 @@ public class PomkotsCommands {
             context.getSource().sendFailure(Component.literal("Unknown cutscene"));
             return 0;
         }
-        var pos = BlockPosArgument.getLoadedBlockPos(context, "pos").getCenter();
+        var pos = Vec3.atCenterOf(BlockPosArgument.getLoadedBlockPos(context, "pos"));
         int count = 0;
         for (ServerPlayer player : EntityArgument.getPlayers(context, "viewers")) {
-            if (player.serverLevel() == context.getSource().getLevel()
+            if (player.level() == context.getSource().getLevel()
                     && CutsceneService.play(player, definition, pos, null)) count++;
         }
         return count;
@@ -425,7 +428,7 @@ public class PomkotsCommands {
             MissionStartResult result = MissionService.start(
                     owner,
                     definition,
-                    net.minecraft.core.GlobalPos.of(owner.serverLevel().dimension(), owner.blockPosition()),
+                    net.minecraft.core.GlobalPos.of(owner.level().dimension(), owner.blockPosition()),
                     grcmcs.minecraft.mods.pomkotsmechs.mission.support.MissionParticipantResolver.resolve(owner, definition),
                     successOverride == null ? null : List.of(successOverride),
                     failureOverride == null ? null : List.of(failureOverride)
@@ -609,7 +612,7 @@ public class PomkotsCommands {
             ServerPlayer player  = EntityArgument.getPlayer(ctx, "player");
             String label         = StringArgumentType.getString(ctx, "label");
             BlockPos pos         = BlockPosArgument.getBlockPos(ctx, "pos");
-            Identifier dim = player.level().dimension().location();
+            Identifier dim = player.level().dimension().identifier();
 
             // インベントリからPomkotsRadarItemを探す
             ItemStack radarStack = findRadarItem(player);
@@ -632,7 +635,7 @@ public class PomkotsCommands {
     }
 
     private static ItemStack findRadarItem(ServerPlayer player) {
-        for (ItemStack stack : player.getInventory().items) {
+        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
             if (stack.getItem() instanceof PomkotsDatapadItem) return stack;
         }
         return null;
@@ -689,14 +692,14 @@ public class PomkotsCommands {
                 source.sendFailure(Component.literal("No nearby block of type " + targetBlock + " found."));
             }
         } else if ("survive".equals(raidData.type)) {
-            RaidControllerEntity rce = PomkotsMechs.RAID_CONTROLLER.get().create(level);
+            RaidControllerEntity rce = PomkotsMechs.RAID_CONTROLLER.get().create(level, EntitySpawnReason.COMMAND);
             if (rce != null) {
                 BlockPos pos = BlockPos.containing(source.getPosition());
                 rce.setPos(pos.getX(), pos.getY(), pos.getZ());
                 CompoundTag tag = RaidControllerEntity.buildCompoundTag(
                         raid_type, source.getPlayer().getUUID(), command_success, command_fail
                 );
-                rce.readAdditionalSaveData(tag);
+                rce.readAdditionalSaveData(NbtBridge.read(level.registryAccess(), tag));
                 level.addFreshEntity(rce);
 
                 source.sendSuccess(() ->
@@ -705,14 +708,14 @@ public class PomkotsCommands {
                 source.sendFailure(Component.literal("Cant spawn raid controller"));
             }
         } else if ("sweep".equals(raidData.type)) {
-            RaidControllerEntity rce = PomkotsMechs.RAID_CONTROLLER.get().create(level);
+            RaidControllerEntity rce = PomkotsMechs.RAID_CONTROLLER.get().create(level, EntitySpawnReason.COMMAND);
             if (rce != null) {
                 BlockPos pos = BlockPos.containing(source.getPosition());
                 rce.setPos(pos.getX(), pos.getY(), pos.getZ());
                 CompoundTag tag = RaidControllerEntity.buildCompoundTag(
                         raid_type, source.getPlayer().getUUID(), command_success, command_fail
                 );
-                rce.readAdditionalSaveData(tag);
+                rce.readAdditionalSaveData(NbtBridge.read(level.registryAccess(), tag));
                 level.addFreshEntity(rce);
 
                 source.sendSuccess(() ->
@@ -721,14 +724,14 @@ public class PomkotsCommands {
                 source.sendFailure(Component.literal("Cant spawn raid controller"));
             }
         } else if ("activate".equals(raidData.type)) {
-            RaidControllerEntity rce = PomkotsMechs.RAID_CONTROLLER.get().create(level);
+            RaidControllerEntity rce = PomkotsMechs.RAID_CONTROLLER.get().create(level, EntitySpawnReason.COMMAND);
             if (rce != null) {
                 BlockPos pos = BlockPos.containing(source.getPosition());
                 rce.setPos(pos.getX(), pos.getY(), pos.getZ());
                 CompoundTag tag = RaidControllerEntity.buildCompoundTag(
                         raid_type, source.getPlayer().getUUID(), command_success, command_fail
                 );
-                rce.readAdditionalSaveData(tag);
+                rce.readAdditionalSaveData(NbtBridge.read(level.registryAccess(), tag));
                 level.addFreshEntity(rce);
 
                 source.sendSuccess(() ->

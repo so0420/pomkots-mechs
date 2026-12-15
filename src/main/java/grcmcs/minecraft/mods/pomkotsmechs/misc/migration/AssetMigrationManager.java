@@ -136,7 +136,7 @@ public final class AssetMigrationManager {
         }
 
         ServerLevel serverLevel = (ServerLevel) anchor.getLevel();
-        StructureTemplateManager manager = serverLevel.getStructureManager();
+        StructureTemplateManager manager = serverLevel.getStructureTemplateManager();
         Optional<StructureTemplate> templateOpt = manager.get(Identifier.parse(definition.getStructureId()));
 
         if (templateOpt.isPresent()) {
@@ -146,7 +146,7 @@ public final class AssetMigrationManager {
                     .setRotation(Rotation.NONE)
                     .setIgnoreEntities(false);
 
-            if (template.placeInWorld(serverLevel, anchor.getBlockPos().above(), anchor.getBlockPos().above(), settings, serverLevel.random, 2)) {
+            if (template.placeInWorld(serverLevel, anchor.getBlockPos().above(), anchor.getBlockPos().above(), settings, serverLevel.getRandom(), 2)) {
                 anchor.setAssetVersion(
                         definition.getLatestVersion()
                 );

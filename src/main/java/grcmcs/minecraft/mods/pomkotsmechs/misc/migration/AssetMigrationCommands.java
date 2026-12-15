@@ -5,6 +5,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.block.migration.AssetAnchorBlockEntity
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.world.phys.Vec3;
 
 public final class AssetMigrationCommands {
@@ -32,7 +33,7 @@ public final class AssetMigrationCommands {
                                 anchor.getBlockPos()
                         )
                 )
-                .withPermission(4)
+                .withPermission(LevelBasedPermissionSet.OWNER)
                 .withSuppressedOutput();
     }
 
@@ -57,13 +58,15 @@ public final class AssetMigrationCommands {
 
         try {
 
-            int result =
-                    level.getServer()
-                            .getCommands()
-                            .performPrefixedCommand(
-                                    source,
-                                    command
-                            );
+            // PORT-NOTE(26.3): performPrefixedCommand no longer returns the result; it is captured with a result callback.
+            int[] resultHolder = {0};
+            level.getServer()
+                    .getCommands()
+                    .performPrefixedCommand(
+                            source.withCallback((success, value) -> resultHolder[0] = value),
+                            command
+                    );
+            int result = resultHolder[0];
 
             PomkotsMechs.LOGGER.info(
                     "[Asset] Executed: {} (result={})",

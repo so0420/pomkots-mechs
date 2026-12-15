@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
+import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
@@ -94,7 +95,7 @@ public final class RadioMessageRegistry {
         if (element == null) {
             throw new IllegalArgumentException("Radio message " + id + " is missing " + field);
         }
-        Component component = Component.Serializer.fromJson(element);
+        Component component = Utils.componentFromJson(element);
         if (component == null) {
             throw new IllegalArgumentException("Radio message " + id + " has invalid " + field);
         }

@@ -1,8 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.misc.arena.core;
 
 import net.minecraft.commands.arguments.EntityAnchorArgument;
-import net.minecraft.core.NonNullList;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -12,6 +10,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 
@@ -43,7 +42,7 @@ public class ArenaCameraEntity extends LivingEntity {
         super(type, level);
 
         setNoGravity(true);
-        setInvulnerable(true);
+        setPermanentlyInvulnerable(true);
     }
 
 
@@ -63,7 +62,7 @@ public class ArenaCameraEntity extends LivingEntity {
         this.startPitch =
                 player.getXRot();
 
-        moveTo(
+        snapTo(
                 startPos.x,
                 startPos.y,
                 startPos.z,
@@ -80,9 +79,9 @@ public class ArenaCameraEntity extends LivingEntity {
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        entityData.define(DATA_TARGET_ID, -1);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_TARGET_ID, -1);
     }
 
     public Vec3 getClientLookTarget(float partialTick) {
@@ -92,12 +91,6 @@ public class ArenaCameraEntity extends LivingEntity {
                 ? getPosition(partialTick).add(getLookAngle())
                 : target.getPosition(partialTick).add(0.0, target.getBbHeight() * 0.5, 0.0);
     }
-
-    @Override
-    public Iterable<ItemStack> getArmorSlots() {
-        return NonNullList.withSize(4, ItemStack.EMPTY);
-    }
-
 
     @Override
     public @NotNull ItemStack getItemBySlot(EquipmentSlot equipmentSlot) {
@@ -134,7 +127,7 @@ public class ArenaCameraEntity extends LivingEntity {
 
         lifeTicks--;
 
-        this.hasImpulse = true;
+        this.needsSync = true;
 
         if (lifeTicks <= 0) {
             discard();
@@ -299,7 +292,7 @@ public class ArenaCameraEntity extends LivingEntity {
                     );
         }
 
-        moveTo(
+        snapTo(
                 cameraPos.x,
                 cameraPos.y,
                 cameraPos.z
@@ -444,7 +437,7 @@ public class ArenaCameraEntity extends LivingEntity {
                     );
         }
 
-        moveTo(
+        snapTo(
                 cameraPos.x,
                 cameraPos.y,
                 cameraPos.z
@@ -642,7 +635,7 @@ public class ArenaCameraEntity extends LivingEntity {
                     );
         }
 
-        moveTo(
+        snapTo(
                 cameraPos.x,
                 cameraPos.y,
                 cameraPos.z
@@ -684,7 +677,7 @@ public class ArenaCameraEntity extends LivingEntity {
 
     @Override
     public boolean save(
-            CompoundTag tag
+            ValueOutput output
     ) {
         return false;
     }

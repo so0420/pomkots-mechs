@@ -5,6 +5,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.config.definition.PomkotsDefinitionMan
 import com.google.common.reflect.TypeToken;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
+import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import grcmcs.minecraft.mods.pomkotsmechs.platform.Platform;
@@ -29,9 +30,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
-import static net.minecraft.util.datafix.fixes.BlockEntitySignTextStrictJsonFix.GSON;
 
 public class PomkotsDataPackManager {
+    // PORT-NOTE(26.3): 1.20.1 borrowed BlockEntitySignTextStrictJsonFix.GSON (a plain Gson plus a Component adapter),
+    // which no longer exists. None of the parsed data classes contain Components, so a plain Gson is equivalent.
+    private static final Gson GSON = new Gson();
     private static final PomkotsDataPackManager singleton = new PomkotsDataPackManager();
     public static PomkotsDataPackManager getInstance() {
         return singleton;

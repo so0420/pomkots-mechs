@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.mission.runtime;
 
+import net.minecraft.core.UUIDUtil;
 import grcmcs.minecraft.mods.pomkotsmechs.mission.runtime.MissionResult;
 
 import net.minecraft.nbt.CompoundTag;
@@ -28,11 +29,11 @@ public record PendingMissionCallback(
 
     public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
-        tag.putUUID("CallbackId", callbackId);
-        tag.putUUID("OwnerId", ownerId);
+        tag.store("CallbackId", UUIDUtil.CODEC, callbackId);
+        tag.store("OwnerId", UUIDUtil.CODEC, ownerId);
         tag.putString("OwnerName", ownerName);
         tag.putString("MissionId", missionId.toString());
-        if (instanceId != null) tag.putUUID("InstanceId", instanceId);
+        if (instanceId != null) tag.store("InstanceId", UUIDUtil.CODEC, instanceId);
         tag.putString("Result", result.name());
         ListTag commandTags = new ListTag();
         commands.forEach(command -> commandTags.add(StringTag.valueOf(command)));
@@ -42,14 +43,14 @@ public record PendingMissionCallback(
 
     public static PendingMissionCallback load(CompoundTag tag) {
         List<String> commands = new ArrayList<>();
-        for (Tag element : tag.getList("Commands", Tag.TAG_STRING)) commands.add(element.getAsString());
+        for (Tag element : tag.getListOrEmpty("Commands")) commands.add(element.asString().orElse(""));
         return new PendingMissionCallback(
-                tag.getUUID("CallbackId"),
-                tag.getUUID("OwnerId"),
-                tag.getString("OwnerName"),
-                Identifier.parse(tag.getString("MissionId")),
-                tag.hasUUID("InstanceId") ? tag.getUUID("InstanceId") : null,
-                MissionResult.valueOf(tag.getString("Result")),
+                tag.read("CallbackId", UUIDUtil.CODEC).orElseThrow(),
+                tag.read("OwnerId", UUIDUtil.CODEC).orElseThrow(),
+                tag.getStringOr("OwnerName", ""),
+                Identifier.parse(tag.getStringOr("MissionId", "")),
+                tag.read("InstanceId", UUIDUtil.CODEC).isPresent() ? tag.read("InstanceId", UUIDUtil.CODEC).orElseThrow() : null,
+                MissionResult.valueOf(tag.getStringOr("Result", "")),
                 commands
         );
     }

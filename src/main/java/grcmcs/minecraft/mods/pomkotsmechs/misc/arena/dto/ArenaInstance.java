@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.misc.arena.dto;
 
+import com.mojang.serialization.DynamicOps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
@@ -32,7 +33,8 @@ public class ArenaInstance {
 
     }
 
-    public CompoundTag save() {
+    // PORT-NOTE(26.3): ops (registry-aware NbtOps) are threaded down so the mech part ItemStacks can be encoded.
+    public CompoundTag save(DynamicOps<Tag> ops) {
         CompoundTag tag =
                 new CompoundTag();
 
@@ -54,7 +56,7 @@ public class ArenaInstance {
             posTag.putString(
                     "Dimension",
                     controllerPos.dimension()
-                            .location()
+                            .identifier()
                             .toString()
             );
 
@@ -83,7 +85,7 @@ public class ArenaInstance {
         ListTag fighterList = new ListTag();
 
         for (ArenaFighterData fighter : fighters.values()) {
-            fighterList.add(fighter.save());
+            fighterList.add(fighter.save(ops));
         }
 
         tag.put("Fighters", fighterList);
@@ -108,20 +110,17 @@ public class ArenaInstance {
         return tag;
     }
 
-    public static ArenaInstance load(CompoundTag tag) {
+    public static ArenaInstance load(CompoundTag tag, DynamicOps<Tag> ops) {
         ArenaInstance arena =
                 new ArenaInstance();
 
-        arena.arenaId = tag.getString("ArenaId");
-        arena.displayName = tag.getString("DisplayName");
+        arena.arenaId = tag.getStringOr("ArenaId", "");
+        arena.displayName = tag.getStringOr("DisplayName", "");
 
         // POS
-        if (tag.contains(
-                "ControllerPos",
-                Tag.TAG_COMPOUND
-        )) {
+        if (tag.contains("ControllerPos")) {
             CompoundTag posTag =
-                    tag.getCompound(
+                    tag.getCompoundOrEmpty(
                             "ControllerPos"
                     );
 
@@ -129,17 +128,17 @@ public class ArenaInstance {
                     ResourceKey.create(
                             Registries.DIMENSION,
                             Identifier.parse(
-                                    posTag.getString(
+                                    posTag.getStringOr(
                                             "Dimension"
-                                    )
+                                    , "")
                             )
                     );
 
             BlockPos pos =
                     new BlockPos(
-                            posTag.getInt("X"),
-                            posTag.getInt("Y"),
-                            posTag.getInt("Z")
+                            posTag.getIntOr("X", 0),
+                            posTag.getIntOr("Y", 0),
+                            posTag.getIntOr("Z", 0)
                     );
 
             arena.controllerPos =
@@ -151,12 +150,13 @@ public class ArenaInstance {
 
         // Fighter
         ListTag fighterList =
-                tag.getList("Fighters", Tag.TAG_COMPOUND);
+                tag.getListOrEmpty("Fighters");
 
         for (Tag element : fighterList) {
             ArenaFighterData fighter =
                     ArenaFighterData.load(
-                            (CompoundTag) element
+                            (CompoundTag) element,
+                            ops
                     );
 
             arena.fighters.put(
@@ -167,7 +167,7 @@ public class ArenaInstance {
 
         // History
         ListTag historyList =
-                tag.getList("History", Tag.TAG_COMPOUND);
+                tag.getListOrEmpty("History");
 
         for (Tag element : historyList) {
             arena.battleHistory.add(
@@ -184,7 +184,7 @@ public class ArenaInstance {
 
             arena.activeMatch =
                     ArenaMatchData.load(
-                            tag.getCompound(
+                            tag.getCompoundOrEmpty(
                                     "ActiveMatch"
                             )
                     );

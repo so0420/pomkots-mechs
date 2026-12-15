@@ -1,7 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.misc.arena.util;
 
 import grcmcs.minecraft.mods.pomkotsmechs.platform.NetworkManager;
-import dev.architectury.registry.menu.MenuRegistry;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.MenuRegistry;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.block.arena.ArenaGateBlock;
 import grcmcs.minecraft.mods.pomkotsmechs.block.arena.ArenaGateBlockEntity;
@@ -20,9 +20,11 @@ import grcmcs.minecraft.mods.pomkotsmechs.misc.arena.dto.ArenaMatchData;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetCameraPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -32,6 +34,7 @@ import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.UUID;
 
@@ -144,7 +147,7 @@ public class ArenaUtil {
         npc.setItemInHand(InteractionHand.OFF_HAND, roleItem);
         npc.setShouldSave(false);
 
-        npc.moveTo(pos, 0, 0);
+        npc.snapTo(pos, 0, 0);
 
         level.addFreshEntity(npc);
 
@@ -190,7 +193,7 @@ public class ArenaUtil {
 
         mech.setHealth(mech.getMaxHealth());
 
-        mech.moveTo(pos, 0, 0);
+        mech.snapTo(pos, 0, 0);
 
         return mech;
     }
@@ -243,8 +246,8 @@ public class ArenaUtil {
     ) {
 
         AABB area = new AABB(
-                center.getCenter(),
-                center.getCenter()
+                Vec3.atCenterOf(center),
+                Vec3.atCenterOf(center)
         ).inflate(
                 range
         );
@@ -313,11 +316,18 @@ public class ArenaUtil {
 
     public static void playSounds(SoundEvent se, ArenaMatchContext context) {
         if (context.getChallengerEntity() instanceof ServerPlayer sp1) {
-            sp1.playNotifySound(se, SoundSource.MASTER, 1F, 0.7F);
+            playNotifySound(sp1, se, SoundSource.MASTER, 1F, 0.7F);
         }
         if (context.getOpponentMechEntity() instanceof ServerPlayer sp2) {
-            sp2.playNotifySound(se, SoundSource.MASTER, 1F, 0.7F);
+            playNotifySound(sp2, se, SoundSource.MASTER, 1F, 0.7F);
         }
+    }
+
+    // PORT-NOTE(26.3): ServerPlayer.playNotifySound was removed; this sends the same packet it did in 1.20.1.
+    private static void playNotifySound(ServerPlayer player, SoundEvent se, SoundSource source, float volume, float pitch) {
+        player.connection.send(new ClientboundSoundPacket(
+                BuiltInRegistries.SOUND_EVENT.wrapAsHolder(se), source,
+                player.getX(), player.getY(), player.getZ(), volume, pitch, player.getRandom().nextLong()));
     }
 
     public static void restoreCameras(ArenaMatchContext context) {

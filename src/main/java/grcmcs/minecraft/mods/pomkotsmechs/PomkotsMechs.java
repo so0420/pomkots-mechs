@@ -2,6 +2,8 @@ package grcmcs.minecraft.mods.pomkotsmechs;
 
 import com.mojang.serialization.Codec;
 import grcmcs.minecraft.mods.pomkotsmechs.platform.NetworkManager;
+import grcmcs.minecraft.mods.pomkotsmechs.port.ItemNbt;
+import grcmcs.minecraft.mods.pomkotsmechs.port.PomkotsSerializers;
 import grcmcs.minecraft.mods.pomkotsmechs.platform.Platform;
 import grcmcs.minecraft.mods.pomkotsmechs.platform.DeferredRegister;
 import grcmcs.minecraft.mods.pomkotsmechs.platform.MenuRegistry;
@@ -115,12 +117,15 @@ import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.packs.PackLocationInfo;
+import net.minecraft.server.packs.PackMetadataResources;
+import net.minecraft.server.packs.PackResources;
+import net.minecraft.server.packs.PackSelectionConfig;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.PathPackResources;
 import net.minecraft.server.packs.repository.Pack;
@@ -152,8 +157,10 @@ import org.slf4j.LoggerFactory;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.file.Path;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 public class PomkotsMechs {
 	public static final String MODID = "pomkotsmechs";
@@ -812,9 +819,10 @@ public class PomkotsMechs {
 		ItemStack stack = new ItemStack(PomkotsMechs.MECH_CAPSULE_ITEM.get());
 		MechCapsuleItem.buildPreset(mechName, stack);
 
-		CompoundTag root = stack.getOrCreateTag();
-		root.putInt(PomkotsMechs.nbtName("PrimaryColor"), pColor);
-		root.putInt(PomkotsMechs.nbtName("SecondaryColor"), sColor);
+		ItemNbt.edit(stack, root -> {
+			root.putInt(PomkotsMechs.nbtName("PrimaryColor"), pColor);
+			root.putInt(PomkotsMechs.nbtName("SecondaryColor"), sColor);
+		});
 
 		return stack;
 	}
@@ -1420,6 +1428,8 @@ public class PomkotsMechs {
 	public static GameRule<Boolean> RULE_MAP_EDIT;
 
 	public static void initialize() {
+		PomkotsSerializers.init();
+
 		AutoConfig.register(PomkotsConfig.class, GsonConfigSerializer::new);
 		var configHolder = AutoConfig.getConfigHolder(PomkotsConfig.class);
 		configHolder.registerSaveListener((manager, config) -> {
@@ -2009,18 +2019,24 @@ public class PomkotsMechs {
 
 	public static void wrapModPack(Consumer<Pack> adder) {
 		// MOD自身のリソースパックを取得してラップ
+		// PORT-NOTE(26.3): Pack.ResourcesSupplier now opens metadata and resources separately (with overlays);
+		// the vanilla PathResourcesSupplier is wrapped so every opened PackResources is an EncryptedPackResources.
+		PathPackResources.PathResourcesSupplier pathSupplier = new PathPackResources.PathResourcesSupplier(getModRootPath());
 		Pack wrapped = Pack.readMetaAndCreate(
-				"mod:" + MODID,
-				Component.literal(MODID),
-				true,
-				path -> new EncryptedPackResources(
-						new PathPackResources(path.toString(),
-								getModRootPath(),
-								true)
-				),
+				new PackLocationInfo("mod:" + MODID, Component.literal(MODID), PackSource.BUILT_IN, Optional.empty()),
+				new Pack.ResourcesSupplier() {
+					@Override
+					public PackMetadataResources openMetadata(PackLocationInfo location) {
+						return pathSupplier.openMetadata(location);
+					}
+
+					@Override
+					public Stream<PackResources> openResources(PackLocationInfo location, Pack.Metadata metadata) {
+						return pathSupplier.openResources(location, metadata).map(EncryptedPackResources::new);
+					}
+				},
 				PackType.CLIENT_RESOURCES,
-				Pack.Position.TOP,
-				PackSource.BUILT_IN
+				new PackSelectionConfig(true, Pack.Position.TOP, false)
 		);
 		if (wrapped != null) adder.accept(wrapped);
 	}

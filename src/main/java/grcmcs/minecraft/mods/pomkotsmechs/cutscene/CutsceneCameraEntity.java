@@ -4,7 +4,6 @@ import grcmcs.minecraft.mods.pomkotsmechs.platform.NetworkManager;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import io.netty.buffer.Unpooled;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
-import net.minecraft.core.NonNullList;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.game.ClientboundSetCameraPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -71,7 +70,7 @@ public final class CutsceneCameraEntity extends LivingEntity {
     public CutsceneCameraEntity(EntityType<? extends LivingEntity> type, Level level) {
         super(type, level);
         setNoGravity(true);
-        setInvulnerable(true);
+        setPermanentlyInvulnerable(true);
         noPhysics = true;
     }
 
@@ -81,17 +80,17 @@ public final class CutsceneCameraEntity extends LivingEntity {
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        entityData.define(DATA_TARGET_ID, -1);
-        entityData.define(DATA_TARGET_X, 0.0F);
-        entityData.define(DATA_TARGET_Y, 0.0F);
-        entityData.define(DATA_TARGET_Z, 0.0F);
-        entityData.define(DATA_FIXED_VIEW, false);
-        entityData.define(DATA_FIXED_YAW, 0.0F);
-        entityData.define(DATA_FIXED_PITCH, 0.0F);
-        entityData.define(DATA_DIRECT_APPROACH_VIEW, false);
-        entityData.define(DATA_DIRECT_ROTATION_TICKS, 1);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_TARGET_ID, -1);
+        builder.define(DATA_TARGET_X, 0.0F);
+        builder.define(DATA_TARGET_Y, 0.0F);
+        builder.define(DATA_TARGET_Z, 0.0F);
+        builder.define(DATA_FIXED_VIEW, false);
+        builder.define(DATA_FIXED_YAW, 0.0F);
+        builder.define(DATA_FIXED_PITCH, 0.0F);
+        builder.define(DATA_DIRECT_APPROACH_VIEW, false);
+        builder.define(DATA_DIRECT_ROTATION_TICKS, 1);
     }
 
     public void initialize(ServerPlayer viewer, Vec3 target, Entity targetEntity, CutsceneDefinition definition) {
@@ -187,7 +186,7 @@ public final class CutsceneCameraEntity extends LivingEntity {
 
         angle += angularSpeed;
         updateCamera(target);
-        hasImpulse = true;
+        needsSync = true;
         if (--remainingTicks <= 0) finish(viewer);
     }
 
@@ -217,11 +216,6 @@ public final class CutsceneCameraEntity extends LivingEntity {
 
     public int getDirectRotationTicks() {
         return entityData.get(DATA_DIRECT_ROTATION_TICKS);
-    }
-
-    @Override
-    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
-        super.lerpTo(x, y, z, yRot, xRot, steps, teleport);
     }
 
     private void finish(ServerPlayer viewer) {
@@ -297,7 +291,7 @@ public final class CutsceneCameraEntity extends LivingEntity {
 
         directTick++;
         remainingTicks--;
-        hasImpulse = true;
+        needsSync = true;
         if (directTick >= direct.durationTicks() && !endFadeStarted) {
             CutsceneService.sendEndScreenFade(viewer);
             endFadeStarted = true;
@@ -321,7 +315,7 @@ public final class CutsceneCameraEntity extends LivingEntity {
         }
 
         remainingTicks--;
-        hasImpulse = true;
+        needsSync = true;
         if (remainingTicks <= 0 && !endFadeStarted) {
             CutsceneService.sendEndScreenFade(viewer);
             endFadeStarted = true;
@@ -401,7 +395,7 @@ public final class CutsceneCameraEntity extends LivingEntity {
 
         aerialTick++;
         remainingTicks--;
-        hasImpulse = true;
+        needsSync = true;
         if (aerialTick >= approachEnd && !endFadeStarted) {
             CutsceneService.sendEndScreenFade(viewer);
             endFadeStarted = true;
@@ -466,7 +460,7 @@ public final class CutsceneCameraEntity extends LivingEntity {
         double progress = Math.min(1.0D, sessionTick / (double) session.durationTicks());
         Vec3 offset = rotatePathOffset(session.from().lerp(session.to(), progress));
         setPos(target.add(offset));
-        hasImpulse = true;
+        needsSync = true;
         remainingTicks--;
 
         if (sessionTick >= session.durationTicks()) {
@@ -508,7 +502,6 @@ public final class CutsceneCameraEntity extends LivingEntity {
         // Cutscene rotation is controlled exclusively by the orbit camera.
     }
 
-    @Override public Iterable<ItemStack> getArmorSlots() { return NonNullList.withSize(4, ItemStack.EMPTY); }
     @Override public @NotNull ItemStack getItemBySlot(EquipmentSlot slot) { return ItemStack.EMPTY; }
     @Override public void setItemSlot(EquipmentSlot slot, ItemStack stack) { }
     @Override public HumanoidArm getMainArm() { return HumanoidArm.RIGHT; }

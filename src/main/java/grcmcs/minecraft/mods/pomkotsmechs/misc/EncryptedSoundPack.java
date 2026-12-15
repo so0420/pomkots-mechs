@@ -5,7 +5,8 @@ import grcmcs.minecraft.mods.pomkotsmechs.util.CryptoUtil;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
-import net.minecraft.server.packs.metadata.MetadataSectionSerializer;
+import net.minecraft.server.packs.PackLocationInfo;
+import net.minecraft.server.packs.metadata.MetadataSectionType;
 import net.minecraft.server.packs.resources.IoSupplier;
 import org.jetbrains.annotations.Nullable;
 
@@ -101,8 +102,9 @@ public class EncryptedSoundPack implements PackResources {
         return delegate.getResource(type, location);
     }
     @Override public String packId() { return delegate.packId(); }
-    @Override public boolean isBuiltin() { return delegate.isBuiltin(); }
+    // PORT-NOTE(26.3): PackResources.isBuiltin() was removed; location() is now required and delegated.
+    @Override public PackLocationInfo location() { return delegate.location(); }
     @Override public Set<String> getNamespaces(PackType type) { return delegate.getNamespaces(type); }
-    @Override public <T> T getMetadataSection(MetadataSectionSerializer<T> serializer) throws IOException { return delegate.getMetadataSection(serializer); }
+    @Override public <T> T getMetadataSection(MetadataSectionType<T> serializer) throws IOException { return delegate.getMetadataSection(serializer); }
     @Override public void close() { delegate.close(); }
 }

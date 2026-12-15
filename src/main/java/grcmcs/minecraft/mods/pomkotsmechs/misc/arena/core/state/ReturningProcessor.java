@@ -48,7 +48,7 @@ public class ReturningProcessor extends AbstractArenaMatchStateProcessor {
 
             if (pilotEntity instanceof Player player) {
                 player.removeEffect(
-                        MobEffects.DAMAGE_RESISTANCE
+                        MobEffects.RESISTANCE
                 );
             }
 
@@ -57,7 +57,7 @@ public class ReturningProcessor extends AbstractArenaMatchStateProcessor {
                     setYaw(mech, yaw);
                     setYaw(pilotEntity, yaw);
 
-                    mech.moveTo(pos.getX(), pos.getY(), pos.getZ(), yaw, 0F);
+                    mech.snapTo(pos.getX(), pos.getY(), pos.getZ(), yaw, 0F);
                     return;
                 } else {
                     mech.teleportTo(pos.getX(), pos.getY(), pos.getZ());

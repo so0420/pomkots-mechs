@@ -3,6 +3,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.misc.scan;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.phys.Vec3;
 
 public class ScanUtils {
@@ -33,13 +34,13 @@ public class ScanUtils {
             int highlightTicks
     ) {
         ScanPulseEntity pulse =
-                PomkotsMechs.SCAN_PULSE.get().create(level);
+                PomkotsMechs.SCAN_PULSE.get().create(level, EntitySpawnReason.MOB_SUMMONED);
 
         if (pulse == null) {
             return false;
         }
 
-        pulse.moveTo(
+        pulse.snapTo(
                 center.x,
                 center.y,
                 center.z,

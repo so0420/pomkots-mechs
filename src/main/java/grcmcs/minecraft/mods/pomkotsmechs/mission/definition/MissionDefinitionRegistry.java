@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.mission.definition;
 
+import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import grcmcs.minecraft.mods.pomkotsmechs.mission.definition.MissionDefinition;
 
 import com.google.gson.JsonArray;
@@ -342,7 +343,7 @@ public final class MissionDefinitionRegistry {
 
     private static Component component(JsonElement element, Component fallback) {
         if (element == null) return fallback;
-        Component parsed = Component.Serializer.fromJson(element);
+        Component parsed = Utils.componentFromJson(element);
         if (parsed == null) throw new IllegalArgumentException("Invalid component: " + element);
         return parsed;
     }

@@ -1,7 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.util;
 
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
+import it.unimi.dsi.fastutil.ints.IntList;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
@@ -9,9 +9,13 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.FireworkExplosion;
+import net.minecraft.world.item.component.Fireworks;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 
 public class FireworkUtils {
@@ -42,21 +46,20 @@ public class FireworkUtils {
      */
     public static ItemStack createRandomFirework(Level level) {
         ItemStack stack = new ItemStack(Items.FIREWORK_ROCKET);
-        CompoundTag tag = stack.getOrCreateTagElement("Fireworks");
 
         // 飛行時間（1~3）
-        int flightDuration = 1 + level.random.nextInt(3);
-        tag.putByte("Flight", (byte) flightDuration);
+        int flightDuration = 1 + level.getRandom().nextInt(3);
 
         // 爆発効果を1~3個追加
-        int explosionCount = 1 + level.random.nextInt(3);
-        ListTag explosions = new ListTag();
+        int explosionCount = 1 + level.getRandom().nextInt(3);
+        List<FireworkExplosion> explosions = new ArrayList<>();
 
         for (int i = 0; i < explosionCount; i++) {
-            explosions.add(createRandomExplosion(level.random));
+            explosions.add(createRandomExplosion(level.getRandom()));
         }
 
-        tag.put("Explosions", explosions);
+        // PORT-NOTE(26.3): the "Fireworks" item NBT is now the minecraft:fireworks data component.
+        stack.set(DataComponents.FIREWORKS, new Fireworks(flightDuration, explosions));
 
         return stack;
     }
@@ -64,12 +67,10 @@ public class FireworkUtils {
     /**
      * ランダムな爆発効果を作成
      */
-    private static CompoundTag createRandomExplosion(RandomSource random) {
-        CompoundTag explosion = new CompoundTag();
-
+    private static FireworkExplosion createRandomExplosion(RandomSource random) {
         // 形状（0=小さい玉、1=大きい玉、2=星型、3=クリーパー型、4=バースト）
         int[] shapes = {0, 1, 2, 3, 4};
-        explosion.putByte("Type", (byte) shapes[random.nextInt(shapes.length)]);
+        FireworkExplosion.Shape shape = FireworkExplosion.Shape.byId(shapes[random.nextInt(shapes.length)]);
 
         // 色（1~5色）
         int colorCount = 1 + random.nextInt(5);
@@ -77,28 +78,22 @@ public class FireworkUtils {
         for (int i = 0; i < colorCount; i++) {
             colors[i] = getRandomFireworkColor(random);
         }
-        explosion.putIntArray("Colors", colors);
 
         // フェード色（50%の確率で追加）
+        int[] fadeColors = new int[0];
         if (random.nextBoolean()) {
             int fadeColorCount = 1 + random.nextInt(3);
-            int[] fadeColors = new int[fadeColorCount];
+            fadeColors = new int[fadeColorCount];
             for (int i = 0; i < fadeColorCount; i++) {
                 fadeColors[i] = getRandomFireworkColor(random);
             }
-            explosion.putIntArray("FadeColors", fadeColors);
         }
 
         // エフェクト
-        if (random.nextFloat() < 0.3F) { // 30%の確率
-            explosion.putBoolean("Trail", true); // 軌跡
-        }
+        boolean trail = random.nextFloat() < 0.3F; // 30%の確率 軌跡
+        boolean flicker = random.nextFloat() < 0.3F; // 30%の確率 きらめき
 
-        if (random.nextFloat() < 0.3F) { // 30%の確率
-            explosion.putBoolean("Flicker", true); // きらめき
-        }
-
-        return explosion;
+        return new FireworkExplosion(shape, IntList.of(colors), IntList.of(fadeColors), trail, flicker);
     }
 
     /**
@@ -138,16 +133,16 @@ public class FireworkUtils {
         MinecraftServer server = level.getServer();
 
         // スケジューラーで遅延実行
-        server.tell(new TickTask(server.getTickCount() + delayTicks, () -> {
+        server.schedule(new TickTask(server.getTickCount() + delayTicks, () -> {
             // ランダムな位置にオフセット
-            double offsetX = (level.random.nextDouble() - 0.5) * 10.0;
-            double offsetZ = (level.random.nextDouble() - 0.5) * 10.0;
+            double offsetX = (level.getRandom().nextDouble() - 0.5) * 10.0;
+            double offsetZ = (level.getRandom().nextDouble() - 0.5) * 10.0;
 
             Vec3 pos = centerPos.add(offsetX, 0, offsetZ);
 
             // ランダムなテーマで打ち上げ
             FireworkTheme theme = FireworkTheme.values()[
-                    level.random.nextInt(FireworkTheme.values().length)
+                    level.getRandom().nextInt(FireworkTheme.values().length)
                     ];
 
             launchThemedFirework(level, pos, theme);
@@ -168,7 +163,7 @@ public class FireworkUtils {
 
             // 少し遅延をずらして打ち上げ
             final int delay = i * 2; // 2tick間隔
-            level.getServer().tell(new TickTask(
+            level.getServer().schedule(new TickTask(
                     level.getServer().getTickCount() + delay,
                     () -> launchRandomFirework(level, pos)
             ));
@@ -181,13 +176,13 @@ public class FireworkUtils {
     public static void launchRandomAreaFireworks(ServerLevel level, Vec3 centerPos,
                                                  double range, int count, int totalDurationTicks) {
         for (int i = 0; i < count; i++) {
-            int delay = level.random.nextInt(totalDurationTicks);
+            int delay = level.getRandom().nextInt(totalDurationTicks);
 
-            level.getServer().tell(new TickTask(
+            level.getServer().schedule(new TickTask(
                     level.getServer().getTickCount() + delay,
                     () -> {
-                        double x = centerPos.x + (level.random.nextDouble() - 0.5) * range * 2;
-                        double z = centerPos.z + (level.random.nextDouble() - 0.5) * range * 2;
+                        double x = centerPos.x + (level.getRandom().nextDouble() - 0.5) * range * 2;
+                        double z = centerPos.z + (level.getRandom().nextDouble() - 0.5) * range * 2;
 
                         launchRandomFirework(level, new Vec3(x, centerPos.y, z));
                     }
@@ -200,7 +195,7 @@ public class FireworkUtils {
      * 特定のテーマの花火を打ち上げる
      */
     public static void launchThemedFirework(ServerLevel level, Vec3 pos, FireworkTheme theme) {
-        ItemStack fireworkStack = createThemedFirework(level.random, theme);
+        ItemStack fireworkStack = createThemedFirework(level.getRandom(), theme);
 
         FireworkRocketEntity firework = new FireworkRocketEntity(
                 level,
@@ -218,24 +213,19 @@ public class FireworkUtils {
      */
     public static ItemStack createThemedFirework(RandomSource random, FireworkTheme theme) {
         ItemStack stack = new ItemStack(Items.FIREWORK_ROCKET);
-        CompoundTag tag = stack.getOrCreateTagElement("Fireworks");
 
-        tag.putByte("Flight", (byte) theme.flightDuration);
-
-        ListTag explosions = new ListTag();
+        List<FireworkExplosion> explosions = new ArrayList<>();
         for (int i = 0; i < theme.explosionCount; i++) {
             explosions.add(createThemedExplosion(random, theme));
         }
 
-        tag.put("Explosions", explosions);
+        stack.set(DataComponents.FIREWORKS, new Fireworks(theme.flightDuration, explosions));
 
         return stack;
     }
 
-    private static CompoundTag createThemedExplosion(RandomSource random, FireworkTheme theme) {
-        CompoundTag explosion = new CompoundTag();
-
-        explosion.putByte("Type", (byte) theme.shapes[random.nextInt(theme.shapes.length)]);
+    private static FireworkExplosion createThemedExplosion(RandomSource random, FireworkTheme theme) {
+        FireworkExplosion.Shape shape = FireworkExplosion.Shape.byId(theme.shapes[random.nextInt(theme.shapes.length)]);
 
         // テーマの色を使用
         int colorCount = Math.min(theme.colors.length, 1 + random.nextInt(3));
@@ -243,21 +233,17 @@ public class FireworkUtils {
         for (int i = 0; i < colorCount; i++) {
             colors[i] = theme.colors[random.nextInt(theme.colors.length)];
         }
-        explosion.putIntArray("Colors", colors);
 
         // フェード色
+        int[] fadeColors = new int[0];
         if (theme.useFadeColors && random.nextBoolean()) {
-            int[] fadeColors = new int[1 + random.nextInt(2)];
+            fadeColors = new int[1 + random.nextInt(2)];
             for (int i = 0; i < fadeColors.length; i++) {
                 fadeColors[i] = theme.fadeColors[random.nextInt(theme.fadeColors.length)];
             }
-            explosion.putIntArray("FadeColors", fadeColors);
         }
 
-        explosion.putBoolean("Trail", theme.trail);
-        explosion.putBoolean("Flicker", theme.flicker);
-
-        return explosion;
+        return new FireworkExplosion(shape, IntList.of(colors), IntList.of(fadeColors), theme.trail, theme.flicker);
     }
 
     /**

@@ -105,7 +105,7 @@ public final class ArenaManager {
             String arenaId,
             UUID opponentId
     ) {
-        ArenaSavedData data = ArenaSavedData.get(player.server);
+        ArenaSavedData data = ArenaSavedData.get(player.level().getServer());
         ArenaInstance arena = data.getArena(arenaId);
 
         if (arena == null) {
@@ -122,7 +122,7 @@ public final class ArenaManager {
 
         var cPos = arena.getControllerPos();
         var dim = cPos.dimension();
-        var level = player.server.getLevel(dim);
+        var level = player.level().getServer().getLevel(dim);
         var bEnt = level.getBlockEntity(cPos.pos());
 
         if (!(bEnt instanceof ArenaControllerBlockEntity controllerBlockEntity)) {
@@ -180,7 +180,7 @@ public final class ArenaManager {
         }
 
         if (opponent.getType() == ArenaFighterData.FighterType.PLAYER
-            && player.server.getPlayerList().getPlayer(opponent.getFighterId()) == null
+            && player.level().getServer().getPlayerList().getPlayer(opponent.getFighterId()) == null
         ) {
             player.sendSystemMessage(
                     Component.literal("Target fighter is off-line: " + opponent.getDisplayName())
@@ -206,7 +206,7 @@ public final class ArenaManager {
         match.setGatePosB(arenaLocation.getGates().get(1));
         match.setTeleportPointPos(arenaLocation.getTeleportPos());
 
-        startMatch(player.server, (ServerLevel) player.level(), arena, match);
+        startMatch(player.level().getServer(), (ServerLevel) player.level(), arena, match);
 
         return match;
     }

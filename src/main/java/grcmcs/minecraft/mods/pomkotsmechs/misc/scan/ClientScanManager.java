@@ -215,7 +215,7 @@ public final class ClientScanManager {
         }
 
         return entity instanceof Pmvc01Entity
-                || entity.getType().is(ModEntityTags.SCAN_TARGETS);
+                || entity.typeHolder().is(ModEntityTags.SCAN_TARGETS);
     }
 
     private static double distanceToAabb(

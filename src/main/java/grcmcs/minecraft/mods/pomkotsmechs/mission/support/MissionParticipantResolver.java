@@ -15,7 +15,7 @@ public final class MissionParticipantResolver {
         Set<ServerPlayer> participants = new LinkedHashSet<>();
         participants.add(owner);
         if (definition.settings().participantMode().equals("team") && owner.getTeam() != null) {
-            for (ServerPlayer player : owner.server.getPlayerList().getPlayers()) {
+            for (ServerPlayer player : owner.level().getServer().getPlayerList().getPlayers()) {
                 if (owner.getTeam().equals(player.getTeam())) participants.add(player);
             }
         }

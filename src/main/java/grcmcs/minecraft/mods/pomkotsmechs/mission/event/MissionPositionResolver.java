@@ -61,7 +61,7 @@ public final class MissionPositionResolver {
             }
             case "owner" -> {
                 requireOwner(owner);
-                yield new ResolvedPosition(owner.serverLevel(), owner.position().add(
+                yield new ResolvedPosition(owner.level(), owner.position().add(
                         number(json, "x"), number(json, "y"), number(json, "z")));
             }
             case "owner_facing" -> {
@@ -72,7 +72,7 @@ public final class MissionPositionResolver {
                 Vec3 offset = right.scale(number(json, "right"))
                         .add(0.0D, number(json, "up"), 0.0D)
                         .add(forward.scale(number(json, "forward")));
-                yield new ResolvedPosition(owner.serverLevel(), owner.position().add(offset));
+                yield new ResolvedPosition(owner.level(), owner.position().add(offset));
             }
             case "tracked_entity" -> {
                 Entity entity = resolveTrackedEntity(server, instance, json);
@@ -145,7 +145,7 @@ public final class MissionPositionResolver {
             for (var blockEntity : level.getChunk(forced.x(), forced.z()).getBlockEntities().values()) {
                 if (!(blockEntity instanceof MissionAnchorBlockEntity anchor)
                         || !anchor.anchorId().equals(anchorId)
-                        || !visited.add(level.dimension().location() + "@" + anchor.getBlockPos().asLong())) continue;
+                        || !visited.add(level.dimension().identifier() + "@" + anchor.getBlockPos().asLong())) continue;
                 matches.add(anchor);
             }
         }
@@ -156,7 +156,7 @@ public final class MissionPositionResolver {
 
         matches.sort(Comparator
                 .comparing((MissionAnchorBlockEntity anchor) ->
-                        anchor.getLevel().dimension().location().toString())
+                        anchor.getLevel().dimension().identifier().toString())
                 .thenComparingLong(anchor -> anchor.getBlockPos().asLong()));
         List<ResolvedPosition> resolved = new ArrayList<>();
         for (MissionAnchorBlockEntity match : matches) {

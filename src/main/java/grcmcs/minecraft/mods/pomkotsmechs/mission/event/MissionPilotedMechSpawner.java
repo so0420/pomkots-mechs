@@ -70,7 +70,7 @@ public final class MissionPilotedMechSpawner {
                 mech.discard();
                 throw new IllegalStateException("Could not add mech pilot");
             }
-            if (!pilot.startRiding(mech, true)) {
+            if (!pilot.startRiding(mech, true, true)) {
                 pilot.discard();
                 mech.discard();
                 throw new IllegalStateException("Mech pilot could not mount mech");

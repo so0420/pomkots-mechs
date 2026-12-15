@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.misc.arena.dto;
 
+import net.minecraft.core.UUIDUtil;
 import grcmcs.minecraft.mods.pomkotsmechs.misc.arena.core.state.ArenaMatchState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -147,18 +148,18 @@ public class ArenaMatchData {
 
         CompoundTag tag = new CompoundTag();
 
-        tag.putUUID(
-                "MatchId",
+        tag.store(
+                "MatchId", UUIDUtil.CODEC,
                 matchId
         );
 
-        tag.putUUID(
-                "ChallengerId",
+        tag.store(
+                "ChallengerId", UUIDUtil.CODEC,
                 challengerId
         );
 
-        tag.putUUID(
-                "OpponentId",
+        tag.store(
+                "OpponentId", UUIDUtil.CODEC,
                 opponentId
         );
 
@@ -203,7 +204,7 @@ public class ArenaMatchData {
 
     private static void saveEntityUUID(String name, UUID id, CompoundTag tag) {
         if (id != null) {
-            tag.putUUID(name, id);
+            tag.store(name, UUIDUtil.CODEC, id);
         }
     }
 
@@ -215,72 +216,72 @@ public class ArenaMatchData {
                 new ArenaMatchData();
 
         data.matchId =
-                tag.getUUID(
+                tag.read(
                         "MatchId"
-                );
+                , UUIDUtil.CODEC).orElseThrow();
 
         data.challengerId =
-                tag.getUUID(
+                tag.read(
                         "ChallengerId"
-                );
+                , UUIDUtil.CODEC).orElseThrow();
 
         data.opponentId =
-                tag.getUUID(
+                tag.read(
                         "OpponentId"
-                );
+                , UUIDUtil.CODEC).orElseThrow();
 
         data.state =
                 ArenaMatchState.byId(
-                        tag.getString(
+                        tag.getStringOr(
                                 "State"
-                        )
+                        , "")
                 );
 
         data.createdTime =
-                tag.getLong(
+                tag.getLongOr(
                         "CreatedTime"
-                );
+                , 0L);
 
         data.stateChangedTime =
-                tag.getLong(
+                tag.getLongOr(
                         "StateChangedTime"
-                );
+                , 0L);
 
         data.gatePosA = new BlockPos(
-                tag.getInt("GateAX"),
-                tag.getInt("GateAY"),
-                tag.getInt("GateAZ")
+                tag.getIntOr("GateAX", 0),
+                tag.getIntOr("GateAY", 0),
+                tag.getIntOr("GateAZ", 0)
         );
 
         data.gatePosB = new BlockPos(
-                tag.getInt("GateBX"),
-                tag.getInt("GateBY"),
-                tag.getInt("GateBZ")
+                tag.getIntOr("GateBX", 0),
+                tag.getIntOr("GateBY", 0),
+                tag.getIntOr("GateBZ", 0)
         );
 
         data.battleFieldAnchorPos = new BlockPos(
-                tag.getInt("BFieldX"),
-                tag.getInt("BFieldY"),
-                tag.getInt("BFieldZ")
+                tag.getIntOr("BFieldX", 0),
+                tag.getIntOr("BFieldY", 0),
+                tag.getIntOr("BFieldZ", 0)
         );
 
         data.teleportPointPos = new BlockPos(
-                tag.getInt("TelepoX"),
-                tag.getInt("TelepoY"),
-                tag.getInt("TelepoZ")
+                tag.getIntOr("TelepoX", 0),
+                tag.getIntOr("TelepoY", 0),
+                tag.getIntOr("TelepoZ", 0)
         );
 
-        if (tag.hasUUID("ChallengerEntityId")) {
-            data.challengerEntityId = tag.getUUID("ChallengerEntityId");
+        if (tag.read("ChallengerEntityId", UUIDUtil.CODEC).isPresent()) {
+            data.challengerEntityId = tag.read("ChallengerEntityId", UUIDUtil.CODEC).orElseThrow();
         }
-        if (tag.hasUUID("ChallengerMechId")) {
-            data.challengerEntityId = tag.getUUID("ChallengerMechId");
+        if (tag.read("ChallengerMechId", UUIDUtil.CODEC).isPresent()) {
+            data.challengerEntityId = tag.read("ChallengerMechId", UUIDUtil.CODEC).orElseThrow();
         }
-        if (tag.hasUUID("OpponentEntityId")) {
-            data.challengerEntityId = tag.getUUID("OpponentEntityId");
+        if (tag.read("OpponentEntityId", UUIDUtil.CODEC).isPresent()) {
+            data.challengerEntityId = tag.read("OpponentEntityId", UUIDUtil.CODEC).orElseThrow();
         }
-        if (tag.hasUUID("OpponentMechId")) {
-            data.challengerEntityId = tag.getUUID("OpponentMechId");
+        if (tag.read("OpponentMechId", UUIDUtil.CODEC).isPresent()) {
+            data.challengerEntityId = tag.read("OpponentMechId", UUIDUtil.CODEC).orElseThrow();
         }
 
         return data;

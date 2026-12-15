@@ -1,12 +1,11 @@
 package grcmcs.minecraft.mods.pomkotsmechs.misc.scan;
 
-import grcmcs.minecraft.mods.pomkotsmechs.platform.NetworkManager;
+import net.minecraft.core.UUIDUtil;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
+import grcmcs.minecraft.mods.pomkotsmechs.entity.PomkotsNoCulling;
+import grcmcs.minecraft.mods.pomkotsmechs.port.PomkotsSerializers;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -17,18 +16,21 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 import java.util.UUID;
 
-public class ScanPulseEntity extends Entity {
+public class ScanPulseEntity extends Entity implements PomkotsNoCulling {
 
     private static final EntityDataAccessor<Optional<UUID>> OWNER_UUID =
             SynchedEntityData.defineId(
                     ScanPulseEntity.class,
-                    EntityDataSerializers.OPTIONAL_UUID
+                    PomkotsSerializers.OPTIONAL_UUID
             );
 
     private static final EntityDataAccessor<String> OWNER_TEAM =
@@ -73,22 +75,22 @@ public class ScanPulseEntity extends Entity {
     ) {
         super(type, level);
 
-        this.noCulling = true;
+        // PORT-NOTE(26.3): Entity.noCulling was removed; this entity implements PomkotsNoCulling instead.
         this.noPhysics = true;
         this.setNoGravity(true);
     }
 
     @Override
-    protected void defineSynchedData() {
-        entityData.define(OWNER_UUID, Optional.empty());
-        entityData.define(OWNER_TEAM, "");
-        entityData.define(VISIBILITY, ScanVisibility.OWNER.id());
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(OWNER_UUID, Optional.empty());
+        builder.define(OWNER_TEAM, "");
+        builder.define(VISIBILITY, ScanVisibility.OWNER.id());
 
-        entityData.define(MAX_RADIUS, 64.0F);
-        entityData.define(EXPANSION_TICKS, 60);
-        entityData.define(HIGHLIGHT_TICKS, 100);
+        builder.define(MAX_RADIUS, 64.0F);
+        builder.define(EXPANSION_TICKS, 60);
+        builder.define(HIGHLIGHT_TICKS, 100);
 
-        entityData.define(START_GAME_TIME, 0L);
+        builder.define(START_GAME_TIME, 0L);
     }
 
     public void initialize(
@@ -304,11 +306,11 @@ public class ScanPulseEntity extends Entity {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    protected void addAdditionalSaveData(ValueOutput tag) {
         UUID ownerUUID = getOwnerUUID();
 
         if (ownerUUID != null) {
-            tag.putUUID("OwnerUUID", ownerUUID);
+            tag.store("OwnerUUID", UUIDUtil.CODEC, ownerUUID);
         }
 
         tag.putString("OwnerTeam", getOwnerTeam());
@@ -320,25 +322,25 @@ public class ScanPulseEntity extends Entity {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
-        if (tag.hasUUID("OwnerUUID")) {
-            setOwnerUUID(tag.getUUID("OwnerUUID"));
+    protected void readAdditionalSaveData(ValueInput tag) {
+        if (tag.read("OwnerUUID", UUIDUtil.CODEC).isPresent()) {
+            setOwnerUUID(tag.read("OwnerUUID", UUIDUtil.CODEC).orElseThrow());
         }
 
-        setOwnerTeam(tag.getString("OwnerTeam"));
+        setOwnerTeam(tag.getStringOr("OwnerTeam", ""));
         setVisibility(
-                ScanVisibility.fromId(tag.getByte("Visibility"))
+                ScanVisibility.fromId(tag.getByteOr("Visibility", (byte) 0))
         );
 
-        setMaxRadius(tag.getFloat("MaxRadius"));
-        setExpansionTicks(tag.getInt("ExpansionTicks"));
-        setHighlightTicks(tag.getInt("HighlightTicks"));
-        setStartGameTime(tag.getLong("StartGameTime"));
+        setMaxRadius(tag.getFloatOr("MaxRadius", 0.0F));
+        setExpansionTicks(tag.getIntOr("ExpansionTicks", 0));
+        setHighlightTicks(tag.getIntOr("HighlightTicks", 0));
+        setStartGameTime(tag.getLongOr("StartGameTime", 0L));
     }
 
     @Override
-    public Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return NetworkManager.createAddEntityPacket(this);
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        return false;
     }
 
     @Override

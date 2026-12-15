@@ -25,9 +25,9 @@ public final class CutsceneService {
                 && !definition.type().equals("direct_approach_orbit")) {
             throw new IllegalArgumentException("Unsupported cutscene type: " + definition.type());
         }
-        CutsceneCameraEntity camera = new CutsceneCameraEntity(PomkotsMechs.CUTSCENE_CAMERA.get(), viewer.serverLevel());
+        CutsceneCameraEntity camera = new CutsceneCameraEntity(PomkotsMechs.CUTSCENE_CAMERA.get(), viewer.level());
         camera.initialize(viewer, target, targetEntity, definition);
-        if (!viewer.serverLevel().addFreshEntity(camera)) return false;
+        if (!viewer.level().addFreshEntity(camera)) return false;
         if (definition.startFade()) {
             sendScreenFade(viewer, START_TRANSITION_FADE_TICKS, START_TRANSITION_HOLD_TICKS);
         }

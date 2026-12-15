@@ -22,7 +22,9 @@ public class SurvivalInitActions {
                         PomkotsMechs.SCOREBOARD_NAME_FOR_PROGRESS,
                         ObjectiveCriteria.DUMMY,
                         net.minecraft.network.chat.Component.literal("Main Progress"),
-                        ObjectiveCriteria.RenderType.INTEGER
+                        ObjectiveCriteria.RenderType.INTEGER,
+                        false,
+                        null
                 );
             }
         }
@@ -31,7 +33,7 @@ public class SurvivalInitActions {
     // プレイヤー初Join時（サーバサイド）
     public static void onPlayerJoin(ServerPlayer player) {
         if (PomkotsMechs.CONFIG.survivalModeEnabled) {
-            MinecraftServer server = player.getServer();
+            MinecraftServer server = player.level().getServer();
             if (server == null) return;
 
             Scoreboard board = server.getScoreboard();
@@ -41,11 +43,11 @@ public class SurvivalInitActions {
                 return;
             }
 
-            if (!board.hasPlayerScore(player.getScoreboardName(), obj)) {
-                board.getOrCreatePlayerScore(player.getScoreboardName(), obj).setScore(0);
+            if (board.getPlayerScoreInfo(player, obj) == null) {
+                board.getOrCreatePlayerScore(player, obj).set(0);
                 PomkotsMechs.LOGGER.info("Initialized score for " + player.getName().getString());
 
-            } else if (board.getOrCreatePlayerScore(player.getScoreboardName(), obj).getScore() == 0) {
+            } else if (board.getOrCreatePlayerScore(player, obj).get() == 0) {
                 sendStartOpening(player);
 
             }

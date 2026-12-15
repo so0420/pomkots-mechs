@@ -24,11 +24,11 @@ public final class MissionSpawnTrackingService {
     }
 
     public static boolean registerSpawnedChild(Entity parent, Entity child) {
-        if (!(parent instanceof MissionSpawnSource source) || parent.getServer() == null) return true;
+        if (!(parent instanceof MissionSpawnSource source) || parent.level().getServer() == null) return true;
         MissionSpawnContext context = source.getMissionSpawnContext();
         if (context == null) return true;
 
-        MinecraftServer server = parent.getServer();
+        MinecraftServer server = parent.level().getServer();
         MissionSavedData data = MissionSavedData.get(server);
         MissionInstance instance = data.instances().get(context.instanceId());
         if (instance == null) {
@@ -62,18 +62,18 @@ public final class MissionSpawnTrackingService {
     }
 
     public static void completeSource(Entity sourceEntity) {
-        if (!(sourceEntity instanceof MissionSpawnSource source) || sourceEntity.getServer() == null) return;
+        if (!(sourceEntity instanceof MissionSpawnSource source) || sourceEntity.level().getServer() == null) return;
         MissionSpawnContext context = source.getMissionSpawnContext();
         if (context == null) return;
-        MissionSavedData data = MissionSavedData.get(sourceEntity.getServer());
+        MissionSavedData data = MissionSavedData.get(sourceEntity.level().getServer());
         MissionInstance instance = data.instances().get(context.instanceId());
         if (instance != null && instance.markSpawnSourceCompleted(sourceEntity.getUUID())) data.setDirty();
     }
 
     public static void discardSpawnedChild(Entity parent, Entity child) {
-        if (parent instanceof MissionSpawnSource source && parent.getServer() != null
+        if (parent instanceof MissionSpawnSource source && parent.level().getServer() != null
                 && source.getMissionSpawnContext() != null) {
-            MissionSavedData data = MissionSavedData.get(parent.getServer());
+            MissionSavedData data = MissionSavedData.get(parent.level().getServer());
             MissionInstance instance = data.instances().get(source.getMissionSpawnContext().instanceId());
             if (instance != null && instance.markTrackedEntityDead(child.getUUID())) data.setDirty();
         }

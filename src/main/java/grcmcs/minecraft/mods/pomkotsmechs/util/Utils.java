@@ -15,7 +15,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.BasePartsItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.BluePrintItem;
 import grcmcs.minecraft.mods.pomkotsmechs.misc.ExplosionNoDrop;
-import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -25,8 +25,10 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -229,7 +231,7 @@ public class Utils {
             if (prevDestConfig != null && !prevDestConfig.isEmpty()) {
                 resetNonDestructiveBlocks();
                 for (var blockId: prevDestConfig.split(",")) {
-                    Block block = BuiltInRegistries.BLOCK.get(Identifier.parse(blockId));
+                    Block block = BuiltInRegistries.BLOCK.getValue(Identifier.parse(blockId));
                     if (!Blocks.AIR.equals(block)) {
                         Utils.addNonDestructiveBlock(block);
                     }
@@ -265,7 +267,7 @@ public class Utils {
             if (prevDropConfig != null && !prevDropConfig.isEmpty()) {
                 resetNonDroppableBlocks();
                 for (var blockId: prevDropConfig.split(",")) {
-                    Block block = BuiltInRegistries.BLOCK.get(Identifier.parse(blockId));
+                    Block block = BuiltInRegistries.BLOCK.getValue(Identifier.parse(blockId));
                     if (!Blocks.AIR.equals(block)) {
                         Utils.addNonDroppableBlock(block);
                     }
@@ -585,7 +587,7 @@ public class Utils {
         MinecraftServer server = level.getServer();
         if (server == null) return true;
 
-        return level.getGameRules().getBoolean(PomkotsMechs.RULE_MAP_EDIT);
+        return server.getGameRules().get(PomkotsMechs.RULE_MAP_EDIT);
     }
 
     public static RegistrySupplier<EntityType<?>> getEntityType(String typeId) {
@@ -609,7 +611,7 @@ public class Utils {
         Item mainHandItem = mainHandStack.getItem();
 
         // プレイヤーのインベントリ内を走査
-        for (ItemStack stack : player.getInventory().items) {
+        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
             if (stack != mainHandStack && stack.getItem() == mainHandItem) {
                 stacks.add(stack);
 
@@ -701,7 +703,7 @@ public class Utils {
             target.setDeltaMovement(
                     target.getDeltaMovement().add(kb)
             );
-            target.hasImpulse = true;
+            target.needsSync = true;
         }
     }
 
@@ -744,7 +746,7 @@ public class Utils {
             double radius,
             int countPerTick
     ) {
-        RandomSource rand = level.random;
+        RandomSource rand = level.getRandom();
 
         for (int i = 0; i < countPerTick; i++) {
             Vec3 pos = randomPointInCircle(rand, center, radius);
@@ -769,7 +771,7 @@ public class Utils {
             double radius,
             int countPerTick
     ) {
-        RandomSource rand = level.random;
+        RandomSource rand = level.getRandom();
 
         for (int i = 0; i < countPerTick; i++) {
             Vec3 pos = randomPointInCircle(rand, center, radius);
@@ -828,22 +830,33 @@ public class Utils {
             }
         }
 
-        Explosion explosion = new ExplosionNoDrop(
-                level,
-                entity,
-                x, y, z,
-                power,
-                fire,
-                blockInteraction
-        );
+        if (level instanceof ServerLevel serverLevel) {
+            ExplosionNoDrop explosion = new ExplosionNoDrop(
+                    serverLevel,
+                    entity,
+                    x, y, z,
+                    power,
+                    fire,
+                    blockInteraction
+            );
 
-        explosion.explode();
-        explosion.finalizeExplosion(true);
+            explosion.explode();
+        } else {
+            // PORT-NOTE(26.3): explosions only run on the server now. On the client only the old
+            // finalizeExplosion effects (sound + particle) are kept; the client-side knockback prediction
+            // and client-side block removal of the 1.20.1 Explosion are gone (the server syncs both).
+            level.playLocalSound(x, y, z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 4.0F, (1.0F + (level.getRandom().nextFloat() - level.getRandom().nextFloat()) * 0.2F) * 0.7F, false);
+            if (!(power < 2.0F) && blockInteraction != Explosion.BlockInteraction.KEEP) {
+                level.addParticle(ParticleTypes.EXPLOSION_EMITTER, x, y, z, 1.0, 0.0, 0.0);
+            } else {
+                level.addParticle(ParticleTypes.EXPLOSION, x, y, z, 1.0, 0.0, 0.0);
+            }
+        }
     }
 
     public static boolean completeAdvancement(Identifier advancementId, Player player) {
         if (player instanceof ServerPlayer serverPlayer) {
-            Advancement adv = player.getServer().getAdvancements().getAdvancement(advancementId);
+            AdvancementHolder adv = serverPlayer.level().getServer().getAdvancements().get(advancementId);
             if (adv == null) {
                 return false;
             }
@@ -852,6 +865,13 @@ public class Utils {
         }
 
         return false;
+    }
+
+    /** PORT-NOTE(26.3): replaces Component.Serializer.fromJson (removed); returns null when the JSON is not a valid component. */
+    public static Component componentFromJson(com.google.gson.JsonElement json) {
+        if (json == null || json.isJsonNull()) return null;
+        return net.minecraft.network.chat.ComponentSerialization.CODEC
+                .parse(com.mojang.serialization.JsonOps.INSTANCE, json).result().orElse(null);
     }
 
     public static Component string2Component(String input) {
@@ -905,7 +925,7 @@ public class Utils {
             return PomkotsMechs.MUKNVALI_BODY.get();
         }
 
-        Item item = BuiltInRegistries.ITEM.get(PomkotsMechs.id(partsName));
+        Item item = BuiltInRegistries.ITEM.getValue(PomkotsMechs.id(partsName));
 
         if (item.equals(Items.AIR)) {
             return null;
@@ -937,9 +957,9 @@ public class Utils {
 
     public static BlockPos loadBlockPos(String namePrefix, CompoundTag tag) {
         return new BlockPos(
-                tag.getInt(PomkotsMechs.nbtName(namePrefix + "X")),
-                tag.getInt(PomkotsMechs.nbtName(namePrefix + "Y")),
-                tag.getInt(PomkotsMechs.nbtName(namePrefix + "Z"))
+                tag.getIntOr(PomkotsMechs.nbtName(namePrefix + "X"), 0),
+                tag.getIntOr(PomkotsMechs.nbtName(namePrefix + "Y"), 0),
+                tag.getIntOr(PomkotsMechs.nbtName(namePrefix + "Z"), 0)
         );
     }
 }

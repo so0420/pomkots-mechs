@@ -7,6 +7,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -17,7 +18,7 @@ import java.util.function.Supplier;
  * Item.Properties / BlockBehaviour.Properties created inside it get their id set automatically
  * (26.x requires the id before the Item/Block constructor runs).
  */
-public final class DeferredRegister<T> {
+public final class DeferredRegister<T> implements Iterable<RegistrySupplier<T>> {
     private final String modId;
     private final ResourceKey<? extends Registry<T>> registryKey;
     private final List<Entry<T, ?>> entries = new ArrayList<>();
@@ -53,6 +54,13 @@ public final class DeferredRegister<T> {
         for (Entry<T, ?> e : entries) {
             registerEntry(e);
         }
+    }
+
+    /** Iterates the declared entries (Architectury's DeferredRegister was Iterable too). */
+    @SuppressWarnings("unchecked")
+    @Override
+    public Iterator<RegistrySupplier<T>> iterator() {
+        return entries.stream().map(e -> (RegistrySupplier<T>) (Object) e.supplier()).iterator();
     }
 
     @SuppressWarnings("unchecked")

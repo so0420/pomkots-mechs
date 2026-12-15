@@ -23,7 +23,7 @@ public final class MissionService {
         return start(
                 owner,
                 definition,
-                GlobalPos.of(owner.serverLevel().dimension(), owner.blockPosition()),
+                GlobalPos.of(owner.level().dimension(), owner.blockPosition()),
                 MissionParticipantResolver.resolve(owner, definition),
                 null,
                 null
@@ -39,7 +39,7 @@ public final class MissionService {
             List<String> failureOverride
     ) {
         return MissionManager.start(
-                owner.server,
+                owner.level().getServer(),
                 owner,
                 definition,
                 anchor,

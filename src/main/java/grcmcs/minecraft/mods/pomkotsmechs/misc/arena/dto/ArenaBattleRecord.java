@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.misc.arena.dto;
 
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 
 import java.util.UUID;
@@ -27,10 +28,10 @@ public class ArenaBattleRecord {
 
         CompoundTag tag = new CompoundTag();
 
-        tag.putUUID("BattleId", battleId);
-        tag.putUUID("FighterA", fighterA);
-        tag.putUUID("FighterB", fighterB);
-        tag.putUUID("Winner", winner);
+        tag.store("BattleId", UUIDUtil.CODEC, battleId);
+        tag.store("FighterA", UUIDUtil.CODEC, fighterA);
+        tag.store("FighterB", UUIDUtil.CODEC, fighterB);
+        tag.store("Winner", UUIDUtil.CODEC, winner);
         tag.putLong("BattleTime", battleTime);
 
         return tag;
@@ -39,11 +40,11 @@ public class ArenaBattleRecord {
     public static ArenaBattleRecord load(CompoundTag tag) {
         ArenaBattleRecord data = new ArenaBattleRecord();
 
-        data.battleId = tag.getUUID("BattleId");
-        data.fighterA = tag.getUUID("FighterA");
-        data.fighterB = tag.getUUID("FighterB");
-        data.winner = tag.getUUID("Winner");
-        data.battleTime = tag.getLong("BattleTime");
+        data.battleId = tag.read("BattleId", UUIDUtil.CODEC).orElseThrow();
+        data.fighterA = tag.read("FighterA", UUIDUtil.CODEC).orElseThrow();
+        data.fighterB = tag.read("FighterB", UUIDUtil.CODEC).orElseThrow();
+        data.winner = tag.read("Winner", UUIDUtil.CODEC).orElseThrow();
+        data.battleTime = tag.getLongOr("BattleTime", 0L);
 
         return data;
     }

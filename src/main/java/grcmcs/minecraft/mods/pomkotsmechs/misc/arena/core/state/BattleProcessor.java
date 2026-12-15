@@ -36,7 +36,7 @@ public class BattleProcessor extends AbstractArenaMatchStateProcessor {
         if (context.getChallengerEntity() instanceof ServerPlayer player1) {
             player1.addEffect(
                     new MobEffectInstance(
-                            MobEffects.DAMAGE_RESISTANCE,
+                            MobEffects.RESISTANCE,
                             20 * 200,
                             9,
                             false,
@@ -50,7 +50,7 @@ public class BattleProcessor extends AbstractArenaMatchStateProcessor {
         if (context.getChallengerEntity() instanceof ServerPlayer player2) {
             player2.addEffect(
                     new MobEffectInstance(
-                            MobEffects.DAMAGE_RESISTANCE,
+                            MobEffects.RESISTANCE,
                             20 * 200,
                             9,
                             false,

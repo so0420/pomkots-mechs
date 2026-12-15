@@ -6,6 +6,8 @@ import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.BossEvent;
 
+import java.util.UUID;
+
 public final class ArenaBossBarUtil {
 
     private ArenaBossBarUtil() {}
@@ -20,6 +22,7 @@ public final class ArenaBossBarUtil {
 
         ServerBossEvent bossBar =
                 new ServerBossEvent(
+                        UUID.randomUUID(), // PORT-NOTE(26.3): the UUID is now passed in (1.20.1 generated a random one internally)
                         Component.literal(title),
                         BossEvent.BossBarColor.BLUE,
                         BossEvent.BossBarOverlay.PROGRESS

@@ -41,7 +41,7 @@ public final class MissionChunkManager {
             int minZ = Math.min(((int) Math.floor(from.position().z)) >> 4, ((int) Math.floor(to.position().z)) >> 4);
             int maxZ = Math.max(((int) Math.floor(from.position().z)) >> 4, ((int) Math.floor(to.position().z)) >> 4);
             for (int x = minX; x <= maxX; x++) for (int z = minZ; z <= maxZ; z++) {
-                requested.add(new Key(from.level().dimension().location(), x, z));
+                requested.add(new Key(from.level().dimension().identifier(), x, z));
             }
         }
 
@@ -61,7 +61,7 @@ public final class MissionChunkManager {
                 if (level == null) throw new IllegalArgumentException("Unknown loaded area dimension: " + key.dimension());
                 State state = REFERENCES.get(key);
                 boolean originallyForced = state != null ? state.originallyForced()
-                        : level.getForcedChunks().contains(ChunkPos.asLong(key.x(), key.z()));
+                        : level.getForceLoadedChunks().contains(ChunkPos.pack(key.x(), key.z()));
                 if (state == null) {
                     level.setChunkForced(key.x(), key.z(), true);
                     REFERENCES.put(key, new State(1, originallyForced));
@@ -97,10 +97,10 @@ public final class MissionChunkManager {
         Entity followed = findFollowedEntity(server, instance, dynamic.followGroup());
         if (followed == null || followed.isRemoved()) return null;
 
-        Identifier dimension = followed.level().dimension().location();
+        Identifier dimension = followed.level().dimension().identifier();
         ChunkPos center = followed.chunkPosition();
         Set<Key> requested = dynamicKeys(
-                dimension, center.x, center.z, followed.getDeltaMovement().x,
+                dimension, center.x(), center.z(), followed.getDeltaMovement().x,
                 followed.getDeltaMovement().z, followed.getYRot(),
                 dynamic.radiusChunks(), dynamic.forwardChunks());
         Set<Key> fixed = new LinkedHashSet<>();
@@ -158,7 +158,7 @@ public final class MissionChunkManager {
         if (instance.forcedChunks().isEmpty()) return true;
         int x = ((int) Math.floor(position.position().x)) >> 4;
         int z = ((int) Math.floor(position.position().z)) >> 4;
-        Identifier dimension = position.level().dimension().location();
+        Identifier dimension = position.level().dimension().identifier();
         return instance.forcedChunks().stream().anyMatch(chunk ->
                 chunk.dimension().equals(dimension) && chunk.x() == x && chunk.z() == z);
     }
@@ -196,7 +196,7 @@ public final class MissionChunkManager {
         }
         State state = REFERENCES.get(key);
         boolean originallyForced = state != null ? state.originallyForced()
-                : level.getForcedChunks().contains(ChunkPos.asLong(key.x(), key.z()));
+                : level.getForceLoadedChunks().contains(ChunkPos.pack(key.x(), key.z()));
         if (state == null) {
             level.setChunkForced(key.x(), key.z(), true);
             REFERENCES.put(key, new State(1, originallyForced));
