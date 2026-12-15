@@ -22,6 +22,7 @@
 - [ ] **A-03 필수 의존성 누락 시 거부** 🟡
   - 절차: leawind_third_person(또는 cloth-config/geckolib/architectury)만 빼고 실행 (Fabric/Forge 각각).
   - 기대: 로더가 "missing dependency" 화면을 띄우고 기동 중단 (fabric.mod.json `depends`, mods.toml `mandatory=true`). Fabric의 `minecraft: ~1.20.1`, Forge의 `minecraft [1.20.1,)` 범위 확인.
+  - ⚠️ 26.3: leawind_third_person은 의존성에서 빠진다(A-64). 26.3에서는 leawind를 뺀 상태로 기동해야 하고, 나머지 필수 의존성 누락만 거부되어야 한다.
 - [ ] **A-04 전용 서버 기동 (Fabric/Forge)** 🔴
   - 절차: 각 로더 전용 서버에 모드와 의존성을 설치한 뒤 기동하고 `stop`으로 종료한다. Forge는 leawind가 mods.toml에서 CLIENT 전용이라 빼도 되지만, Fabric은 fabric.mod.json `depends`에 `leawind_third_person`이 환경 구분 없이 들어 있으므로 서버에도 설치한다(modmenu만 제외). Fabric 서버가 leawind 때문에 기동하지 않으면 1.20.1에서 먼저 실측해 기록한다.
   - 기대: 클라이언트 클래스 로딩 크래시 없음(Forge `ClientModEvents`/`ClientForgeEvents`는 Dist.CLIENT). `Data Pack loaded` 로그. 종료 시 MissionManager onServerStopping 예외 없음.
@@ -311,6 +312,7 @@
 - [ ] **A-64 Third Person 호환** 🟡
   - 절차: leawind_third_person 설치 상태에서 메크 탑승/하차.
   - 기대: 크래시 없음. ThirdPersonCompat.enable/disable은 빈 구현(no-op)이라 연동 동작 없음 — 시점은 A-39 로직만 적용.
+  - ⚠️ 26.3: 의존성 제거 결정(2026-12-16). leawind 없이 기동하고 탑승/하차 시점이 A-39대로 동작하면 통과. leawind를 함께 설치해도 크래시가 없어야 한다(설치 가능한 26.3 버전이 있을 때만).
 
 ## A-8 tags / save / util
 

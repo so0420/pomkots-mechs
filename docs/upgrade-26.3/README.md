@@ -37,7 +37,7 @@
 ## 테스트 환경
 
 1. **싱글 클라이언트**: 크리에이티브 슈퍼플랫 월드(치트 허용), `/gamerule doMobSpawning false`(26.3: `spawn_mobs`), `/gamerule doDaylightCycle false`(26.3: `advance_time`). 적 AI·타겟팅 테스트는 서바이벌로 바꾼다(일부 goal이 크리에이티브 플레이어를 제외).
-2. **전용 서버 + 클라이언트 2개**: 탑승·애니메이션·패킷 동기화, 아레나 PvP, 2인승(PMV03P), 협동 E2E. 공용 엔티티 코드가 클라이언트 전용 클래스를 참조하는 곳이 있어 전용 서버 기동 자체가 중요한 테스트다(A-04, V-120). 1.20.1 Fabric 서버에는 `leawind_third_person`도 설치해야 한다(fabric.mod.json `depends`).
+2. **전용 서버 + 클라이언트 2개**: 탑승·애니메이션·패킷 동기화, 아레나 PvP, 2인승(PMV03P), 협동 E2E. 공용 엔티티 코드가 클라이언트 전용 클래스를 참조하는 곳이 있어 전용 서버 기동 자체가 중요한 테스트다(A-04, V-120). 1.20.1 Fabric 서버에는 `leawind_third_person`도 설치해야 한다(fabric.mod.json `depends`). 26.3에서는 이 의존성을 뺀다.
 3. **사용자 환경**: Optimod 공존(X-29~X-34), 선택적으로 Sodium/Iris(X-35).
 4. 로그 확인: `logs/latest.log`에서 `pomkotsmechs` ERROR, `Mixin apply failed` / `InvalidInjectionException`, 누락 텍스처·모델·사운드 경고.
 5. 블록 파괴 테스트 전에는 월드를 백업한다(설정 `enableEntityBlockDestruction` 등).
@@ -101,7 +101,7 @@
 | UC-11 | 맵 제작자 / 기믹 블록·외부 정의로 미션 맵 제작 | A-24, MS-01~MS-04, MS-53~MS-65, MS-88~MS-126 | X-37 |
 | UC-12 | 여러 플레이어 / 협동 미션·PvP | V-119, MS-17, MS-39, MS-75 | X-38 |
 | UC-13 | 서버 운영자 / 전용 서버·권한·설정·재시작 | A-04, A-05, A-30, A-47, MS-13, MS-77, X-25 | X-39 |
-| UC-14 | 기존 사용자 / 1.20.1 월드를 26.3에서 계속 | X-01~X-07 | X-01 |
+| UC-14 | 기존 사용자 / 1.20.1 월드를 26.3에서 계속 (➖ 새 월드 전용) | X-01 | — |
 | UC-15 | 모드팩 사용자 / Optimod·렌더링 모드와 함께 | X-29~X-35 | X-29 |
 
 참고: 모드 데이터만으로는 서바이벌에서 작업대·기체·코어스톤을 얻는 경로가 없다(레시피는 소모품·탄창·주괴, 루트는 설계도·재료). 외부 퀘스트(FTB Quests 버튼, 퀘스트 시트)나 모드팩을 전제한 구조로 보인다(X-36).
@@ -118,18 +118,19 @@
 | 입력·탑승 | `player.input.up/down/…`, 서버측 `xxa/zza` 기반 탑승 이동, KeyMapping 카테고리 | V-20, V-117, V-118, X-24 |
 | 데이터팩 | 폴더명 단수화(recipes→recipe, loot_tables→loot_table, advancements→advancement, tags/blocks→tags/block, tags/entity_types→tags/entity_type)와 레시피 JSON 포맷 변경. 빠뜨리면 **조용히** 레시피·드롭·발전과제가 사라짐 | A-86~A-88, A-65, E-21, E-30, MS-45 |
 | 저장 | 엔티티·블록엔티티 저장 API(ValueInput/ValueOutput), SavedData 코덱화(메크 위치·미션·아레나), 블록엔티티 NBT 설정값 | A-67, MS-13, MS-77, X-19~X-21 |
-| 기존 월드 | 아이템 모드 NBT는 `minecraft:custom_data`로만 옮겨지고, 모드 엔티티·블록엔티티 안 아이템 목록과 SavedData는 바닐라 변환기가 손대지 않음 | X-01~X-07 |
+| 기존 월드 | 새 월드 전용 결정으로 변환은 지원하지 않는다. 옛 월드를 열어도 크래시만 없으면 된다 | X-01 |
 | 데미지 | `hurt` → `hurtServer` 분리. 보스는 히트박스 경유로만 피해, 탑승자 무적 | V-14, E-17, E-29, X-15 |
 | 게임룰·명령 | 게임룰 레지스트리화(`pomkotsmechsMapEditMode`), `/give` 컴포넌트 문법 | A-24, X-07, X-37 |
 | 사용자 환경 | Optimod의 블록엔티티 휴면·저장 캐시·호퍼·엔티티 휴면 룰이 모드 블록엔티티와 엔티티 컨테이너를 가정하지 않았을 수 있음 | X-29~X-34 |
-| 의존성 | Leawind Third Person(필수 의존성이지만 연동은 빈 구현), Cloth Config·ModMenu·GeckoLib의 26.3 버전 | A-03, A-06, A-07, A-64 |
+| 의존성 | Leawind Third Person은 제거. Cloth Config·ModMenu·GeckoLib·Architectury API의 26.3 버전 | A-03, A-06, A-07, A-64 |
 
-## 결정 사항 (이식 전에 정할 것)
+## 결정 사항 (2026-12-16)
 
-1. **1.20.1 월드 호환을 지원할지**: 지원하면 아이템·엔티티·블록엔티티·SavedData 변환 코드가 필요하다(X-01~X-07). 지원하지 않으면 X-02~X-07은 ➖.
-2. **월드 프리셋 `pomkots_world`를 Fabric으로 옮길지**: LostCities 연동 없이 large_biomes 프리셋만 옮길 수 있다(A-59~A-61).
-3. **Leawind Third Person 의존성**: 연동 코드가 빈 구현이라 26.3에서는 의존성을 빼는 것이 간단하다(A-64).
-4. **기준선 버그 처리**: 파츠 레벨 호환 기본값, 호퍼 출입, 권한 검사 없음, 큐브·스포너 `/setblock` 누락 키 등. 권장: 이식 중에는 동작을 1:1로 유지하고, 버그 수정은 이식이 끝난 뒤 별도 커밋으로 한다. 그래야 이 회귀 테스트가 "이식으로 바뀐 것"만 잡아낸다.
+1. **새 월드 전용.** 1.20.1 월드 데이터 변환은 지원하지 않는다. X-02~X-07은 ➖, X-01은 크래시 여부만 본다.
+2. **Leawind Third Person 의존성 제거.** 연동 코드가 빈 구현이라 기능 차이는 없다(A-03, A-64).
+3. **이식은 동작 1:1 유지, 버그 수정은 이식 후 별도 커밋.** 기준선 메모의 버그성 동작(파츠 레벨 호환 기본값, 호퍼 출입, 권한 검사 없음, `/setblock` 누락 키 등)은 이식 중에 고치지 않는다. 그래야 이 회귀 테스트가 "이식으로 바뀐 것"만 잡아낸다.
+4. **1.20.1 기준선은 소스에서 직접 빌드**(JDK 21)해서 실측한다.
+5. 월드 프리셋 `pomkots_world`는 Fabric 전용 결정에 따라 옮기지 않는다(A-59~A-61 ➖).
 
 ## 검증 이력
 
