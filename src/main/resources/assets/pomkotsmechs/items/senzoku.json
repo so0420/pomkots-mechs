@@ -1,0 +1,9 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "pomkotsmechs:item/senzoku",
+    "model": {
+      "type": "geckolib:geckolib"
+    }
+  }
+}

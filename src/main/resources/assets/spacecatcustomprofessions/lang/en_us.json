@@ -1,5 +1,8 @@
 {
   "entity.minecraft.villager.bartender": "Bartender",
   "entity.minecraft.villager.mechanic": "Mechanic",
-  "entity.minecraft.villager.moneychanger": "Money Changer"
+  "entity.minecraft.villager.moneychanger": "Money Changer",
+  "entity.spacecatcustomprofessions.villager.bartender": "Bartender",
+  "entity.spacecatcustomprofessions.villager.mechanic": "Mechanic",
+  "entity.spacecatcustomprofessions.villager.moneychanger": "Money Changer"
 }

@@ -1,0 +1,19 @@
+{
+    "type": "minecraft:crafting_shaped",
+    "category": "misc",
+    "key": {
+        "A": "minecraft:iron_ingot",
+        "B": "minecraft:gunpowder",
+        "C": "pomkotsmechs:p_titanium_nugget"
+    },
+    "pattern": [
+        "CCC",
+        "CBC",
+        "AAA"
+    ],
+    "result": {
+        "id": "pomkotsmechs:magazinemissilelarge",
+        "count": 1
+    },
+    "show_notification": true
+}

@@ -1,0 +1,16 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "pomkotsmechs:item/mech_capsule",
+    "tints": [
+      {
+        "type": "pomkotsmechs:mech_capsule",
+        "layer": 0
+      },
+      {
+        "type": "pomkotsmechs:mech_capsule",
+        "layer": 1
+      }
+    ]
+  }
+}

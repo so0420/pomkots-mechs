@@ -1,0 +1,16 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "pomkotsmechs:item/mech_pilot_spawn_egg",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 11184895
+      },
+      {
+        "type": "minecraft:constant",
+        "value": 8947848
+      }
+    ]
+  }
+}

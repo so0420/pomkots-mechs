@@ -1,0 +1,9 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "pomkotsmechs:item/rustybody",
+    "model": {
+      "type": "geckolib:geckolib"
+    }
+  }
+}

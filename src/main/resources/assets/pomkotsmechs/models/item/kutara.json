@@ -1,6 +1,6 @@
 {
   "credit": "Made with Blockbench",
-  "parent": "builtin/entity",
+  "gui_light": "side",
   "display": {
     "gui": {
       "rotation": [90, -45, 90],

@@ -1,0 +1,89 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "pomkotsmechs:circuit_prefix",
+    "cases": [
+      {
+        "when": "pomkotsmechs:offence",
+        "model": {
+          "type": "minecraft:model",
+          "model": "pomkotsmechs:item/circuits/circuit_offence",
+          "tints": [
+            {
+              "type": "pomkotsmechs:circuit_rarity"
+            }
+          ]
+        }
+      },
+      {
+        "when": "pomkotsmechs:defence",
+        "model": {
+          "type": "minecraft:model",
+          "model": "pomkotsmechs:item/circuits/circuit_defence",
+          "tints": [
+            {
+              "type": "pomkotsmechs:circuit_rarity"
+            }
+          ]
+        }
+      },
+      {
+        "when": "pomkotsmechs:energy",
+        "model": {
+          "type": "minecraft:model",
+          "model": "pomkotsmechs:item/circuits/circuit_energy",
+          "tints": [
+            {
+              "type": "pomkotsmechs:circuit_rarity"
+            }
+          ]
+        }
+      },
+      {
+        "when": "pomkotsmechs:mobility",
+        "model": {
+          "type": "minecraft:model",
+          "model": "pomkotsmechs:item/circuits/circuit_mobility",
+          "tints": [
+            {
+              "type": "pomkotsmechs:circuit_rarity"
+            }
+          ]
+        }
+      },
+      {
+        "when": "pomkotsmechs:utility",
+        "model": {
+          "type": "minecraft:model",
+          "model": "pomkotsmechs:item/circuits/circuit_utility",
+          "tints": [
+            {
+              "type": "pomkotsmechs:circuit_rarity"
+            }
+          ]
+        }
+      },
+      {
+        "when": "pomkotsmechs:balanced",
+        "model": {
+          "type": "minecraft:model",
+          "model": "pomkotsmechs:item/circuits/circuit_balanced",
+          "tints": [
+            {
+              "type": "pomkotsmechs:circuit_rarity"
+            }
+          ]
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "pomkotsmechs:item/circuits/circuit_base",
+      "tints": [
+        {
+          "type": "pomkotsmechs:circuit_rarity"
+        }
+      ]
+    }
+  }
+}

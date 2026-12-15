@@ -1,0 +1,17 @@
+{
+    "type": "minecraft:crafting_shaped",
+    "category": "misc",
+    "key": {
+        "A": "pomkotsmechs:p_titanium_nugget"
+    },
+    "pattern": [
+        "AAA",
+        "AAA",
+        "AAA"
+    ],
+    "result": {
+        "id": "pomkotsmechs:p_titanium_ingot",
+        "count": 1
+    },
+    "show_notification": true
+}

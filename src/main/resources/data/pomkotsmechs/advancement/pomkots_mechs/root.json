@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "pomkotsmechs:pomkots_wrench"
+    },
+    "title": {
+      "translate": "text.pomkotsmechs.advancement.root.title"
+    },
+    "description": {
+      "translate": "text.pomkotsmechs.advancement.root.desc"
+    },
+    "background": "minecraft:gui/advancements/backgrounds/stone",
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "auto": {
+      "trigger": "minecraft:tick"
+    }
+  }
+}

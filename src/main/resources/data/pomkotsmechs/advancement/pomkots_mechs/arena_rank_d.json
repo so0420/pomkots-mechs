@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "id": "pomkotsmechs:pomkots_wrench"
+    },
+    "title": {
+      "translate": "text.pomkotsmechs.advancement.arena.rank_d.title"
+    },
+    "description": {
+      "translate": "text.pomkotsmechs.advancement.arena.rank_d.desc"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "parent": "pomkotsmechs:pomkots_mechs/root",
+  "criteria": {
+    "complete": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "complete"
+    ]
+  ]
+}

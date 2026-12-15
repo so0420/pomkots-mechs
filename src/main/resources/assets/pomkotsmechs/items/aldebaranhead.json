@@ -1,0 +1,9 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "pomkotsmechs:item/aldebaranhead",
+    "model": {
+      "type": "geckolib:geckolib"
+    }
+  }
+}
