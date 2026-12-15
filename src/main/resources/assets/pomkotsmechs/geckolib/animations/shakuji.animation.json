@@ -430,12 +430,12 @@
 			"bones": {
 				"hips": {
 					"rotation": {
-						"vector": ["linear", "linear", "linear"]
+						"vector": [0, 0, 0]
 					}
 				},
 				"body": {
 					"rotation": {
-						"vector": ["linear", "linear", "linear"]
+						"vector": [0, 0, 0]
 					}
 				}
 			}
@@ -1477,22 +1477,22 @@
 			"bones": {
 				"right_upper_arm": {
 					"rotation": {
-						"vector": ["linear", "linear", "linear"]
+						"vector": [0, 0, 0]
 					}
 				},
 				"right_lower_arm": {
 					"rotation": {
-						"vector": ["linear", "linear", "linear"]
+						"vector": [0, 0, 0]
 					}
 				},
 				"left_upper_arm": {
 					"rotation": {
-						"vector": ["linear", "linear", "linear"]
+						"vector": [0, 0, 0]
 					}
 				},
 				"left_lower_arm": {
 					"rotation": {
-						"vector": ["linear", "linear", "linear"]
+						"vector": [0, 0, 0]
 					}
 				},
 				"barrel": {
@@ -1786,23 +1786,23 @@
 			"bones": {
 				"vmmain": {
 					"rotation": {
-						"vector": ["linear", "linear", "linear"]
+						"vector": [0, 0, 0]
 					},
 					"position": {
-						"vector": ["linear", "linear", "linear"]
+						"vector": [0, 0, 0]
 					}
 				},
 				"gcmain": {
 					"rotation": {
-						"vector": ["linear", "linear", "linear"]
+						"vector": [0, 0, 0]
 					}
 				},
 				"gcbrl": {
 					"rotation": {
-						"vector": ["linear", "linear", "linear"]
+						"vector": [0, 0, 0]
 					},
 					"position": {
-						"vector": ["linear", "linear", "linear"]
+						"vector": [0, 0, 0]
 					}
 				}
 			}
@@ -2969,7 +2969,7 @@
 				},
 				"hummer": {
 					"scale": {
-						"vector": ["linear", "linear", "linear"]
+						"vector": [0, 0, 0]
 					}
 				},
 				"spine": {
@@ -3448,7 +3448,7 @@
 				"right_upper_arm": {
 					"rotation": {
 						"0.0": {
-							"vector": ["linear", "linear", "linear"],
+							"vector": [0, 0, 0],
 							"easing": "linear"
 						},
 						"0.5": {
@@ -3468,7 +3468,7 @@
 				"right_lower_arm": {
 					"rotation": {
 						"0.0": {
-							"vector": ["linear", "linear", "linear"],
+							"vector": [0, 0, 0],
 							"easing": "linear"
 						},
 						"0.5": {
@@ -3487,12 +3487,12 @@
 				},
 				"left_upper_arm": {
 					"rotation": {
-						"vector": ["linear", "linear", "linear"]
+						"vector": [0, 0, 0]
 					}
 				},
 				"left_lower_arm": {
 					"rotation": {
-						"vector": ["linear", "linear", "linear"]
+						"vector": [0, 0, 0]
 					}
 				},
 				"drill": {

@@ -5146,7 +5146,7 @@
 				},
 				"right_lower_arm": {
 					"rotation": {
-						"vector": ["linear", "linear", "linear"]
+						"vector": [0, 0, 0]
 					}
 				},
 				"left_upper_arm": {
@@ -5163,7 +5163,7 @@
 				},
 				"left_lower_arm": {
 					"rotation": {
-						"vector": ["linear", "linear", "linear"]
+						"vector": [0, 0, 0]
 					}
 				},
 				"root": {
@@ -10421,7 +10421,7 @@
 				},
 				"right_lower_arm": {
 					"rotation": {
-						"vector": ["linear", "linear", "linear"]
+						"vector": [0, 0, 0]
 					}
 				},
 				"left_upper_arm": {
@@ -10442,7 +10442,7 @@
 				},
 				"left_lower_arm": {
 					"rotation": {
-						"vector": ["linear", "linear", "linear"]
+						"vector": [0, 0, 0]
 					}
 				},
 				"root": {

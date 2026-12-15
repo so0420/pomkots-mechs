@@ -11257,10 +11257,10 @@
 				"hips": {
 					"rotation": {
 						"0.0": {
-							"vector": ["linear", "linear", "linear"]
+							"vector": [0, 0, 0]
 						},
 						"1.5": {
-							"vector": ["linear", "linear", "linear"]
+							"vector": [0, 0, 0]
 						}
 					}
 				},

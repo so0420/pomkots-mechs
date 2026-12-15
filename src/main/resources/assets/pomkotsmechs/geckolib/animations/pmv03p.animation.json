@@ -517,13 +517,13 @@
 			"bones": {
 				"hips": {
 					"rotation": {
-						"vector": ["linear", "linear", "linear"],
+						"vector": [0, 0, 0],
 						"easing": "linear"
 					}
 				},
 				"chest": {
 					"rotation": {
-						"vector": ["linear", "linear", "linear"],
+						"vector": [0, 0, 0],
 						"easing": "linear"
 					}
 				}
@@ -3069,7 +3069,7 @@
 				"right_upper_arm": {
 					"rotation": {
 						"0.0": {
-							"vector": ["linear", "linear", "linear"],
+							"vector": [0, 0, 0],
 							"easing": "linear"
 						},
 						"0.5": {
@@ -3089,7 +3089,7 @@
 				"right_lower_arm": {
 					"rotation": {
 						"0.0": {
-							"vector": ["linear", "linear", "linear"],
+							"vector": [0, 0, 0],
 							"easing": "linear"
 						},
 						"0.5": {
@@ -3108,13 +3108,13 @@
 				},
 				"left_upper_arm": {
 					"rotation": {
-						"vector": ["linear", "linear", "linear"],
+						"vector": [0, 0, 0],
 						"easing": "linear"
 					}
 				},
 				"left_lower_arm": {
 					"rotation": {
-						"vector": ["linear", "linear", "linear"],
+						"vector": [0, 0, 0],
 						"easing": "linear"
 					}
 				},
@@ -9224,27 +9224,27 @@
 			"bones": {
 				"vmmain": {
 					"rotation": {
-						"vector": ["linear", "linear", "linear"],
+						"vector": [0, 0, 0],
 						"easing": "linear"
 					},
 					"position": {
-						"vector": ["linear", "linear", "linear"],
+						"vector": [0, 0, 0],
 						"easing": "linear"
 					}
 				},
 				"gcmain": {
 					"rotation": {
-						"vector": ["linear", "linear", "linear"],
+						"vector": [0, 0, 0],
 						"easing": "linear"
 					}
 				},
 				"gcbrl": {
 					"rotation": {
-						"vector": ["linear", "linear", "linear"],
+						"vector": [0, 0, 0],
 						"easing": "linear"
 					},
 					"position": {
-						"vector": ["linear", "linear", "linear"],
+						"vector": [0, 0, 0],
 						"easing": "linear"
 					}
 				}

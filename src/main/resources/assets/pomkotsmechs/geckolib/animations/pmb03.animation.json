@@ -597,7 +597,7 @@
 			"bones": {
 				"pilot": {
 					"rotation": {
-						"vector": ["linear", "linear", "linear"]
+						"vector": [0, 0, 0]
 					}
 				},
 				"hips": {
@@ -900,7 +900,7 @@
 			"bones": {
 				"pilot": {
 					"rotation": {
-						"vector": ["linear", "linear", "linear"]
+						"vector": [0, 0, 0]
 					}
 				},
 				"hips": {
