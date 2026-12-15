@@ -1,5 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom;
 
+import grcmcs.minecraft.mods.pomkotsmechs.entity.PomkotsNoCulling;
+import net.minecraft.network.syncher.SynchedEntityData;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.particles.ParticleUtil;
 import grcmcs.minecraft.mods.pomkotsmechs.config.BattleBalance;
@@ -16,16 +18,16 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.GeoAnimatable;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.util.GeckoLibUtil;
 
-public class AlertEntity extends ThrowableProjectile implements GeoEntity, GeoAnimatable {
+public class AlertEntity extends ThrowableProjectile implements GeoEntity, GeoAnimatable, PomkotsNoCulling {
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private static final int MAX_LIFE_TICKS = 60;
     private int lifeTicks = 0;
@@ -33,7 +35,6 @@ public class AlertEntity extends ThrowableProjectile implements GeoEntity, GeoAn
     public AlertEntity(EntityType<? extends ThrowableProjectile> entityType, Level level) {
         super(entityType, level);
         this.setNoGravity(true);
-        this.noCulling = true;
         this.noPhysics = true;
     }
 
@@ -59,12 +60,12 @@ public class AlertEntity extends ThrowableProjectile implements GeoEntity, GeoAn
     }
 
     @Override
-    protected void defineSynchedData() {
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
     }
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "rotation", 0, event -> {
+        controllers.add(new AnimationController<>("rotation", 0, event -> {
             if (lifeTicks < 10) {
                 return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation.alert.idle"));
             } else if (lifeTicks == 10) {

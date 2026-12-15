@@ -1,9 +1,8 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.mob;
 
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -86,15 +85,26 @@ public class SmallMobHitBoxEntity extends Entity {
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        return hurtFromAnySide(source, amount);
+    }
+
+    // PORT-NOTE(26.3): hurt() was split into hurtServer/hurtClient. hurtClient gets no amount, so the client copy runs the
+    // old hurt() logic with 0 damage (client damage was never applied in 1.20.1 either; only side effects like particles matter).
+    @Override
+    public boolean hurtClient(DamageSource source) {
+        return hurtFromAnySide(source, 0.0F);
+    }
+
+    private boolean hurtFromAnySide(DamageSource source, float amount) {
         BaseSmallMonsterEntity parent = getParentMob();
         if (parent == null || parent.isDeadOrDying()) {
             return false;
         }
 
-        parent.invulnerableTime = 0;
-        invulnerableTime = 0;
-        return parent.hurt(source, amount);
+        parent.setInvulnerableTime(0);
+        setInvulnerableTime(0);
+        return parent.hurtOrSimulate(source, amount);
     }
 
     @Override
@@ -123,22 +133,18 @@ public class SmallMobHitBoxEntity extends Entity {
     }
 
     @Override
-    protected void defineSynchedData() {
-        entityData.define(PARENT_ID, -1);
-        entityData.define(HITBOX_WIDTH, 0.1F);
-        entityData.define(HITBOX_HEIGHT, 0.1F);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(PARENT_ID, -1);
+        builder.define(HITBOX_WIDTH, 0.1F);
+        builder.define(HITBOX_HEIGHT, 0.1F);
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag compound) {
+    protected void readAdditionalSaveData(ValueInput compound) {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag compound) {
-    }
-
-    @Override
-    public Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return new ClientboundAddEntityPacket(this);
+    protected void addAdditionalSaveData(ValueOutput compound) {
     }
 }
+

@@ -17,7 +17,7 @@ public class KaranEntity extends MechPilotEntity {
 
     @Override
     public String getModelLocation() {
-        return "pomkotsmechs:geo/karan.geo.json";
+        return "pomkotsmechs:karan";   // PORT-NOTE(26.3): GeckoLib 5 model id (was geo/karan.geo.json)
     }
 
     @Override

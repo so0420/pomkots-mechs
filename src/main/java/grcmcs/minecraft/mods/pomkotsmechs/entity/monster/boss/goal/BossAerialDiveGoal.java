@@ -134,7 +134,7 @@ public class BossAerialDiveGoal extends BaseBossGoal {
         Vec3 jumpVec = new Vec3(0, jumpStrength, 0);
         mob.setDeltaMovement(jumpVec);
         mob.setNoGravity(true);
-        mob.hasImpulse = true;
+        mob.needsSync = true;
     }
 
     private void handleJumpPhase() {

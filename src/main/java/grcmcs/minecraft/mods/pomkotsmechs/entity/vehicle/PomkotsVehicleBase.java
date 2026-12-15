@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle;
 
+import grcmcs.minecraft.mods.pomkotsmechs.geo.PomkotsAnimationController;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.input.DriverInput;
 import grcmcs.minecraft.mods.pomkotsmechs.client.particles.ParticleUtil;
@@ -9,12 +10,10 @@ import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.equipment.LockTargets;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.equipment.action.Action;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.equipment.action.ActionController;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.equipment.action.ActionController2;
-import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.NonNullList;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -32,17 +31,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.GeoAnimatable;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.AnimationState;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.keyframe.event.SoundKeyframeEvent;
-import software.bernie.geckolib.core.object.PlayState;
-import software.bernie.geckolib.network.SerializableDataTicket;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.state.KeyFrameEvent;
+import com.geckolib.cache.animation.keyframeevent.SoundKeyframeData;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.util.GeckoLibUtil;
 
 import java.util.LinkedList;
 
@@ -70,7 +68,7 @@ public abstract class PomkotsVehicleBase extends LivingEntity implements GeoEnti
     public PomkotsVehicleBase(EntityType<? extends LivingEntity> entityType, Level world) {
         super(entityType, world);
 
-        this.noCulling = true;
+        // PORT-NOTE(26.3): Entity.noCulling was removed; the vehicle renderers must return false from affectedByCulling() instead.
         this.setYRot(0F);
 
         if (this.isServerSide()) {
@@ -92,7 +90,7 @@ public abstract class PomkotsVehicleBase extends LivingEntity implements GeoEnti
     }
 
     protected void setupProperties() {
-        this.setMaxUpStep(2.0F);
+        this.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(2.0F);
     }
 
     private DriverInput prevDriverInput = new DriverInput((short)0);
@@ -119,10 +117,7 @@ public abstract class PomkotsVehicleBase extends LivingEntity implements GeoEnti
 
                 // クライアントサイドの場合、キー入力をサーバサイドからとってくる
                 if (isClientSide()) {
-                    Short b = getAnimData(DRIVER_INPUT_SERIALIZABLE_DATA_TICKET);
-                    if (b == null) {
-                        b = 0;
-                    }
+                    short b = (short) (int) this.entityData.get(DRIVER_INPUT);
                     driverInput = new DriverInput(b, prevDriverInput);
                 } else if (driverInput != null){
                     driverInput = new DriverInput(driverInput.getStatus(),
@@ -313,7 +308,7 @@ public abstract class PomkotsVehicleBase extends LivingEntity implements GeoEnti
                 this.setSpeed(this.getWalkSpeed());
             }
 
-            this.hasImpulse = true;
+            this.needsSync = true;
             super.travel(new Vec3(f, pos.y, f1));
         } else {
             super.travel(pos);
@@ -360,16 +355,27 @@ public abstract class PomkotsVehicleBase extends LivingEntity implements GeoEnti
         return 2F;
     }
 
+    // PORT-NOTE(26.3): hurt() is final; the server path moved to hurtServer and the client-only effects to hurtClient
+    // (only reached through hurtOrSimulate, e.g. client-side player attacks; mod code that called hurt() on the client no longer reaches it).
     @Override
-    public boolean hurt(DamageSource ds, float a) {
+    public boolean hurtServer(ServerLevel level, DamageSource ds, float a) {
         if (ds.getEntity() != null && ds.getEntity().equals(this.getDrivingPassenger())) {
             return false;
         } else {
-            if (this.isClientSide() && !(this instanceof Pmvc01Entity)) {
+            return super.hurtServer(level, ds, a);
+        }
+    }
+
+    @Override
+    public boolean hurtClient(DamageSource ds) {
+        if (ds.getEntity() != null && ds.getEntity().equals(this.getDrivingPassenger())) {
+            return false;
+        } else {
+            if (!(this instanceof Pmvc01Entity)) {
                 this.playSoundEffect(PomkotsMechs.SE_HIT_EVENT.get());
                 ParticleUtil.addParticles(ds,this);
             }
-            return super.hurt(ds, a);
+            return super.hurtClient(ds);
         }
     }
 
@@ -383,7 +389,7 @@ public abstract class PomkotsVehicleBase extends LivingEntity implements GeoEnti
             if (player.isDeadOrDying()) {
                 player.getAbilities().mayfly = true;
             }
-            player.invulnerableTime = 40;
+            player.setInvulnerableTime(40);
         }
 
         lockTargets.clearLockTargets();
@@ -392,7 +398,7 @@ public abstract class PomkotsVehicleBase extends LivingEntity implements GeoEnti
     }
 
     @Override
-    public InteractionResult interact(Player player, InteractionHand hand) {
+    public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
         if (this.getDrivingPassenger() == null) {
             if (isServerSide() && player.getVehicle() == null) {
                 player.setYRot(this.getYRot());
@@ -406,7 +412,7 @@ public abstract class PomkotsVehicleBase extends LivingEntity implements GeoEnti
             return InteractionResult.SUCCESS;
         }
 
-        return super.interact(player, hand);
+        return super.interact(player, hand, location);
     }
 
     @Override
@@ -442,9 +448,9 @@ public abstract class PomkotsVehicleBase extends LivingEntity implements GeoEnti
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "controller", 0, event -> {
+        controllers.add(new PomkotsAnimationController<PomkotsVehicleBase>("controller", 0, event -> {
             if (this.getDrivingPassenger() == null) {
-                event.getController().forceAnimationReset();
+                PomkotsAnimationController.forceAnimationReset(event.controller());
                 return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".idle"));
             }
 
@@ -459,32 +465,32 @@ public abstract class PomkotsVehicleBase extends LivingEntity implements GeoEnti
             this.registerAnimationSoundHandlers(soundKeyframeEvent);
         }));
 
-        controllers.add(new AnimationController<>(this, "fly", 1, event -> {
+        controllers.add(new PomkotsAnimationController<PomkotsVehicleBase>("fly", 1, event -> {
             return controllAnimationFlyingMotion(event);
         }).setSoundKeyframeHandler(soundKeyframeEvent -> {
             this.registerAnimationSoundHandlers(soundKeyframeEvent);
         }));
 
-        controllers.add(new AnimationController<>(this, "rotation", 0, event -> {
+        controllers.add(new PomkotsAnimationController<PomkotsVehicleBase>("rotation", 0, event -> {
             return controllAnimationRotation(event);
         }));
 
 
-        controllers.add(new AnimationController<>(this, "boosters", 0, event -> {
+        controllers.add(new PomkotsAnimationController<PomkotsVehicleBase>("boosters", 0, event -> {
             return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".booster"));
         }));
 
         addExtraAnimationController(controllers);
     }
 
-    protected PlayState controllAnimationWeapons(AnimationState<PomkotsVehicleBase> event) {
+    protected PlayState controllAnimationWeapons(AnimationTest<PomkotsVehicleBase> event) {
         return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".idle"));
     }
 
-    protected PlayState controllAnimationBasicMove(AnimationState<PomkotsVehicleBase> event) {
+    protected PlayState controllAnimationBasicMove(AnimationTest<PomkotsVehicleBase> event) {
         if (this.actionController.getAction(ACT_JUMP).isInAction()) {
             if (this.actionController.getAction(ACT_JUMP).isOnStart()) {
-                event.getController().forceAnimationReset();
+                PomkotsAnimationController.forceAnimationReset(event.controller());
             }
             return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".jump"));
 
@@ -506,24 +512,24 @@ public abstract class PomkotsVehicleBase extends LivingEntity implements GeoEnti
             if (this.yRotO != this.getYRot()) {
                 return event.setAndContinue(RawAnimation.begin().thenLoop("animation." + getMechName() + ".walk"));
             } else {
-                event.getController().forceAnimationReset();
+                PomkotsAnimationController.forceAnimationReset(event.controller());
                 return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".idle"));
             }
         }
     }
 
-    protected PlayState controllAnimationFlyingMotion(AnimationState<PomkotsVehicleBase> event) {
-        if (justLanded(event.getAnimatable())) {
-            event.getController().forceAnimationReset();
+    protected PlayState controllAnimationFlyingMotion(AnimationTest<PomkotsVehicleBase> event) {
+        if (justLanded(event.animatable())) {
+            PomkotsAnimationController.forceAnimationReset(event.controller());
             return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".onground"));
-        } else if (event.getAnimatable().onGround()) {
+        } else if (event.animatable().onGround()) {
             return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".nop"));
         } else {
             return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".flylegs"));
         }
     }
 
-    protected PlayState controllAnimationRotation(AnimationState<PomkotsVehicleBase> event) {
+    protected PlayState controllAnimationRotation(AnimationTest<PomkotsVehicleBase> event) {
         if (event.isMoving()) {
             if (this.isNoGravity() && !this.actionController.isBoost() && !this.actionController.getAction(ACT_EVASION).isInAction()) {
                 if (this.forwardIntention > 0) {
@@ -548,7 +554,7 @@ public abstract class PomkotsVehicleBase extends LivingEntity implements GeoEnti
             }
         } else {
             if (!this.actionController.isInActionAll()) {
-                event.getController().forceAnimationReset();
+                PomkotsAnimationController.forceAnimationReset(event.controller());
             }
             return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".nop"));
         }
@@ -558,7 +564,7 @@ public abstract class PomkotsVehicleBase extends LivingEntity implements GeoEnti
         // NOP
     }
 
-    protected void registerAnimationSoundHandlers(SoundKeyframeEvent event) {
+    protected void registerAnimationSoundHandlers(KeyFrameEvent<?, SoundKeyframeData> event) {
         // NOP
     }
 
@@ -567,35 +573,16 @@ public abstract class PomkotsVehicleBase extends LivingEntity implements GeoEnti
      */
     private DriverInput driverInput = new DriverInput((short)0);
 
-    public static final SerializableDataTicket<Short> DRIVER_INPUT_SERIALIZABLE_DATA_TICKET =
-            GeckoLibUtil.addDataTicket(
-                    new SerializableDataTicket<Short>(PomkotsMechs.MODID.toString() + ".driverInput", Short.class) {
-                        public void encode(Short data, FriendlyByteBuf buffer) {
-                            try {
-                                buffer.writeShort((int)data);
-                            } catch (Exception e) {
-                                Utils.logError("", e);
-                            }
-                        }
-
-                        public Short decode(FriendlyByteBuf buffer) {
-                            Object o = null;
-                            try {
-                                o = buffer.readShort();
-                            } catch (Exception e) {
-                                Utils.logError("", e);
-                            }
-                            return (Short) o;
-                        }
-                    }
-            );
+    // PORT-NOTE(26.3): GeckoLib 5 removed SerializableDataTicket/setAnimData; the driver input bits are synced through vanilla entity data (no SHORT serializer, so INT).
+    private static final EntityDataAccessor<Integer> DRIVER_INPUT =
+            SynchedEntityData.defineId(PomkotsVehicleBase.class, EntityDataSerializers.INT);
 
     public void setDriverInput(DriverInput di) {
 //        this.driverInput = new DriverInput(di.getStatus(), this.driverInput);
         this.driverInput = di;
 
         if (!level().isClientSide()) {
-            setAnimData(DRIVER_INPUT_SERIALIZABLE_DATA_TICKET, driverInput.getStatus());
+            this.entityData.set(DRIVER_INPUT, driverInput.getStatus() & 0xFFFF);
             if (di.isModeChangePressed()) {
                 this.setMainMode(!this.isMainMode());
             }
@@ -610,13 +597,16 @@ public abstract class PomkotsVehicleBase extends LivingEntity implements GeoEnti
      * モード関係の処理群
      */
     private static final EntityDataAccessor<Boolean> MODE = SynchedEntityData.defineId(PomkotsVehicleBase.class, EntityDataSerializers.BOOLEAN);
-    protected static final EntityDataAccessor<Boolean> IS_BOOST = SynchedEntityData.defineId(Pmvc01Entity.class, EntityDataSerializers.BOOLEAN);
+    // PORT-NOTE(26.3): was defineId(Pmvc01Entity.class, ...). 26.3 stores synched data in an array sized by the id count of the
+    // concrete class, so an id registered under Pmvc01Entity would overflow (or collide) in every other vehicle; registered under this class.
+    protected static final EntityDataAccessor<Boolean> IS_BOOST = SynchedEntityData.defineId(PomkotsVehicleBase.class, EntityDataSerializers.BOOLEAN);
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(MODE, true); // 初期値を設定
-        this.entityData.define(IS_BOOST, false); // 初期値を設定
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(MODE, true); // 初期値を設定
+        builder.define(IS_BOOST, false); // 初期値を設定
+        builder.define(DRIVER_INPUT, 0);
     }
 
     private void setMainMode(boolean value) {
@@ -685,13 +675,8 @@ public abstract class PomkotsVehicleBase extends LivingEntity implements GeoEnti
      * プロパティ系の処理群
      */
     @Override
-    public boolean causeFallDamage(float f1, float f2, DamageSource damageSource) {
+    public boolean causeFallDamage(double f1, float f2, DamageSource damageSource) {
         return false;
-    }
-
-    @Override
-    public Iterable<ItemStack> getArmorSlots() {
-        return NonNullList.withSize(4, ItemStack.EMPTY);
     }
 
     @Override
@@ -709,9 +694,23 @@ public abstract class PomkotsVehicleBase extends LivingEntity implements GeoEnti
         return null;
     }
 
-    @Override
+    // PORT-NOTE(26.3): getPassengersRidingOffset() was removed from Entity; kept as a plain method and applied by the
+    // positionRider override below with the 1.20.1 formula (getY() + getPassengersRidingOffset() + passenger.getMyRidingOffset()).
     public double getPassengersRidingOffset() {
         return 2.5F;
+    }
+
+    @Override
+    protected void positionRider(Entity passenger, Entity.MoveFunction move) {
+        if (this.hasPassenger(passenger)) {
+            double y = this.getY() + this.getPassengersRidingOffset() + legacyMyRidingOffset(passenger);
+            move.accept(passenger, this.getX(), y, this.getZ());
+        }
+    }
+
+    /** 1.20.1 Entity#getMyRidingOffset: Player = -0.35, other entities used by the mod = 0. */
+    public static double legacyMyRidingOffset(Entity passenger) {
+        return passenger instanceof Player ? -0.35 : 0.0;
     }
 
 

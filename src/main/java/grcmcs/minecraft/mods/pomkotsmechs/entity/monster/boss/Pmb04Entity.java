@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss;
 
+import grcmcs.minecraft.mods.pomkotsmechs.geo.PomkotsAnimationController;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.particles.ParticleUtil;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.GenericPomkotsMonster;
@@ -18,10 +19,10 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.PlayState;
 
 import java.util.List;
 
@@ -260,7 +261,7 @@ public class Pmb04Entity extends BaseBossEntity {
 
         } else if (action.currentActionTick > 2 && action.currentActionTick < 10) {
             this.rotateToTarget(target);
-            this.hasImpulse = true;
+            this.needsSync = true;
 
         } else if (action.currentActionTick == 10) {
             // ターゲット位置への弾道計算
@@ -291,7 +292,7 @@ public class Pmb04Entity extends BaseBossEntity {
 
             // ジャンプ実行
             this.setDeltaMovement(velocityX, velocityY, velocityZ);
-            this.hasImpulse = true;
+            this.needsSync = true;
 
         } else if (action.currentActionTick > 11 && action.currentActionTick < action.maxActionTick - 12) {
             if (this.onGround() || this.distanceToSqr(target) <= attackRange * attackRange || action.onEndOfAction()) {
@@ -319,7 +320,7 @@ public class Pmb04Entity extends BaseBossEntity {
 
         } else if (action.currentActionTick > 2 && action.currentActionTick < 10) {
             this.rotateToTarget(target);
-            this.hasImpulse = true;
+            this.needsSync = true;
 
         } else if (action.currentActionTick == 10) {
 
@@ -351,7 +352,7 @@ public class Pmb04Entity extends BaseBossEntity {
             }
 
             this.setDeltaMovement(vx, vy, vz);
-            this.hasImpulse = true;
+            this.needsSync = true;
         }
 //
 //        } else if (action.currentActionTick == 10) {
@@ -383,7 +384,7 @@ public class Pmb04Entity extends BaseBossEntity {
 //
 //            // ジャンプ実行
 //            this.setDeltaMovement(velocityX, velocityY, velocityZ);
-//            this.hasImpulse = true;
+//            this.needsSync = true;
 //
 //        }
 
@@ -534,7 +535,7 @@ public class Pmb04Entity extends BaseBossEntity {
                     entity.hurt(this.damageSources().generic(), 30);
 
                     Vec3 knockback = entity.position().subtract(this.position()).normalize().scale(1.5);
-                    entity.knockback(2, knockback.x, knockback.z);
+                    entity.knockback(2, knockback.x, knockback.z, this.damageSources().generic(), 0.0F);
                 }
             }
         }
@@ -561,7 +562,7 @@ public class Pmb04Entity extends BaseBossEntity {
 
     }
 
-    private final AnimationController<Pmb04Entity> trigger = new AnimationController<>(this, "action_controller", state -> PlayState.STOP)
+    private final AnimationController<Pmb04Entity> trigger = new PomkotsAnimationController<Pmb04Entity>("action_controller", 0, state -> PlayState.STOP)
             .triggerableAnim("saber_tate", RawAnimation.begin().thenPlay("animation.pmb01.attacktate"))
             .triggerableAnim("saber_upper", RawAnimation.begin().thenPlay("animation.pmb01.attackupper"))
             .triggerableAnim("saber_circle", RawAnimation.begin().thenPlay("animation.pmb01.attackcircle"))
@@ -588,7 +589,7 @@ public class Pmb04Entity extends BaseBossEntity {
 
             .setSoundKeyframeHandler(this::playSounds);
 
-    private final AnimationController<Pmb04Entity> base = new AnimationController<>(this, "basic_move", 0, event -> {
+    private final AnimationController<Pmb04Entity> base = new PomkotsAnimationController<Pmb04Entity>("basic_move", 0, event -> {
         if (!trigger.isPlayingTriggeredAnimation()) {
             if (this.getAiMode() == AI_MODE_INACTIVE && !this.isInactiveStanding()) {
                 return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb01.inactive"));
@@ -614,7 +615,7 @@ public class Pmb04Entity extends BaseBossEntity {
 
             }
         } else {
-            event.getController().forceAnimationReset();
+            PomkotsAnimationController.forceAnimationReset(event.controller());
             return PlayState.STOP;
         }
     }).setSoundKeyframeHandler(this::playSounds);

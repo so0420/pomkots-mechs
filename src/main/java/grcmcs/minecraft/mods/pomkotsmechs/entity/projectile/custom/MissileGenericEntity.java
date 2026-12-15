@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom;
 
+import net.minecraft.network.syncher.SynchedEntityData;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.config.BattleBalance;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.mob.BaseSmallMonsterEntity;
@@ -84,7 +85,8 @@ public class MissileGenericEntity extends PomkotsCustomThrowableProjectile {
             return;
         }
 
-        this.checkInsideBlocks();
+        // PORT-NOTE(26.3): checkInsideBlocks() is gone; apply block effects for the current bounding box.
+        this.applyEffectsFromBlocks(this.position(), this.position());
 
         if (!performSubStepMovement()) {
             return;
@@ -93,7 +95,7 @@ public class MissileGenericEntity extends PomkotsCustomThrowableProjectile {
         if (target == null || !target.isAlive() || straight) {
             moveStraight();
             this.setPos(this.position().add(this.getDeltaMovement()));
-            this.hasImpulse = true;
+            this.needsSync = true;
 
             return;
         }
@@ -108,7 +110,7 @@ public class MissileGenericEntity extends PomkotsCustomThrowableProjectile {
 
         this.setPos(this.position().add(this.getDeltaMovement()));
 
-        this.hasImpulse = true;
+        this.needsSync = true;
     }
 
     @Override
@@ -488,7 +490,7 @@ public class MissileGenericEntity extends PomkotsCustomThrowableProjectile {
     }
 
     @Override
-    protected void defineSynchedData() {
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
     }
 
     public float getHitDamage() {

@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.projectile;
 
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
@@ -9,13 +10,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.GeoAnimatable;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.util.GeckoLibUtil;
 
 public class WaveHorizontalEntity extends PomkotsThrowableProjectile implements GeoEntity, GeoAnimatable {
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
@@ -81,13 +82,14 @@ public class WaveHorizontalEntity extends PomkotsThrowableProjectile implements 
     protected void onHitEntity(EntityHitResult entityHitResult) {
         var entity = entityHitResult.getEntity();
         if (entity instanceof LivingEntity) {
-            entity.hurt(entity.damageSources().thrown(this, this.getOwner() != null ? this.getOwner() : this), 20);
-            entity.invulnerableTime = 20;
+            entity.hurtOrSimulate(entity.damageSources().thrown(this, this.getOwner() != null ? this.getOwner() : this), 20);
+            entity.setInvulnerableTime(20);
 
             Vec3 velocity = this.getDeltaMovement();
 
             var kbVel = new Vec3(velocity.x, 0, velocity.z).normalize();
-            ((LivingEntity) entity).knockback(2, kbVel.x, kbVel.z);
+            // PORT-NOTE(26.3): knockback now takes a damage source and amount; only overrides read them.
+            ((LivingEntity) entity).knockback(2, kbVel.x, kbVel.z, entity.damageSources().generic(), 0.0F);
         }
     }
 
@@ -97,12 +99,12 @@ public class WaveHorizontalEntity extends PomkotsThrowableProjectile implements 
     }
 
     @Override
-    protected void defineSynchedData() {
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
     }
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "rotation", 0, event -> {
+        controllers.add(new AnimationController<>("rotation", 0, event -> {
             return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation.slash.new"));
         }));
     }

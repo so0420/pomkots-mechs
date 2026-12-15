@@ -22,7 +22,8 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.core.keyframe.event.SoundKeyframeEvent;
+import com.geckolib.animation.state.KeyFrameEvent;
+import com.geckolib.cache.animation.keyframeevent.SoundKeyframeData;
 
 public abstract class BaseTinyMonsterEntity extends BaseSmallMonsterEntity {
     public static AttributeSupplier.Builder createMobAttributes() {
@@ -125,20 +126,20 @@ public abstract class BaseTinyMonsterEntity extends BaseSmallMonsterEntity {
     }
 
 
-    protected void playSounds(SoundKeyframeEvent event) {
-        if ("se_step".equals(event.getKeyframeData().getSound())) {
+    protected void playSounds(KeyFrameEvent<?, SoundKeyframeData> event) {
+        if ("se_step".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_EARTHRAISE_EVENT.get(), 0.4F, 32);
 
-        } else if ("se_machine".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_machine".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_MACHINE.get(), 1, 32);
 
-        } else if ("se_impact".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_impact".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_GASHAN.get(), 1, 32);
 
-        } else if ("se_shoot".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_shoot".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_RIFLE.get(), 1, 32);
 
-        } else if ("se_boot".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_boot".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_MACHINE.get(), 1, 32);
         }
     }

@@ -87,7 +87,7 @@ public class FlyingBossPositionRecoveryGoal extends Goal {
         double vertical = Mth.clamp((desiredY() - mob.getY()) * 0.16D, -0.40D, 0.90D);
         mob.setDeltaMovement(mob.getDeltaMovement().lerp(
                 new Vec3(horizontal.x, vertical, horizontal.z), 0.28D));
-        mob.hurtMarked = true;
+        mob.syncVelocity = true;
     }
 
     @Override

@@ -1,6 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.projectile;
 
-import net.minecraft.core.NonNullList;
+import grcmcs.minecraft.mods.pomkotsmechs.entity.PomkotsNoCulling;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
@@ -16,15 +17,15 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.GeoAnimatable;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.util.GeckoLibUtil;
 
-public class KujiraEntity extends LivingEntity implements GeoEntity, GeoAnimatable {
+public class KujiraEntity extends LivingEntity implements GeoEntity, GeoAnimatable, PomkotsNoCulling {
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private static final int MAX_LIFE_TICKS = 300;
     private int lifeTicks = 0;
@@ -38,7 +39,6 @@ public class KujiraEntity extends LivingEntity implements GeoEntity, GeoAnimatab
     public KujiraEntity(EntityType<? extends KujiraEntity> entityType, Level world) {
         super(entityType, world);
         this.setNoGravity(true);
-        this.noCulling = true;
     }
 
     @Override
@@ -49,7 +49,7 @@ public class KujiraEntity extends LivingEntity implements GeoEntity, GeoAnimatab
         if (!this.level().isClientSide()) {
 //            var pos = this.position();
 //            this.setPos(pos.x, pos.y, pos.z + 0.01);
-            this.hasImpulse = true;
+            this.needsSync = true;
         }
         if(this.lifeTicks++ >= MAX_LIFE_TICKS) {
             this.discard();
@@ -87,13 +87,13 @@ public class KujiraEntity extends LivingEntity implements GeoEntity, GeoAnimatab
 //    }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
     }
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "rotation", 0, event -> {
+        controllers.add(new AnimationController<>("rotation", 0, event -> {
             return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation.kujira.happy"));
         }));
     }
@@ -117,10 +117,6 @@ public class KujiraEntity extends LivingEntity implements GeoEntity, GeoAnimatab
         return true;
     }
 
-    @Override
-    public Iterable<ItemStack> getArmorSlots() {
-        return NonNullList.withSize(4, ItemStack.EMPTY);
-    }
 
     @Override
     public ItemStack getItemBySlot(EquipmentSlot equipmentSlot) {
@@ -133,7 +129,7 @@ public class KujiraEntity extends LivingEntity implements GeoEntity, GeoAnimatab
     }
 
     @Override
-    public boolean causeFallDamage(float f1, float f2, DamageSource damageSource) {
+    public boolean causeFallDamage(double f1, float f2, DamageSource damageSource) {
         return false;
     }
 

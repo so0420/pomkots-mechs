@@ -1,7 +1,8 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.projectile;
 
+import grcmcs.minecraft.mods.pomkotsmechs.entity.PomkotsNoCulling;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.NonNullList;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -12,16 +13,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.GeoAnimatable;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.util.GeckoLibUtil;
 
-public class PlateEntity extends Mob implements GeoEntity, GeoAnimatable {
+public class PlateEntity extends Mob implements GeoEntity, GeoAnimatable, PomkotsNoCulling {
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private static final int MAX_LIFE_TICKS = 300;
     private int breakTicks = 0;
@@ -37,7 +38,6 @@ public class PlateEntity extends Mob implements GeoEntity, GeoAnimatable {
     public PlateEntity(EntityType<? extends PlateEntity> entityType, Level world) {
         super(entityType, world);
         this.setNoGravity(true);
-        this.noCulling = true;
     }
 
     @Override
@@ -130,7 +130,7 @@ public class PlateEntity extends Mob implements GeoEntity, GeoAnimatable {
         return false; // 見つからなかった
     }
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (!level().isClientSide() && level() instanceof ServerLevel serverLevel) {
             if (breakTicks == 0) {
                 this.triggerAnim("action_controller", "break");
@@ -148,12 +148,12 @@ public class PlateEntity extends Mob implements GeoEntity, GeoAnimatable {
                 }
             }
         }
-        return super.hurt(source, amount);
+        return super.hurtServer(level, source, amount);
     }
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "action_controller", state -> PlayState.STOP)
+        controllers.add(new AnimationController<>("action_controller", state -> PlayState.STOP)
                 .triggerableAnim("break", RawAnimation.begin().thenPlayAndHold("animation.bossbox.break"))
         );
     }
@@ -169,7 +169,7 @@ public class PlateEntity extends Mob implements GeoEntity, GeoAnimatable {
     }
 
     @Override
-    public boolean ignoreExplosion() {
+    public boolean ignoreExplosion(Explosion explosion) {
         return false;
     }
 
@@ -183,10 +183,6 @@ public class PlateEntity extends Mob implements GeoEntity, GeoAnimatable {
         return true;
     }
 
-    @Override
-    public Iterable<ItemStack> getArmorSlots() {
-        return NonNullList.withSize(4, ItemStack.EMPTY);
-    }
 
     @Override
     public ItemStack getItemBySlot(EquipmentSlot equipmentSlot) {
@@ -199,7 +195,7 @@ public class PlateEntity extends Mob implements GeoEntity, GeoAnimatable {
     }
 
     @Override
-    public boolean causeFallDamage(float f1, float f2, DamageSource damageSource) {
+    public boolean causeFallDamage(double f1, float f2, DamageSource damageSource) {
         return false;
     }
 
@@ -212,8 +208,9 @@ public class PlateEntity extends Mob implements GeoEntity, GeoAnimatable {
         return false;
     }
 
+    // PORT-NOTE(26.3): checkInsideBlocks() was replaced by movement-based block effects; disable them the same way.
     @Override
-    protected void checkInsideBlocks() {
-
+    protected boolean isAffectedByBlocks() {
+        return false;
     }
 }

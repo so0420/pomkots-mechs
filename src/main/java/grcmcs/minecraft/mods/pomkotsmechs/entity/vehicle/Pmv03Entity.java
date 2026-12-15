@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle;
 
+import grcmcs.minecraft.mods.pomkotsmechs.geo.PomkotsAnimationController;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.input.DriverInput;
 import grcmcs.minecraft.mods.pomkotsmechs.config.BattleBalance;
@@ -12,12 +13,12 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.AnimationState;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.keyframe.event.SoundKeyframeEvent;
-import software.bernie.geckolib.core.object.PlayState;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.state.KeyFrameEvent;
+import com.geckolib.cache.animation.keyframeevent.SoundKeyframeData;
+import com.geckolib.animation.object.PlayState;
 
 import java.util.List;
 
@@ -143,22 +144,22 @@ public class Pmv03Entity extends PomkotsVehicleBase {
     }
 
     @Override
-    protected PlayState controllAnimationWeapons(AnimationState<PomkotsVehicleBase> event) {
+    protected PlayState controllAnimationWeapons(AnimationTest<PomkotsVehicleBase> event) {
         return null;
     }
 
     @Override
     protected void addExtraAnimationController(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "gatling", 0, event -> {
+        controllers.add(new PomkotsAnimationController<Pmv03Entity>("gatling", 0, event -> {
             if (this.actionController.getAction(ACT_R_RIFLE).isInAction()) {
                 if (this.actionController.getAction(ACT_R_RIFLE).isOnStart()) {
-                    event.getController().forceAnimationReset();
+                    PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
 
                 return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".w_rifle_right"));
             } else if (this.actionController.getAction(ACT_L_RIFLE).isInAction()) {
                 if (this.actionController.getAction(ACT_L_RIFLE).isOnStart()) {
-                    event.getController().forceAnimationReset();
+                    PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
 
                 return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".w_rifle_left"));
@@ -167,10 +168,10 @@ public class Pmv03Entity extends PomkotsVehicleBase {
             }
         }));
 
-        controllers.add(new AnimationController<>(this, "weapons", 0, event -> {
+        controllers.add(new PomkotsAnimationController<Pmv03Entity>("weapons", 0, event -> {
             if (this.actionController.getAction(ACT_MISSILE).isInAction()) {
                 if (this.actionController.getAction(ACT_MISSILE).isOnStart()) {
-                    event.getController().forceAnimationReset();
+                    PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
                 return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".weapon_missile"));
             } else {
@@ -180,12 +181,12 @@ public class Pmv03Entity extends PomkotsVehicleBase {
     }
 
     @Override
-    protected void registerAnimationSoundHandlers(SoundKeyframeEvent event) {
-        if ("se_jump".equals(event.getKeyframeData().getSound())) {
+    protected void registerAnimationSoundHandlers(KeyFrameEvent<?, SoundKeyframeData> event) {
+        if ("se_jump".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_JUMP_EVENT.get());
-        } else if ("se_booster".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_booster".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_BOOSTER_EVENT.get());
-        } else if ("se_onground".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_onground".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_JUMP_EVENT.get());
         }
     }

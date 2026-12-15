@@ -16,15 +16,16 @@ import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.GeoAnimatable;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.keyframe.event.SoundKeyframeEvent;
-import software.bernie.geckolib.core.object.PlayState;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.state.KeyFrameEvent;
+import com.geckolib.cache.animation.keyframeevent.SoundKeyframeData;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.util.GeckoLibUtil;
 
 public class Pmss02Entity extends BaseTinyMonsterEntity implements GeoEntity, GeoAnimatable, RangedAttackMob {
 
@@ -116,7 +117,7 @@ public class Pmss02Entity extends BaseTinyMonsterEntity implements GeoEntity, Ge
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "basic_move", 0, event -> {
+        controllers.add(new AnimationController<>("basic_move", 0, event -> {
             if (isClosed()) {
                 return PlayState.STOP;
             } else if (event.isMoving()) {
@@ -128,7 +129,7 @@ public class Pmss02Entity extends BaseTinyMonsterEntity implements GeoEntity, Ge
             }
         }).setSoundKeyframeHandler(this::playSounds));
 
-        controllers.add(new AnimationController<>(this, "shoot_controller", state -> PlayState.STOP)
+        controllers.add(new AnimationController<>("shoot_controller", state -> PlayState.STOP)
                 .triggerableAnim("shoot", RawAnimation.begin().thenPlay("animation.pms.attack_charge").thenPlay("animation.pms.attack"))
                 .triggerableAnim("close", RawAnimation.begin().thenPlayAndHold("animation.pms.close"))
                 .triggerableAnim("open", RawAnimation.begin().thenPlay("animation.pms.boot"))

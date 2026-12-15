@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss;
 
+import grcmcs.minecraft.mods.pomkotsmechs.geo.PomkotsAnimationController;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.input.DriverInput;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.GenericPomkotsMonster;
@@ -28,11 +29,12 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.keyframe.event.SoundKeyframeEvent;
-import software.bernie.geckolib.core.object.PlayState;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.state.KeyFrameEvent;
+import com.geckolib.cache.animation.keyframeevent.SoundKeyframeData;
+import com.geckolib.animation.object.PlayState;
 
 import java.util.List;
 
@@ -172,7 +174,7 @@ public class Pmb99Entity extends BaseBossEntity {
         if (this.rock != null) {
             var throwActionTick = actionController.getAction("throw").currentActionTick;
             if (throwActionTick > 10 && throwActionTick <= 22 && this.rock.isAlive()) {
-                this.rock.moveTo(getRockPosition(throwActionTick));
+                this.rock.snapTo(getRockPosition(throwActionTick));
             } else {
                 this.rock = null;
             }
@@ -340,7 +342,7 @@ public class Pmb99Entity extends BaseBossEntity {
 
                 this.getAttribute(Attributes.ARMOR).setBaseValue(0);
 
-                this.goalSelector.getRunningGoals().forEach(WrappedGoal::stop);
+                this.goalSelector.getAvailableGoals().stream().filter(WrappedGoal::isRunning).forEach(WrappedGoal::stop);
             }
         }
 
@@ -495,7 +497,7 @@ public class Pmb99Entity extends BaseBossEntity {
                 this.yBodyRot = this.getYRot();
                 this.yHeadRot = this.getYRot();
 
-                this.hasImpulse = true;
+                this.needsSync = true;
 
 
                 if (action.currentActionTick % 5 == 0) {
@@ -537,7 +539,7 @@ public class Pmb99Entity extends BaseBossEntity {
 
                 // ノックバック
                 Vec3 knockback = entity.getDeltaMovement().normalize().scale(3);
-                entity.knockback(10, -knockback.x, -knockback.y);
+                entity.knockback(10, -knockback.x, -knockback.y, this.damageSources().generic(), 0.0F);
             }
         }
     }
@@ -806,7 +808,7 @@ public class Pmb99Entity extends BaseBossEntity {
                     entity.hurt(this.damageSources().generic(), 30);
 
                     Vec3 knockback = entity.position().subtract(this.position()).normalize().scale(1.5);
-                    entity.knockback(2, knockback.x, knockback.z);
+                    entity.knockback(2, knockback.x, knockback.z, this.damageSources().generic(), 0.0F);
                 }
             }
         }
@@ -832,9 +834,9 @@ public class Pmb99Entity extends BaseBossEntity {
     private static final EntityDataAccessor<Boolean> RIDING = SynchedEntityData.defineId(Pmb99Entity.class, EntityDataSerializers.BOOLEAN);
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(RIDING, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(RIDING, false);
     }
 
     private void setRiding(boolean value) {
@@ -855,7 +857,7 @@ public class Pmb99Entity extends BaseBossEntity {
         this.triggerAnim("action_controller", "off_stun");
     }
 
-    private final AnimationController<Pmb99Entity> trigger = new AnimationController<>(this, "action_controller", state -> PlayState.STOP)
+    private final AnimationController<Pmb99Entity> trigger = new PomkotsAnimationController<Pmb99Entity>("action_controller", 0, state -> PlayState.STOP)
             .triggerableAnim("saber_tate", RawAnimation.begin().thenPlay("animation.pmb01.attacktate"))
             .triggerableAnim("saber_upper", RawAnimation.begin().thenPlay("animation.pmb01.attackupper"))
             .triggerableAnim("saber_circle", RawAnimation.begin().thenPlay("animation.pmb01.attackcircle"))
@@ -891,7 +893,7 @@ public class Pmb99Entity extends BaseBossEntity {
 
             .setSoundKeyframeHandler(this::playSounds);
 
-    private final AnimationController<Pmb99Entity> base = new AnimationController<>(this, "basic_move", 1, event -> {
+    private final AnimationController<Pmb99Entity> base = new PomkotsAnimationController<Pmb99Entity>("basic_move", 1, event -> {
         if (!trigger.isPlayingTriggeredAnimation()) {
             if (this.getAiMode() == AI_MODE_INACTIVE && !this.isInactiveStanding()) {
                 return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb01.inactive"));
@@ -920,7 +922,7 @@ public class Pmb99Entity extends BaseBossEntity {
             if (this.isInAir()) {
                 return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb01.fly"));
             }
-            event.getController().forceAnimationReset();
+            PomkotsAnimationController.forceAnimationReset(event.controller());
             return PlayState.STOP;
         }
     }).setSoundKeyframeHandler(this::playSounds);
@@ -930,25 +932,25 @@ public class Pmb99Entity extends BaseBossEntity {
     }
 
     @Override
-    protected void playSounds(SoundKeyframeEvent event) {
-        if ("gatling".equals(event.getKeyframeData().getSound())) {
+    protected void playSounds(KeyFrameEvent<?, SoundKeyframeData> event) {
+        if ("gatling".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_GRENADE_EVENT.get());
-        } else if ("impact3".equals(event.getKeyframeData().getSound())) {
+        } else if ("impact3".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_IMPACT_2.get());
 
             var impactPoint = Utils.computeAoeCenter(this, OFFSET_HUMMER_1);
             Utils.spawnAoeDustParticles(this.level(), impactPoint, 20, 100);
 
-        } else if ("impact4".equals(event.getKeyframeData().getSound())) {
+        } else if ("impact4".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_IMPACT_1.get());
 
             var impactPoint = Utils.computeAoeCenter(this, OFFSET_HUMMER_2);
             Utils.spawnAoeDustParticles(this.level(), impactPoint, 20, 100);
 
-        } else if ("throw".equals(event.getKeyframeData().getSound())) {
+        } else if ("throw".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_THROW.get());
 
-        } else if ("landing".equals(event.getKeyframeData().getSound())) {
+        } else if ("landing".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_IMPACT_1.get());
             Utils.spawnAoeDustParticles2(this.level(), this.position().add(0, 2, 0), 20, 100);
 
@@ -986,7 +988,8 @@ public class Pmb99Entity extends BaseBossEntity {
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand interactionHand) {
         if (this.getControllingPassenger() instanceof Pmvc01Entity pmvc01) {
-            return pmvc01.interact(player, interactionHand);
+            // PORT-NOTE(26.3): Entity#interact now takes the hit location; mobInteract has none, so Vec3.ZERO is passed.
+            return pmvc01.interact(player, interactionHand, Vec3.ZERO);
         }
 
         return InteractionResult.PASS;

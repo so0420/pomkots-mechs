@@ -1,5 +1,9 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.npc.pilot;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.server.level.ServerLevel;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.GenericPomkotsMonster;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.npc.pilot.ai.FindAndEnterMechGoal;
@@ -7,7 +11,6 @@ import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
 import grcmcs.minecraft.mods.pomkotsmechs.mission.runtime.MissionManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -26,14 +29,14 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.GeoAnimatable;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.util.GeckoLibUtil;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -50,7 +53,7 @@ public class MechPilotEntity extends PathfinderMob implements GeoEntity, GeoAnim
 
     public MechPilotEntity(EntityType<? extends PathfinderMob> entityType, Level level) {
         super(entityType, level);
-        this.setMaxUpStep(2.0F);
+        this.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(2.0F);
     }
 
     @Override
@@ -119,7 +122,7 @@ public class MechPilotEntity extends PathfinderMob implements GeoEntity, GeoAnim
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "basic_move", 0, event -> {
+        controllers.add(new AnimationController<>("basic_move", 0, event -> {
             if (this.isPassenger()) {
                 return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation.mech_pilot.sit"));
             }
@@ -146,13 +149,13 @@ public class MechPilotEntity extends PathfinderMob implements GeoEntity, GeoAnim
     // ==============================================================================================================
 
     @Override
-    public void readAdditionalSaveData(@NotNull CompoundTag compound) {
+    public void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
-        wingmanMasterId = compound.hasUUID(PomkotsMechs.nbtName("WingmanMaster"))
-                ? compound.getUUID(PomkotsMechs.nbtName("WingmanMaster")) : null;
+        wingmanMasterId = compound.read(PomkotsMechs.nbtName("WingmanMaster"), UUIDUtil.CODEC).isPresent()
+                ? compound.read(PomkotsMechs.nbtName("WingmanMaster"), UUIDUtil.CODEC).orElse(null) : null;
         String actionRangeKey = PomkotsMechs.nbtName("CombatActionRange");
         combatActionRange = compound.contains(actionRangeKey)
-                ? Math.max(0.0D, compound.getDouble(actionRangeKey)) : 0.0D;
+                ? Math.max(0.0D, compound.getDoubleOr(actionRangeKey, 0.0D)) : 0.0D;
         String homeXKey = PomkotsMechs.nbtName("CombatHomeX");
         String homeYKey = PomkotsMechs.nbtName("CombatHomeY");
         String homeZKey = PomkotsMechs.nbtName("CombatHomeZ");
@@ -160,29 +163,29 @@ public class MechPilotEntity extends PathfinderMob implements GeoEntity, GeoAnim
                 && compound.contains(homeYKey)
                 && compound.contains(homeZKey)
                 ? new Vec3(
-                        compound.getDouble(homeXKey),
-                        compound.getDouble(homeYKey),
-                        compound.getDouble(homeZKey))
+                        compound.getDoubleOr(homeXKey, 0.0D),
+                        compound.getDoubleOr(homeYKey, 0.0D),
+                        compound.getDoubleOr(homeZKey, 0.0D))
                 : null;
 
-        if (!compound.contains(PomkotsMechs.nbtName("PilotTexture")) || compound.getString(PomkotsMechs.nbtName("PilotTexture")).isEmpty()) {
+        if (!compound.contains(PomkotsMechs.nbtName("PilotTexture")) || compound.getStringOr(PomkotsMechs.nbtName("PilotTexture"), "").isEmpty()) {
             setTextureLocation(PomkotsMechs.id("textures/entity/pilot/mech_pilot_wide_john.png").toString());
         } else {
-            setTextureLocation(compound.getString(PomkotsMechs.nbtName("PilotTexture")));
+            setTextureLocation(compound.getStringOr(PomkotsMechs.nbtName("PilotTexture"), ""));
         }
 
-        if (!compound.contains(PomkotsMechs.nbtName("PilotModel")) || compound.getString(PomkotsMechs.nbtName("PilotModel")).isEmpty()) {
+        if (!compound.contains(PomkotsMechs.nbtName("PilotModel")) || compound.getStringOr(PomkotsMechs.nbtName("PilotModel"), "").isEmpty()) {
             setModelLocation(PomkotsMechs.id("mech_pilot_wide").toString());
         } else {
-            setModelLocation(compound.getString(PomkotsMechs.nbtName("PilotModel")));
+            setModelLocation(compound.getStringOr(PomkotsMechs.nbtName("PilotModel"), ""));
         }
     }
 
     @Override
-    public void addAdditionalSaveData(@NotNull CompoundTag compound) {
+    public void addAdditionalSaveData(ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         if (wingmanMasterId != null) {
-            compound.putUUID(PomkotsMechs.nbtName("WingmanMaster"), wingmanMasterId);
+            compound.store(PomkotsMechs.nbtName("WingmanMaster"), UUIDUtil.CODEC, wingmanMasterId);
         }
         compound.putDouble(PomkotsMechs.nbtName("CombatActionRange"), combatActionRange);
         if (combatHome != null) {
@@ -199,14 +202,26 @@ public class MechPilotEntity extends PathfinderMob implements GeoEntity, GeoAnim
     private static final EntityDataAccessor<String> TEXTURE_LOCATION = SynchedEntityData.defineId(MechPilotEntity.class, EntityDataSerializers.STRING);
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(MODEL_LOCATION, PomkotsMechs.id("mech_pilot_wide").toString());
-        this.entityData.define(TEXTURE_LOCATION, PomkotsMechs.id("textures/entity/pilot/mech_pilot_wide.png").toString());
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(MODEL_LOCATION, PomkotsMechs.id("mech_pilot_wide").toString());
+        builder.define(TEXTURE_LOCATION, PomkotsMechs.id("textures/entity/pilot/mech_pilot_wide.png").toString());
     }
 
     public void setModelLocation(String s) {
-        this.entityData.set(MODEL_LOCATION, s);
+        this.entityData.set(MODEL_LOCATION, toGeckolibModelId(s));
+    }
+
+    /**
+     * PORT-NOTE(26.3): GeckoLib 5 addresses models as "ns:path" (geckolib/models/path.geo.json).
+     * Legacy values ("ns:geo/path.geo.json") from saves, mission JSON or arena data are converted.
+     */
+    public static String toGeckolibModelId(String location) {
+        if (location == null) return null;
+        int colon = location.indexOf(':');
+        String ns = colon >= 0 ? location.substring(0, colon + 1) : "";
+        String path = colon >= 0 ? location.substring(colon + 1) : location;
+        return ns + path.replaceFirst("^geo/", "").replaceFirst("\\.geo\\.json$", "");
     }
 
     public String getModelLocation() {
@@ -274,11 +289,11 @@ public class MechPilotEntity extends PathfinderMob implements GeoEntity, GeoAnim
     }
 
     @Override
-    public boolean hurt(DamageSource damageSource, float f) {
+    public boolean hurtServer(ServerLevel level, DamageSource damageSource, float f) {
         if (this.getVehicle() instanceof Pmvc01Entity) {
             return false;
         } else {
-            return super.hurt(damageSource, f);
+            return super.hurtServer(level, damageSource, f);
         }
     }
 

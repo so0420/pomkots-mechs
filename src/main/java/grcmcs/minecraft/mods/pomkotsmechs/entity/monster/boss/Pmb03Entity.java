@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss;
 
+import grcmcs.minecraft.mods.pomkotsmechs.geo.PomkotsAnimationController;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.particles.ParticleUtil;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.GenericPomkotsMonster;
@@ -16,10 +17,10 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.PlayState;
 
 import java.util.List;
 
@@ -131,7 +132,7 @@ public class Pmb03Entity extends BaseBossEntity {
                 }
 
                 if (ent instanceof LivingEntity le) {
-                    le.knockback(2, kbVel.x, kbVel.z);
+                    le.knockback(2, kbVel.x, kbVel.z, this.damageSources().generic(), 0.0F);
 
                     DamageSource ds = this.damageSources().generic();
                     float damage = getMechData().meleeDamage;
@@ -351,7 +352,7 @@ public class Pmb03Entity extends BaseBossEntity {
                     entity.hurt(this.damageSources().generic(), 30);
 
                     Vec3 knockback = entity.position().subtract(this.position()).normalize().scale(1.5);
-                    entity.knockback(2, knockback.x, knockback.z);
+                    entity.knockback(2, knockback.x, knockback.z, this.damageSources().generic(), 0.0F);
                 }
             }
         }
@@ -378,7 +379,7 @@ public class Pmb03Entity extends BaseBossEntity {
 
     }
 
-    private final AnimationController<Pmb03Entity> trigger = new AnimationController<>(this, "action_controller", state -> PlayState.STOP)
+    private final AnimationController<Pmb03Entity> trigger = new PomkotsAnimationController<Pmb03Entity>("action_controller", 0, state -> PlayState.STOP)
             .triggerableAnim("grenade", RawAnimation.begin().thenPlay("animation.pmb03.grenade"))
             .triggerableAnim("gatling", RawAnimation.begin().thenPlayXTimes("animation.pmb03.gatling", 5))
             .triggerableAnim("missilepod", RawAnimation.begin().thenPlay("animation.pmb03.missilepod"))
@@ -392,7 +393,7 @@ public class Pmb03Entity extends BaseBossEntity {
 
             .setSoundKeyframeHandler(this::playSounds);
 
-    private final AnimationController<Pmb03Entity> base = new AnimationController<>(this, "basic_move", 0, event -> {
+    private final AnimationController<Pmb03Entity> base = new PomkotsAnimationController<Pmb03Entity>("basic_move", 0, event -> {
         if (!trigger.isPlayingTriggeredAnimation()) {
             if (this.getAiMode() == AI_MODE_INACTIVE && !this.isInactiveStanding()) {
                 return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb03.inactive"));
@@ -418,7 +419,7 @@ public class Pmb03Entity extends BaseBossEntity {
 
             }
         } else {
-            event.getController().forceAnimationReset();
+            PomkotsAnimationController.forceAnimationReset(event.controller());
             return PlayState.STOP;
         }
     }).setSoundKeyframeHandler(this::playSounds);

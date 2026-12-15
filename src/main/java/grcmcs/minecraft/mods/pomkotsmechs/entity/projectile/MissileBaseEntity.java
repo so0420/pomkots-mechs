@@ -1,5 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.projectile;
 
+import grcmcs.minecraft.mods.pomkotsmechs.entity.PomkotsNoCulling;
+import net.minecraft.network.syncher.SynchedEntityData;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.config.BattleBalance;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
@@ -12,18 +14,18 @@ import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.*;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.GeoAnimatable;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.util.GeckoLibUtil;
 
 import java.util.List;
 import java.util.function.Predicate;
 
-public abstract class MissileBaseEntity extends PomkotsThrowableProjectile implements GeoEntity, GeoAnimatable {
+public abstract class MissileBaseEntity extends PomkotsThrowableProjectile implements GeoEntity, GeoAnimatable, PomkotsNoCulling {
     private static final double SMOKE_FULL_DISTANCE_SQR = 200.0D * 200.0D;
     private static final double SMOKE_MAX_DISTANCE_SQR = 250.0D * 250.0D;
     protected final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
@@ -43,7 +45,6 @@ public abstract class MissileBaseEntity extends PomkotsThrowableProjectile imple
         this.setNoGravity(true);
         this.shooter = shooter;
         this.target = target;
-        this.noCulling = true;
     }
 
     protected abstract int getSwitchTick();
@@ -216,8 +217,8 @@ public abstract class MissileBaseEntity extends PomkotsThrowableProjectile imple
             if (entity.equals(shooter)) {
                 return;
             }
-            entity.invulnerableTime = 0;
-            entity.hurt(entity.damageSources().thrown(this, this.getOwner() != null ? this.getOwner() : this), getDamage());
+            entity.setInvulnerableTime(0);
+            entity.hurtOrSimulate(entity.damageSources().thrown(this, this.getOwner() != null ? this.getOwner() : this), getDamage());
         }
         this.createExplosion(this.position());
 
@@ -269,12 +270,12 @@ public abstract class MissileBaseEntity extends PomkotsThrowableProjectile imple
     }
 
     @Override
-    protected void defineSynchedData() {
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
     }
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "rotation", 0, event -> {
+        controllers.add(new AnimationController<>("rotation", 0, event -> {
             return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation.missile.idle"));
         }));
     }

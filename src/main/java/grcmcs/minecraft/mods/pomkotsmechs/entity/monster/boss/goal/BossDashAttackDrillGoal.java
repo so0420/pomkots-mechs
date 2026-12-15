@@ -87,7 +87,7 @@ public class BossDashAttackDrillGoal extends BossDashGoal {
 
                 // ノックバック
                 Vec3 knockback = entity.getDeltaMovement().normalize().scale(3);
-                entity.knockback(10, -knockback.x, -knockback.y);
+                entity.knockback(10, -knockback.x, -knockback.y, entity.damageSources().generic(), 0.0F);
             }
         }
     }

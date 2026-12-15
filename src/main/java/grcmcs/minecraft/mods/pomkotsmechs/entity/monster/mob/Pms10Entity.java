@@ -1,5 +1,9 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.mob;
 
+import net.minecraft.server.level.ServerLevel;
+import grcmcs.minecraft.mods.pomkotsmechs.port.NbtBridge;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.config.datapack.PomkotsDataPackManager;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.event.RaidControllerEntity;
@@ -33,14 +37,14 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.GeoAnimatable;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.util.GeckoLibUtil;
 
 import java.util.List;
 
@@ -81,7 +85,11 @@ public class Pms10Entity extends BaseSmallMonsterEntity implements GeoEntity, Ge
                             forceTarget(level);
                         }
 
-                        this.kill();
+                        if (level instanceof ServerLevel serverLevel) {
+
+                            this.kill(serverLevel);
+
+                        }
                     } else {
                         alertTick = 0;
                     }
@@ -134,13 +142,13 @@ public class Pms10Entity extends BaseSmallMonsterEntity implements GeoEntity, Ge
     private void startRaid(String raidName, Level level) {
         var raidDef = PomkotsDataPackManager.getInstance().getDataPack().getRaidData(raidName);
         if (raidDef != null) {
-            RaidControllerEntity rce = PomkotsMechs.RAID_CONTROLLER.get().create(level);
+            RaidControllerEntity rce = PomkotsMechs.RAID_CONTROLLER.get().create(level, EntitySpawnReason.MOB_SUMMONED);
             if (rce != null) {
                 rce.setPos(this.getTarget().position());
                 CompoundTag tag = RaidControllerEntity.buildCompoundTag(
                         raidName, this.getTarget().getUUID(), "say mission complete", "say mission failed"
                 );
-                rce.readAdditionalSaveData(tag);
+                rce.readAdditionalSaveData(NbtBridge.read(level.registryAccess(), tag));
                 level.addFreshEntity(rce);
             }
         }
@@ -171,7 +179,7 @@ public class Pms10Entity extends BaseSmallMonsterEntity implements GeoEntity, Ge
                 200,
                 this::isInRaid));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal(this, Player.class, true, this::predicate));
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal(this, Player.class, true, (target, level) -> this.predicate(target)));
 
         this.goalSelector.addGoal(1, new SearchDroneGoal(
                 this,
@@ -237,9 +245,9 @@ public class Pms10Entity extends BaseSmallMonsterEntity implements GeoEntity, Ge
     private static final EntityDataAccessor<Integer> MODE = SynchedEntityData.defineId(Pms10Entity.class, EntityDataSerializers.INT);
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(MODE, MODE_YELLOW);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(MODE, MODE_YELLOW);
     }
 
     private void setMode(int id) {
@@ -254,22 +262,22 @@ public class Pms10Entity extends BaseSmallMonsterEntity implements GeoEntity, Ge
     private String raidName = "";
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
 
         if (tag.contains(PomkotsMechs.nbtName("DroneSearchMode"))) {
-            setMode(tag.getInt(PomkotsMechs.nbtName("DroneSearchMode")));
+            setMode(tag.getIntOr(PomkotsMechs.nbtName("DroneSearchMode"), 0));
         } else {
             setMode(MODE_YELLOW);
         }
 
         if (tag.contains(PomkotsMechs.nbtName("DroneStartRaidName"))) {
-            raidName = tag.getString(PomkotsMechs.nbtName("DroneStartRaidName"));
+            raidName = tag.getStringOr(PomkotsMechs.nbtName("DroneStartRaidName"), "");
         }
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
 
         tag.putInt(PomkotsMechs.nbtName("DroneSearchMode"), getMode());
@@ -277,7 +285,7 @@ public class Pms10Entity extends BaseSmallMonsterEntity implements GeoEntity, Ge
         if (this.raidName != null) {
             tag.putString(PomkotsMechs.nbtName("DroneStartRaidName"), raidName);
         } else {
-            tag.remove(PomkotsMechs.nbtName("DroneStartRaidName"));
+            tag.discard(PomkotsMechs.nbtName("DroneStartRaidName"));
         }
     }
 
@@ -297,7 +305,7 @@ public class Pms10Entity extends BaseSmallMonsterEntity implements GeoEntity, Ge
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "basic_move", 0, event -> {
+        controllers.add(new AnimationController<>("basic_move", 0, event -> {
             if (isClosed()) {
                 return PlayState.STOP;
             } else if (event.isMoving()) {
@@ -309,7 +317,7 @@ public class Pms10Entity extends BaseSmallMonsterEntity implements GeoEntity, Ge
             }
         }));
 
-        controllers.add(new AnimationController<>(this, "shoot_controller", state -> PlayState.STOP)
+        controllers.add(new AnimationController<>("shoot_controller", state -> PlayState.STOP)
                 .triggerableAnim("shoot", RawAnimation.begin().thenPlay("animation.pms.idle"))
                 .triggerableAnim("close", RawAnimation.begin().thenPlayAndHold("animation.pms.close"))
                 .triggerableAnim("open", RawAnimation.begin().thenPlay("animation.pms.boot"))
@@ -335,3 +343,4 @@ public class Pms10Entity extends BaseSmallMonsterEntity implements GeoEntity, Ge
         return GenericPomkotsMonster.canSpawnCommon(type, world, reason, pos, random);
     }
 }
+

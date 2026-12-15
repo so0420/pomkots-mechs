@@ -1,5 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.projectile;
 
+import grcmcs.minecraft.mods.pomkotsmechs.entity.PomkotsNoCulling;
+import net.minecraft.network.syncher.SynchedEntityData;
 import grcmcs.minecraft.mods.pomkotsmechs.client.particles.ParticleUtil;
 import grcmcs.minecraft.mods.pomkotsmechs.config.BattleBalance;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
@@ -10,17 +12,17 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.*;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.GeoAnimatable;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.util.GeckoLibUtil;
 
 import java.util.List;
 
-public class MineEntity extends PomkotsThrowableProjectile implements GeoEntity, GeoAnimatable {
+public class MineEntity extends PomkotsThrowableProjectile implements GeoEntity, GeoAnimatable, PomkotsNoCulling {
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private static final int MAX_LIFE_TICKS = 160;
     private int lifeTicks = 0;
@@ -45,7 +47,6 @@ public class MineEntity extends PomkotsThrowableProjectile implements GeoEntity,
     public MineEntity(EntityType<? extends ThrowableProjectile> entityType, Level world, LivingEntity shooter, float damage) {
         super(entityType, shooter, world);
         this.setNoGravity(false);
-        this.noCulling = true;
         this.noPhysics = true;
         this.shooter = shooter;
         this.damage = damage;
@@ -65,7 +66,7 @@ public class MineEntity extends PomkotsThrowableProjectile implements GeoEntity,
     public void tick() {
         if (!onGround()) {
             super.tick();
-            this.hasImpulse = true;
+            this.needsSync = true;
         } else {
             onGroundTicks++;
 
@@ -124,12 +125,12 @@ public class MineEntity extends PomkotsThrowableProjectile implements GeoEntity,
     }
 
     @Override
-    protected void defineSynchedData() {
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
     }
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "rotation", 0, event -> {
+        controllers.add(new AnimationController<>("rotation", 0, event -> {
             return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation.pms.idle"));
         }));
     }

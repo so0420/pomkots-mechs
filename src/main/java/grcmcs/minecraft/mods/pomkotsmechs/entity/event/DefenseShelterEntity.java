@@ -1,6 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.event;
 
-import net.minecraft.core.NonNullList;
+import grcmcs.minecraft.mods.pomkotsmechs.entity.PomkotsNoCulling;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -15,13 +15,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.util.GeckoLibUtil;
 
 /**
  * Large stationary shelter used to physically block a base entrance.
@@ -29,7 +29,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * EntityDimensions only supports a square horizontal footprint, so this entity
  * supplies its own yaw-aware 10 x 11 x 2 bounding box.
  */
-public class DefenseShelterEntity extends LivingEntity implements GeoEntity {
+public class DefenseShelterEntity extends LivingEntity implements GeoEntity, PomkotsNoCulling {
     public static final float SHELTER_WIDTH = 10.0F;
     public static final float SHELTER_HEIGHT = 11.0F;
     public static final float SHELTER_DEPTH = 2.0F;
@@ -39,7 +39,6 @@ public class DefenseShelterEntity extends LivingEntity implements GeoEntity {
     public DefenseShelterEntity(EntityType<? extends LivingEntity> type, Level level) {
         super(type, level);
         setNoGravity(true);
-        this.noCulling = true;
     }
 
     public static AttributeSupplier.Builder createMobAttributes() {
@@ -76,7 +75,7 @@ public class DefenseShelterEntity extends LivingEntity implements GeoEntity {
     }
 
     @Override
-    protected AABB makeBoundingBox() {
+    protected AABB makeBoundingBox(Vec3 position) {
         double radians = Math.toRadians(getYRot());
         double absCos = Math.abs(Math.cos(radians));
         double absSin = Math.abs(Math.sin(radians));
@@ -84,12 +83,12 @@ public class DefenseShelterEntity extends LivingEntity implements GeoEntity {
         double halfZ = (SHELTER_WIDTH * absSin + SHELTER_DEPTH * absCos) * 0.5D;
 
         return new AABB(
-                getX() - halfX,
-                getY(),
-                getZ() - halfZ,
-                getX() + halfX,
-                getY() + SHELTER_HEIGHT,
-                getZ() + halfZ
+                position.x - halfX,
+                position.y,
+                position.z - halfZ,
+                position.x + halfX,
+                position.y + SHELTER_HEIGHT,
+                position.z + halfZ
         );
     }
 
@@ -108,13 +107,13 @@ public class DefenseShelterEntity extends LivingEntity implements GeoEntity {
     }
 
     @Override
-    public boolean canBeCollidedWith() {
+    public boolean canBeCollidedWith(Entity other) {
         return true;
     }
 
     @Override
     public PushReaction getPistonPushReaction() {
-        return PushReaction.IGNORE;
+        return PushReaction.IGNORE_ENTITY;
     }
 
     @Override
@@ -122,8 +121,10 @@ public class DefenseShelterEntity extends LivingEntity implements GeoEntity {
         return false;
     }
 
+    // PORT-NOTE(26.3): checkInsideBlocks() was replaced by movement-based block effects; disable them the same way.
     @Override
-    protected void checkInsideBlocks() {
+    protected boolean isAffectedByBlocks() {
+        return false;
     }
 
     @Override
@@ -149,10 +150,6 @@ public class DefenseShelterEntity extends LivingEntity implements GeoEntity {
         super.die(damageSource);
     }
 
-    @Override
-    public Iterable<ItemStack> getArmorSlots() {
-        return NonNullList.withSize(4, ItemStack.EMPTY);
-    }
 
     @Override
     public ItemStack getItemBySlot(EquipmentSlot slot) {
@@ -171,9 +168,7 @@ public class DefenseShelterEntity extends LivingEntity implements GeoEntity {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(
-                new AnimationController<DefenseShelterEntity>(
-                        this,
-                        "action_controller",
+                new AnimationController<DefenseShelterEntity>("action_controller",
                         state -> PlayState.STOP
                 ).triggerableAnim(
                         "break",

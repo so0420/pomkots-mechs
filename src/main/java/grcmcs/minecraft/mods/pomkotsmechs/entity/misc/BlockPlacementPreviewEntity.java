@@ -1,10 +1,13 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.misc;
 
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import grcmcs.minecraft.mods.pomkotsmechs.entity.PomkotsNoCulling;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -23,11 +26,10 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.List;
 
-public class BlockPlacementPreviewEntity extends Entity {
+public class BlockPlacementPreviewEntity extends Entity implements PomkotsNoCulling {
     public BlockPlacementPreviewEntity(EntityType<?> type, Level level) {
         super(type, level);
         this.noPhysics = true;
-        this.noCulling = true;
     }
 
     public BlockPlacementPreviewEntity(Level level, Vec3 position) {
@@ -39,7 +41,7 @@ public class BlockPlacementPreviewEntity extends Entity {
     public void tick() {
         setNoGravity(true);
         super.tick();
-        this.hasImpulse = true;
+        this.needsSync = true;
 //        this.setDeltaMovement(Vec3.ZERO);
     }
 
@@ -84,8 +86,8 @@ public class BlockPlacementPreviewEntity extends Entity {
     protected static final EntityDataAccessor<Integer> PATTERN_INDEX = SynchedEntityData.defineId(BlockPlacementPreviewEntity.class, EntityDataSerializers.INT);
 
     @Override
-    protected void defineSynchedData() {
-        this.entityData.define(PATTERN_INDEX, 0);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(PATTERN_INDEX, 0);
     }
 
     public void incrementPatternIndex() {
@@ -106,11 +108,11 @@ public class BlockPlacementPreviewEntity extends Entity {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
+    protected void readAdditionalSaveData(ValueInput tag) {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    protected void addAdditionalSaveData(ValueOutput tag) {
     }
 
     @Override
@@ -304,4 +306,10 @@ public class BlockPlacementPreviewEntity extends Entity {
             STAIR_3X3X3,
             CUBE_3X3X3
     };
+
+    // PORT-NOTE(26.3): hurtServer is abstract on Entity; the 1.20.1 Entity.hurt default never applied damage.
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        return false;
+    }
 }

@@ -1,9 +1,9 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss;
 
+import net.minecraft.server.level.ServerLevel;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.MissileBaseEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.PomkotsThrowableProjectile;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
-import net.minecraft.core.NonNullList;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
@@ -137,20 +137,37 @@ public class BossHitBoxEntity extends LivingEntity {
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        return hurtFromAnySide(source, amount);
+    }
+
+    // PORT-NOTE(26.3): hurt() was split into hurtServer/hurtClient. hurtClient gets no amount, so the client copy runs the
+    // old hurt() logic with 0 damage (client damage was never applied in 1.20.1 either; only side effects like particles matter).
+    @Override
+    public boolean hurtClient(DamageSource source) {
+        return hurtFromAnySide(source, 0.0F);
+    }
+
+    private boolean hurtFromAnySide(DamageSource source, float amount) {
         // 当たった場合、親エンティティにダメージを伝える
         if (isParentActive()) {
             BaseBossEntity parent = getParentEntity();
-            parent.invulnerableTime = 0;
-            this.invulnerableTime = 0;
+            parent.setInvulnerableTime(0);
+            this.setInvulnerableTime(0);
 
             return parent.hurtFromAdditionalHitBox(source, amount);
 
         } else if (Utils.isSystemicDamage(source)) {
-            return super.hurt(source, amount);
+            return superHurt(source, amount);
         } else {
             return false;
         }
+    }
+
+    private boolean superHurt(DamageSource source, float amount) {
+        return this.level() instanceof ServerLevel serverLevel
+                ? super.hurtServer(serverLevel, source, amount)
+                : super.hurtClient(source);
     }
 
     public void addStunPoint(int point) {
@@ -160,9 +177,9 @@ public class BossHitBoxEntity extends LivingEntity {
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(PARENT_ID, -1);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(PARENT_ID, -1);
     }
 
     @Override
@@ -174,11 +191,6 @@ public class BossHitBoxEntity extends LivingEntity {
     public boolean displayFireAnimation() {
         // 火がついていても表示しない
         return false;
-    }
-
-    @Override
-    public Iterable<ItemStack> getArmorSlots() {
-        return NonNullList.withSize(4, ItemStack.EMPTY);
     }
 
     @Override
@@ -196,3 +208,4 @@ public class BossHitBoxEntity extends LivingEntity {
         return null;
     }
 }
+

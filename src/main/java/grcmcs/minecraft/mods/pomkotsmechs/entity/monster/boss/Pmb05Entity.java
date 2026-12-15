@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss;
 
+import grcmcs.minecraft.mods.pomkotsmechs.geo.PomkotsAnimationController;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.GenericPomkotsMonster;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.goal.BossAerialDiveGoal2;
@@ -24,10 +25,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.PlayState;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -305,7 +306,7 @@ public class Pmb05Entity extends BaseBossEntity {
                 }
 
                 if (ent instanceof LivingEntity le) {
-                    le.knockback(2, kbVel.x, kbVel.z);
+                    le.knockback(2, kbVel.x, kbVel.z, this.damageSources().generic(), 0.0F);
 
                     DamageSource ds = this.damageSources().generic();
                     float damage = getMechData().meleeDamage;
@@ -405,7 +406,7 @@ public class Pmb05Entity extends BaseBossEntity {
                     entity.hurt(this.damageSources().generic(), 30);
 
                     Vec3 knockback = entity.position().subtract(this.position()).normalize().scale(1.5);
-                    entity.knockback(2, knockback.x, knockback.z);
+                    entity.knockback(2, knockback.x, knockback.z, this.damageSources().generic(), 0.0F);
                 }
             }
         }
@@ -432,7 +433,7 @@ public class Pmb05Entity extends BaseBossEntity {
 
     }
 
-    public final AnimationController<Pmb05Entity> trigger = new AnimationController<>(this, "action_controller", state -> PlayState.STOP)
+    public final AnimationController<Pmb05Entity> trigger = new PomkotsAnimationController<Pmb05Entity>("action_controller", 0, state -> PlayState.STOP)
             .triggerableAnim("laser_short", RawAnimation.begin().thenPlay("animation.pmb03.laser1"))
             .triggerableAnim("laser_long", RawAnimation.begin().thenPlay("animation.pmb03.laser2"))
             .triggerableAnim("gatling", RawAnimation.begin().thenPlayXTimes("animation.pmb03.gatling", 5))
@@ -449,7 +450,7 @@ public class Pmb05Entity extends BaseBossEntity {
 
             .setSoundKeyframeHandler(this::playSounds);
 
-    private final AnimationController<Pmb05Entity> base = new AnimationController<>(this, "basic_move", 0, event -> {
+    private final AnimationController<Pmb05Entity> base = new PomkotsAnimationController<Pmb05Entity>("basic_move", 0, event -> {
         if (!trigger.isPlayingTriggeredAnimation()) {
             if (this.getAiMode() == AI_MODE_INACTIVE && !this.isInactiveStanding()) {
                 return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb03.inactive"));
@@ -475,7 +476,7 @@ public class Pmb05Entity extends BaseBossEntity {
 
             }
         } else {
-            event.getController().forceAnimationReset();
+            PomkotsAnimationController.forceAnimationReset(event.controller());
             return PlayState.CONTINUE;
         }
     }).setSoundKeyframeHandler(this::playSounds);
@@ -500,9 +501,9 @@ public class Pmb05Entity extends BaseBossEntity {
     private static final EntityDataAccessor<Integer> LASER_LENGTH = SynchedEntityData.defineId(Pmb05Entity.class, EntityDataSerializers.INT);
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(LASER_LENGTH, 0); // 初期値を設定
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(LASER_LENGTH, 0); // 初期値を設定
     }
 
     private void setLaserLength(int value) {

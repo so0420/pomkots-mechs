@@ -1,5 +1,10 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster;
 
+import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.PomkotsVehicleBase;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.particles.ParticleUtil;
 import grcmcs.minecraft.mods.pomkotsmechs.config.datapack.PomkotsDataPack;
@@ -11,7 +16,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -39,7 +43,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.UUID;
 
-public abstract class GenericPomkotsMonster extends Monster {
+public abstract class GenericPomkotsMonster extends Monster implements grcmcs.minecraft.mods.pomkotsmechs.entity.PomkotsNoCulling {
     public static AttributeSupplier.Builder createMobAttributes() {
         return LivingEntity.createLivingAttributes()
                 .add(Attributes.ATTACK_KNOCKBACK)
@@ -53,6 +57,15 @@ public abstract class GenericPomkotsMonster extends Monster {
     protected boolean alwaysLookAtTarget = true;
 
     protected boolean isInRaid = false;
+
+    // PORT-NOTE(26.3): Entity#noCulling was removed (culling is now decided by EntityRenderer#affectedByCulling); kept as a
+    // plain field, renderers of these entities must return !noCulling from affectedByCulling.
+    public boolean noCulling = false;
+
+    @Override
+    public boolean isNoCulling() {
+        return noCulling;
+    }
 
     private UUID missionDefenseTargetId;
 
@@ -141,7 +154,7 @@ public abstract class GenericPomkotsMonster extends Monster {
                 rideCoolTick--;
 
             } else {
-                if (player.swinging) {
+                if (player.isSwinging()) {
                     this.tryAttack();
                 }
             }
@@ -200,12 +213,26 @@ public abstract class GenericPomkotsMonster extends Monster {
             this.setNoAi(true);
         }
         this.rideCoolTick = 3;
-        return InteractionResult.sidedSuccess(this.level().isClientSide());
+        return InteractionResult.SUCCESS;
     }
 
     @Override
     public boolean isPushable() {
         return false;
+    }
+
+    // PORT-NOTE(26.3): getPassengersRidingOffset() was removed from Entity; kept as a plain method (1.20.1 Entity default:
+    // 0.75 * height) and applied by the positionRider override below with the 1.20.1 formula.
+    public double getPassengersRidingOffset() {
+        return this.getBbHeight() * 0.75;
+    }
+
+    @Override
+    protected void positionRider(Entity passenger, Entity.MoveFunction move) {
+        if (this.hasPassenger(passenger)) {
+            double y = this.getY() + this.getPassengersRidingOffset() + PomkotsVehicleBase.legacyMyRidingOffset(passenger);
+            move.accept(passenger, this.getX(), y, this.getZ());
+        }
     }
 
     public void rotateToTarget(LivingEntity target) {
@@ -257,9 +284,16 @@ public abstract class GenericPomkotsMonster extends Monster {
     }
 
     @Override
-    public boolean hurt(DamageSource ds, float dmg) {
+    public boolean hurtServer(ServerLevel level, DamageSource ds, float dmg) {
         ParticleUtil.addParticles(ds,this);
-        return super.hurt(ds, dmg);
+        return super.hurtServer(level, ds, dmg);
+    }
+
+    // PORT-NOTE(26.3): hurt() was split into hurtServer/hurtClient; the client-side hit particles of the old hurt() now come from hurtClient (only reached through hurtOrSimulate, e.g. local player attacks).
+    @Override
+    public boolean hurtClient(DamageSource ds) {
+        ParticleUtil.addParticles(ds,this);
+        return super.hurtClient(ds);
     }
 
     @Override
@@ -295,9 +329,8 @@ public abstract class GenericPomkotsMonster extends Monster {
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level,
                                         DifficultyInstance difficulty,
                                         EntitySpawnReason spawnType,
-                                        SpawnGroupData spawnData,
-                                        CompoundTag tag) {
-        return super.finalizeSpawn(level, difficulty, spawnType, spawnData, tag);
+                                        SpawnGroupData spawnData) {
+        return super.finalizeSpawn(level, difficulty, spawnType, spawnData);
     }
 
     private boolean attributeInitialized = false;
@@ -342,7 +375,7 @@ public abstract class GenericPomkotsMonster extends Monster {
         }
 
         BlockPos.MutableBlockPos surface = feet.mutable();
-        while (surface.getY() < level().getMaxBuildHeight()
+        while (surface.getY() < level().getMaxY() + 1
                 && level().getFluidState(surface).is(FluidTags.WATER)) {
             surface.move(0, 1, 0);
         }
@@ -353,16 +386,16 @@ public abstract class GenericPomkotsMonster extends Monster {
             Vec3 movement = getDeltaMovement();
             setDeltaMovement(movement.x, Math.max(0.0D, movement.y), movement.z);
             fallDistance = 0.0F;
-            hurtMarked = true;
+            syncVelocity = true;
         }
     }
 
     private static final EntityDataAccessor<Boolean> IS_IN_EVENT = SynchedEntityData.defineId(GenericPomkotsMonster.class, EntityDataSerializers.BOOLEAN);
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(IS_IN_EVENT, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(IS_IN_EVENT, false);
     }
 
     public void setInEvent(boolean value) {
@@ -374,11 +407,11 @@ public abstract class GenericPomkotsMonster extends Monster {
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
 
-        this.healthModifier = compound.getFloat(PomkotsMechs.nbtName("MonsterHealthModifier"));
-        this.attackModifier = compound.getFloat(PomkotsMechs.nbtName("MonsterAttackModifier"));
+        this.healthModifier = compound.getFloatOr(PomkotsMechs.nbtName("MonsterHealthModifier"), 0.0F);
+        this.attackModifier = compound.getFloatOr(PomkotsMechs.nbtName("MonsterAttackModifier"), 0.0F);
 
         if (this.healthModifier == 0) {
             this.healthModifier = 1;
@@ -387,27 +420,26 @@ public abstract class GenericPomkotsMonster extends Monster {
             this.attackModifier = 1;
         }
 
-        this.isInRaid = compound.getBoolean(PomkotsMechs.nbtName("IsInRaid"));
+        this.isInRaid = compound.getBooleanOr(PomkotsMechs.nbtName("IsInRaid"), false);
         String defenseTargetKey = PomkotsMechs.nbtName("MissionDefenseTarget");
-        this.missionDefenseTargetId = compound.hasUUID(defenseTargetKey)
-                ? compound.getUUID(defenseTargetKey) : null;
+        this.missionDefenseTargetId = compound.read(defenseTargetKey, UUIDUtil.CODEC).orElse(null);
 
         if (compound.contains(PomkotsMechs.nbtName("IsInEvent"))) {
-            this.setInEvent(compound.getBoolean(PomkotsMechs.nbtName("IsInEvent")));
+            this.setInEvent(compound.getBooleanOr(PomkotsMechs.nbtName("IsInEvent"), false));
         }
 
-        this.attributeInitialized = compound.getBoolean(PomkotsMechs.nbtName("AttributeInitialized"));
+        this.attributeInitialized = compound.getBooleanOr(PomkotsMechs.nbtName("AttributeInitialized"), false);
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(ValueOutput compound) {
         super.addAdditionalSaveData(compound);
 
         compound.putFloat(PomkotsMechs.nbtName("MonsterHealthModifier"), this.healthModifier);
         compound.putFloat(PomkotsMechs.nbtName("MonsterAttackModifier"), this.attackModifier);
         compound.putBoolean(PomkotsMechs.nbtName("IsInRaid"), this.isInRaid);
         if (missionDefenseTargetId != null) {
-            compound.putUUID(PomkotsMechs.nbtName("MissionDefenseTarget"), missionDefenseTargetId);
+            compound.store(PomkotsMechs.nbtName("MissionDefenseTarget"), UUIDUtil.CODEC, missionDefenseTargetId);
         }
         compound.putBoolean(PomkotsMechs.nbtName("IsInEvent"), this.isInEvent());
         compound.putBoolean(PomkotsMechs.nbtName("AttributeInitialized"), this.attributeInitialized);

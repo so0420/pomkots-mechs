@@ -20,14 +20,14 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.GeoAnimatable;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.util.GeckoLibUtil;
 
 // Charging Mob
 public class Pms01Entity extends BaseSmallMonsterEntity implements GeoEntity, GeoAnimatable {
@@ -73,7 +73,7 @@ public class Pms01Entity extends BaseSmallMonsterEntity implements GeoEntity, Ge
             if (ent instanceof Player || ent instanceof PomkotsVehicleBase) {
                 LivingEntity le = (LivingEntity) ent;
                 if (isServerSide()) {
-                    le.knockback(2, kbVel.x, kbVel.z);
+                    le.knockback(2, kbVel.x, kbVel.z, this.damageSources().generic(), 0.0F);
                     le.hurt(this.damageSources().generic(), getMechData().meleeDamage);
                 } else {
                     addHitParticles(le);
@@ -122,7 +122,7 @@ public class Pms01Entity extends BaseSmallMonsterEntity implements GeoEntity, Ge
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "basic_move", 0, event -> {
+        controllers.add(new AnimationController<>("basic_move", 0, event -> {
             if (isClosed()) {
                 return PlayState.STOP;
             } else if (event.isMoving()) {
@@ -134,7 +134,7 @@ public class Pms01Entity extends BaseSmallMonsterEntity implements GeoEntity, Ge
             }
         }));
 
-        controllers.add(new AnimationController<>(this, "shoot_controller", state -> PlayState.STOP)
+        controllers.add(new AnimationController<>("shoot_controller", state -> PlayState.STOP)
                 .triggerableAnim("shoot", RawAnimation.begin().thenPlay("animation.pms.attack"))
                 .triggerableAnim("close", RawAnimation.begin().thenPlayAndHold("animation.pms.close"))
                 .triggerableAnim("open", RawAnimation.begin().thenPlay("animation.pms.boot"))

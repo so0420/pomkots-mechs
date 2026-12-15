@@ -1,6 +1,8 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.npc;
 
-import dev.architectury.registry.menu.MenuRegistry;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.MenuRegistry;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.gui.arena.ArenaMenuData;
 import grcmcs.minecraft.mods.pomkotsmechs.client.gui.arena.ArenaReceptionistMenu;
@@ -9,10 +11,8 @@ import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
 import grcmcs.minecraft.mods.pomkotsmechs.misc.arena.core.ArenaManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -33,14 +33,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.GeoAnimatable;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.util.GeckoLibUtil;
 
 public class ArenaReceptionistEntity extends PathfinderMob implements GeoEntity, GeoAnimatable {
     public static AttributeSupplier.@NotNull Builder createMobAttributes() {
@@ -54,7 +54,7 @@ public class ArenaReceptionistEntity extends PathfinderMob implements GeoEntity,
 
     public ArenaReceptionistEntity(EntityType<? extends PathfinderMob> entityType, Level level) {
         super(entityType, level);
-        this.setMaxUpStep(2.0F);
+        this.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(2.0F);
     }
 
     @Override
@@ -93,7 +93,7 @@ public class ArenaReceptionistEntity extends PathfinderMob implements GeoEntity,
                     ArenaReceptionistMenu.MODE_RECEPTION,
                     ItemStack.EMPTY,
                     ArenaManager.buildRanking(
-                            serverPlayer.server,
+                            serverPlayer.level().getServer(),
                             arenaId
                     )
             );
@@ -122,9 +122,7 @@ public class ArenaReceptionistEntity extends PathfinderMob implements GeoEntity,
             );
         }
 
-        return InteractionResult.sidedSuccess(
-                level().isClientSide()
-        );
+        return InteractionResult.SUCCESS;
     }
 
     // ==============================================================================================================
@@ -154,7 +152,7 @@ public class ArenaReceptionistEntity extends PathfinderMob implements GeoEntity,
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "basic_move", 0, event -> {
+        controllers.add(new AnimationController<>("basic_move", 0, event -> {
             if (this.isPassenger()) {
                 return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation.mech_pilot.sit"));
             }
@@ -191,13 +189,13 @@ public class ArenaReceptionistEntity extends PathfinderMob implements GeoEntity,
     }
 
     @Override
-    public void readAdditionalSaveData(@NotNull CompoundTag compound) {
+    public void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
-        arenaId = compound.getString(PomkotsMechs.nbtName("ArenaId"));
+        arenaId = compound.getStringOr(PomkotsMechs.nbtName("ArenaId"), "");
     }
 
     @Override
-    public void addAdditionalSaveData(@NotNull CompoundTag compound) {
+    public void addAdditionalSaveData(ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         if (arenaId != null) {
             compound.putString(PomkotsMechs.nbtName("ArenaId"), arenaId);
@@ -205,8 +203,8 @@ public class ArenaReceptionistEntity extends PathfinderMob implements GeoEntity,
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
     }
 
     // ==============================================================================================================

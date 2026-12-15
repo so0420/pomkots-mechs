@@ -177,7 +177,7 @@ public class BossDashGoal extends BaseBossGoal {
             BlockPos pos = new BlockPos((int)x, y, (int)z);
             BlockState state = level.getBlockState(pos);
 
-            if (!state.isAir() && state.isSolidRender(level, pos)) {
+            if (!state.isAir() && state.isSolidRender()) {
                 return y + 1.0;
             }
         }
@@ -187,7 +187,7 @@ public class BossDashGoal extends BaseBossGoal {
             BlockPos pos = new BlockPos((int)x, y - 1, (int)z);
             BlockState state = level.getBlockState(pos);
 
-            if (!state.isAir() && state.isSolidRender(level, pos)) {
+            if (!state.isAir() && state.isSolidRender()) {
                 return y;
             }
         }

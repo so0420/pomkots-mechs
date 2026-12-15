@@ -1,5 +1,9 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss;
 
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import grcmcs.minecraft.mods.pomkotsmechs.geo.PomkotsAnimationController;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.particles.ParticleUtil;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.GenericPomkotsMonster;
@@ -32,10 +36,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.PlayState;
 
 import java.util.*;
 
@@ -443,7 +447,7 @@ public class Pmb06Entity extends BaseBossEntity {
 
                 muzzlPos = muzzlPos.yRot((float) Math.toRadians((-1.0) * this.getYRot())).add(this.position());
 
-                BaseSmallMonsterEntity mob = getRandomMobType(rand).create(level);
+                BaseSmallMonsterEntity mob = getRandomMobType(rand).create(level, EntitySpawnReason.MOB_SUMMONED);
 
                 if (mob != null) {
                     mob.setPos(muzzlPos.x, muzzlPos.y, muzzlPos.z);
@@ -497,7 +501,7 @@ public class Pmb06Entity extends BaseBossEntity {
         }
         this.rotateToTarget(target);
         this.setDeltaMovement(0,0,-0.1);
-        this.hasImpulse = true;
+        this.needsSync = true;
 
         targetPosHistory.add(target.position());
 
@@ -536,9 +540,9 @@ public class Pmb06Entity extends BaseBossEntity {
         this.lookControl.setLookAt(laserLookAtPos);
     }
 
-    public float getEyeHeight(Pose pose) {
-        return getLaserHeight();
-    }
+    // PORT-NOTE(26.3): the 1.20.1 getEyeHeight(Pose) override (returning getLaserHeight()) was removed because that method is
+    // final now. In 1.20.1 only LivingEntityRenderer called getEyeHeight(Pose) (eyeHeight/getEyeY used the 2-arg variant), so
+    // the override had no effect on this GeckoLib entity and the eye height stays the default 0.85 * height.
 
     private float getLaserHeight() {
         return 10.5F;
@@ -668,7 +672,7 @@ public class Pmb06Entity extends BaseBossEntity {
                     entity.hurt(this.damageSources().generic(), 30);
 
                     Vec3 knockback = entity.position().subtract(this.position()).normalize().scale(1.5);
-                    entity.knockback(2, knockback.x, knockback.z);
+                    entity.knockback(2, knockback.x, knockback.z, this.damageSources().generic(), 0.0F);
                 }
             }
         }
@@ -695,7 +699,7 @@ public class Pmb06Entity extends BaseBossEntity {
 
     }
 
-    public final AnimationController<Pmb06Entity> trigger = new AnimationController<>(this, "action_controller", state -> PlayState.STOP)
+    public final AnimationController<Pmb06Entity> trigger = new PomkotsAnimationController<Pmb06Entity>("action_controller", 0, state -> PlayState.STOP)
             .triggerableAnim("hadoho", RawAnimation.begin().thenPlay("animation.pmb03.hadoho_1").thenPlay("animation.pmb03.hadoho_2"))
             .triggerableAnim("small_canon", RawAnimation.begin().thenPlayXTimes("animation.pmb03.small_canon", 5))
             .triggerableAnim("large_canon", RawAnimation.begin().thenPlay("animation.pmb03.large_canon"))
@@ -713,7 +717,7 @@ public class Pmb06Entity extends BaseBossEntity {
 
             .setSoundKeyframeHandler(this::playSounds);
 
-    private final AnimationController<Pmb06Entity> base = new AnimationController<>(this, "basic_move", 0, event -> {
+    private final AnimationController<Pmb06Entity> base = new PomkotsAnimationController<Pmb06Entity>("basic_move", 0, event -> {
         if (!trigger.isPlayingTriggeredAnimation()) {
             if (this.getAiMode() == AI_MODE_INACTIVE && !this.isInactiveStanding()) {
                 return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb03.inactive"));
@@ -739,7 +743,7 @@ public class Pmb06Entity extends BaseBossEntity {
 
             }
         } else {
-            event.getController().forceAnimationReset();
+            PomkotsAnimationController.forceAnimationReset(event.controller());
             return PlayState.CONTINUE;
         }
     }).setSoundKeyframeHandler(this::playSounds);
@@ -762,27 +766,22 @@ public class Pmb06Entity extends BaseBossEntity {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(ValueOutput compound) {
         super.addAdditionalSaveData(compound);
 
-        ListTag list = new ListTag();
+        ValueOutput.TypedOutputList<UUID> list = compound.list(PomkotsMechs.nbtName("SpawnedMonstersPmb06"), UUIDUtil.CODEC);
         for (UUID uuid : spawnedMonsters) {
-            list.add(NbtUtils.createUUID(uuid));
+            list.add(uuid);
         }
-        compound.put(PomkotsMechs.nbtName("SpawnedMonstersPmb06"), list);
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
 
         spawnedMonsters.clear();
-        ListTag list = (ListTag) compound.get(PomkotsMechs.nbtName("SpawnedMonstersPmb06"));
-
-        if (list != null) {
-            for (Tag t : list) {
-                spawnedMonsters.add(NbtUtils.loadUUID(t));
-            }
+        for (UUID uuid : compound.listOrEmpty(PomkotsMechs.nbtName("SpawnedMonstersPmb06"), UUIDUtil.CODEC)) {
+            spawnedMonsters.add(uuid);
         }
     }
 
@@ -790,10 +789,10 @@ public class Pmb06Entity extends BaseBossEntity {
     private static final EntityDataAccessor<Integer> TARGET = SynchedEntityData.defineId(Pmb06Entity.class, EntityDataSerializers.INT);
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(LASER_LENGTH, 0); // 初期値を設定
-        this.entityData.define(TARGET, Integer.MIN_VALUE); // 初期値を設定
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(LASER_LENGTH, 0); // 初期値を設定
+        builder.define(TARGET, Integer.MIN_VALUE); // 初期値を設定
     }
 
     private void setTargetEntityID(int id) {
@@ -918,9 +917,11 @@ public class Pmb06Entity extends BaseBossEntity {
                 DamageSource ds;
                 ds = this.damageSources().generic();
 
-                ent.knockback(4, kbVel.x, kbVel.z);
+                ent.knockback(4, kbVel.x, kbVel.z, this.damageSources().generic(), 0.0F);
                 ent.hurt(ds, 20);
             }
         }
     }
 }
+
+

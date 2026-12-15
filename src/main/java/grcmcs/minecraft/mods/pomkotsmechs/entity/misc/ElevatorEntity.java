@@ -1,10 +1,16 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.misc;
 
+import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.PomkotsVehicleBase;
+import net.minecraft.world.level.storage.ValueOutput;
+import grcmcs.minecraft.mods.pomkotsmechs.port.NbtBridge;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.entity.Entity;
+import grcmcs.minecraft.mods.pomkotsmechs.port.PomkotsSerializers;
+import grcmcs.minecraft.mods.pomkotsmechs.entity.PomkotsNoCulling;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -20,19 +26,19 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.GeoAnimatable;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.util.GeckoLibUtil;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-public class ElevatorEntity extends LivingEntity implements GeoEntity, GeoAnimatable {
+public class ElevatorEntity extends LivingEntity implements GeoEntity, GeoAnimatable, PomkotsNoCulling {
 
     public enum Mode {
         IDLE(0),
@@ -93,7 +99,6 @@ public class ElevatorEntity extends LivingEntity implements GeoEntity, GeoAnimat
     ) {
         super(type, level);
         setNoGravity(true);
-        this.noCulling = true;
     }
 
     // ==============================================================================================================
@@ -182,10 +187,7 @@ public class ElevatorEntity extends LivingEntity implements GeoEntity, GeoAnimat
                     && mech.getDrivingPassenger() != null
                     && mech.getDrivingPassenger().getUUID().equals(getPassengerUUID())
             ) {
-                mech.startRiding(
-                        this,
-                        true
-                );
+                mech.startRiding(this, true, true);
 
                 playSoundEffect(PomkotsMechs.SE_GASHAN.get());
 
@@ -410,13 +412,13 @@ public class ElevatorEntity extends LivingEntity implements GeoEntity, GeoAnimat
     }
 
     @Override
-    public boolean canBeCollidedWith() {
+    public boolean canBeCollidedWith(Entity other) {
         return true;
     }
 
     @Override
     public PushReaction getPistonPushReaction() {
-        return PushReaction.IGNORE;
+        return PushReaction.IGNORE_ENTITY;
     }
 
     @Override
@@ -426,15 +428,22 @@ public class ElevatorEntity extends LivingEntity implements GeoEntity, GeoAnimat
         return true;
     }
 
-    @Override
+    // PORT-NOTE(26.3): getPassengersRidingOffset() was removed from Entity; kept as a plain method and applied by
+    // positionRider with the 1.20.1 formula (getY() + getPassengersRidingOffset() + passenger.getMyRidingOffset()).
     public double getPassengersRidingOffset() {
         return 0.55;
     }
 
     @Override
-    public EntityDimensions getDimensions(
-            Pose pose
-    ) {
+    protected void positionRider(Entity passenger, Entity.MoveFunction move) {
+        if (this.hasPassenger(passenger)) {
+            double y = this.getY() + this.getPassengersRidingOffset() + PomkotsVehicleBase.legacyMyRidingOffset(passenger);
+            move.accept(passenger, this.getX(), y, this.getZ());
+        }
+    }
+
+    @Override
+    protected EntityDimensions getDefaultDimensions(Pose pose) {
         return EntityDimensions.fixed(
                 WIDTH,
                 HEIGHT
@@ -495,35 +504,41 @@ public class ElevatorEntity extends LivingEntity implements GeoEntity, GeoAnimat
     // データ保存/同期
     // ==============================================================================================================
 
-    private static final EntityDataAccessor<Optional<UUID>> UUID = SynchedEntityData.defineId(ElevatorEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+    private static final EntityDataAccessor<Optional<UUID>> UUID = SynchedEntityData.defineId(ElevatorEntity.class, PomkotsSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<Integer> MODE = SynchedEntityData.defineId(ElevatorEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> YAW = SynchedEntityData.defineId(ElevatorEntity.class, EntityDataSerializers.FLOAT);
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(MODE, INITIAL_MODE.code);
-        this.entityData.define(YAW, 0F);
-        this.entityData.define(UUID, Optional.empty());
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(MODE, INITIAL_MODE.code);
+        builder.define(YAW, 0F);
+        builder.define(UUID, Optional.empty());
     }
 
     @Override
-    public void readAdditionalSaveData(
-            CompoundTag tag
-    ) {
-        super.readAdditionalSaveData(tag);
-        setMode(Mode.byCode(tag.getInt(PomkotsMechs.nbtName("Mode"))));
+    public void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        readLegacy(NbtBridge.toTag(input));
+    }
+
+    private void readLegacy(CompoundTag tag) {
+        setMode(Mode.byCode(tag.getIntOr(PomkotsMechs.nbtName("Mode"), 0)));
         dstBlockPos = Utils.loadBlockPos("Dst", tag);
         srcBlockPos = Utils.loadBlockPos("Src", tag);
-        setFixedYaw(tag.getFloat(PomkotsMechs.nbtName("FixedYaw")));
+        setFixedYaw(tag.getFloatOr(PomkotsMechs.nbtName("FixedYaw"), 0.0F));
     }
 
 
     @Override
-    public void addAdditionalSaveData(
-            CompoundTag tag
-    ) {
-        super.addAdditionalSaveData(tag);
+    public void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        CompoundTag tag = new CompoundTag();
+        writeLegacy(tag);
+        NbtBridge.putAll(output, tag);
+    }
+
+    private void writeLegacy(CompoundTag tag) {
         tag.putInt(PomkotsMechs.nbtName("Mode"), getMode().code);
         Utils.saveBlockPos(tag, "Dst", dstBlockPos);
         Utils.saveBlockPos(tag, "Src", srcBlockPos);
@@ -541,7 +556,7 @@ public class ElevatorEntity extends LivingEntity implements GeoEntity, GeoAnimat
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "basic_move", 0, event -> {
+        controllers.add(new AnimationController<>("basic_move", 0, event -> {
             return event.setAndContinue(RawAnimation.begin().thenPlay("animation.elevator.idle"));
         }));
     }
@@ -561,8 +576,10 @@ public class ElevatorEntity extends LivingEntity implements GeoEntity, GeoAnimat
         return false;
     }
 
+    // PORT-NOTE(26.3): checkInsideBlocks() was replaced by movement-based block effects; disable them the same way.
     @Override
-    protected void checkInsideBlocks() {
+    protected boolean isAffectedByBlocks() {
+        return false;
     }
 
     @Override
@@ -575,10 +592,6 @@ public class ElevatorEntity extends LivingEntity implements GeoEntity, GeoAnimat
         return 0;
     }
 
-    @Override
-    public Iterable<ItemStack> getArmorSlots() {
-        return NonNullList.withSize(4, ItemStack.EMPTY);
-    }
 
     @Override
     public ItemStack getItemBySlot(EquipmentSlot equipmentSlot) {

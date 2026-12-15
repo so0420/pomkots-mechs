@@ -1,10 +1,11 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.misc;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import grcmcs.minecraft.mods.pomkotsmechs.entity.PomkotsNoCulling;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.NonNullList;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -27,12 +28,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.util.GeckoLibUtil;
 
 import java.util.HashMap;
 import java.util.Iterator;
@@ -43,7 +44,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /** A reusable two-endpoint elevator controlled by GenericElevatorControllerBlockEntity. */
-public class GenericElevatorEntity extends LivingEntity implements GeoEntity {
+public class GenericElevatorEntity extends LivingEntity implements GeoEntity, PomkotsNoCulling {
     private static Consumer<GenericElevatorEntity> clientTickHandler = elevator -> { };
     private static final float WIDTH = 6.5F;
     private static final float HEIGHT = 0.5F;
@@ -77,8 +78,7 @@ public class GenericElevatorEntity extends LivingEntity implements GeoEntity {
     public GenericElevatorEntity(EntityType<? extends LivingEntity> type, Level level) {
         super(type, level);
         setNoGravity(true);
-        setInvulnerable(true);
-        noCulling = true;
+        setPermanentlyInvulnerable(true);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -395,18 +395,18 @@ public class GenericElevatorEntity extends LivingEntity implements GeoEntity {
     }
 
     private void setChangedForSync() {
-        hasImpulse = true;
+        needsSync = true;
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        entityData.define(MOVING, false);
-        entityData.define(FIXED_YAW, 0.0F);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(MOVING, false);
+        builder.define(FIXED_YAW, 0.0F);
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putString(PomkotsMechs.nbtName("ElevatorControllerId"), controllerId);
         tag.putLong(PomkotsMechs.nbtName("ElevatorStartPos"), startController.asLong());
@@ -419,21 +419,21 @@ public class GenericElevatorEntity extends LivingEntity implements GeoEntity {
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        controllerId = tag.getString(PomkotsMechs.nbtName("ElevatorControllerId"));
-        startController = BlockPos.of(tag.getLong(PomkotsMechs.nbtName("ElevatorStartPos")));
-        endController = BlockPos.of(tag.getLong(PomkotsMechs.nbtName("ElevatorEndPos")));
-        startPlatform = BlockPos.of(tag.getLong(PomkotsMechs.nbtName("ElevatorStartPlatformPos")));
-        endPlatform = BlockPos.of(tag.getLong(PomkotsMechs.nbtName("ElevatorEndPlatformPos")));
-        targetController = BlockPos.of(tag.getLong(PomkotsMechs.nbtName("ElevatorTargetPos")));
-        entityData.set(MOVING, tag.getBoolean(PomkotsMechs.nbtName("ElevatorMoving")));
-        setFixedYaw(tag.getFloat(PomkotsMechs.nbtName("ElevatorYaw")));
+        controllerId = tag.getStringOr(PomkotsMechs.nbtName("ElevatorControllerId"), "");
+        startController = BlockPos.of(tag.getLongOr(PomkotsMechs.nbtName("ElevatorStartPos"), 0L));
+        endController = BlockPos.of(tag.getLongOr(PomkotsMechs.nbtName("ElevatorEndPos"), 0L));
+        startPlatform = BlockPos.of(tag.getLongOr(PomkotsMechs.nbtName("ElevatorStartPlatformPos"), 0L));
+        endPlatform = BlockPos.of(tag.getLongOr(PomkotsMechs.nbtName("ElevatorEndPlatformPos"), 0L));
+        targetController = BlockPos.of(tag.getLongOr(PomkotsMechs.nbtName("ElevatorTargetPos"), 0L));
+        entityData.set(MOVING, tag.getBooleanOr(PomkotsMechs.nbtName("ElevatorMoving"), false));
+        setFixedYaw(tag.getFloatOr(PomkotsMechs.nbtName("ElevatorYaw"), 0.0F));
     }
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "basic_move", 0,
+        controllers.add(new AnimationController<>("basic_move", 0,
                 state -> state.setAndContinue(
                         RawAnimation.begin().thenPlay("animation.elevator.idle"))));
     }
@@ -441,16 +441,15 @@ public class GenericElevatorEntity extends LivingEntity implements GeoEntity {
     @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return geoCache; }
     // Ground support must not remove the platform's top collision: clients
     // otherwise fall through it and fight the rider's penetration correction.
-    @Override public boolean canBeCollidedWith() { return true; }
+    @Override public boolean canBeCollidedWith(Entity other) { return true; }
     @Override public boolean isPushable() { return false; }
     @Override protected void pushEntities() { }
-    @Override public PushReaction getPistonPushReaction() { return PushReaction.IGNORE; }
+    @Override public PushReaction getPistonPushReaction() { return PushReaction.IGNORE_ENTITY; }
     @Override public boolean isInWall() { return false; }
-    @Override protected void checkInsideBlocks() { }
+    @Override protected boolean isAffectedByBlocks() { return false; } // PORT-NOTE(26.3): was checkInsideBlocks() { }
     @Override public boolean isAffectedByFluids() { return false; }
     @Override public int decreaseAirSupply(int air) { return air; }
-    @Override public EntityDimensions getDimensions(Pose pose) { return EntityDimensions.fixed(WIDTH, HEIGHT); }
-    @Override public Iterable<ItemStack> getArmorSlots() { return NonNullList.withSize(4, ItemStack.EMPTY); }
+    @Override protected EntityDimensions getDefaultDimensions(Pose pose) { return EntityDimensions.fixed(WIDTH, HEIGHT); }
     @Override public ItemStack getItemBySlot(EquipmentSlot slot) { return ItemStack.EMPTY; }
     @Override public void setItemSlot(EquipmentSlot slot, ItemStack stack) { }
     @Override public HumanoidArm getMainArm() { return HumanoidArm.RIGHT; }

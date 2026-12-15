@@ -1,10 +1,9 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.event;
 
-import net.minecraft.core.NonNullList;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import grcmcs.minecraft.mods.pomkotsmechs.entity.PomkotsNoCulling;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -23,17 +22,17 @@ import net.minecraft.world.level.Level;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.util.GeckoLibUtil;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class TransportShipEntity extends LivingEntity implements GeoEntity {
+public class TransportShipEntity extends LivingEntity implements GeoEntity, PomkotsNoCulling {
     private static final EntityDataAccessor<Boolean> DATA_MOVING =
             SynchedEntityData.defineId(TransportShipEntity.class, EntityDataSerializers.BOOLEAN);
     private static final int DEFAULT_STUCK_LIMIT_TICKS = 200;
@@ -55,7 +54,6 @@ public class TransportShipEntity extends LivingEntity implements GeoEntity {
     public TransportShipEntity(EntityType<? extends LivingEntity> type, Level level) {
         super(type, level);
         setNoGravity(true);
-        noCulling = true;
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -66,9 +64,9 @@ public class TransportShipEntity extends LivingEntity implements GeoEntity {
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        entityData.define(DATA_MOVING, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_MOVING, false);
     }
 
     public void configureRoute(
@@ -209,7 +207,7 @@ public class TransportShipEntity extends LivingEntity implements GeoEntity {
         Vec3 before = position();
         setDeltaMovement(movement);
         move(MoverType.SELF, movement);
-        hasImpulse = true;
+        needsSync = true;
         if (position().distanceToSqr(before) < 1.0E-8D) {
             if (++stuckTicks >= stuckLimitTicks) setShipState(ShipState.STUCK);
         } else {
@@ -260,7 +258,7 @@ public class TransportShipEntity extends LivingEntity implements GeoEntity {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putString("ShipState", shipState.name());
         tag.putString("TargetWaypoint", targetWaypoint);
@@ -273,42 +271,39 @@ public class TransportShipEntity extends LivingEntity implements GeoEntity {
         tag.putInt("StuckTicks", stuckTicks);
         tag.putDouble("WaterSurfaceOffset", waterSurfaceOffset);
         tag.putInt("WaterSearchRange", waterSearchRange);
-        ListTag points = new ListTag();
+        ValueOutput.ValueOutputList points = tag.childrenList("Route");
         for (RoutePoint point : route) {
-            CompoundTag pointTag = new CompoundTag();
+            ValueOutput pointTag = points.addChild();
             pointTag.putString("Id", point.id());
             pointTag.putDouble("X", point.position().x);
             pointTag.putDouble("Y", point.position().y);
             pointTag.putDouble("Z", point.position().z);
-            points.add(pointTag);
         }
-        tag.put("Route", points);
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
         route.clear();
-        for (Tag element : tag.getList("Route", Tag.TAG_COMPOUND)) {
-            CompoundTag point = (CompoundTag) element;
-            route.add(new RoutePoint(point.getString("Id"),
-                    new Vec3(point.getDouble("X"), point.getDouble("Y"), point.getDouble("Z"))));
+        for (ValueInput point : tag.childrenListOrEmpty("Route")) {
+            route.add(new RoutePoint(point.getStringOr("Id", ""),
+                    new Vec3(point.getDoubleOr("X", 0.0D), point.getDoubleOr("Y", 0.0D), point.getDoubleOr("Z", 0.0D))));
         }
-        targetWaypoint = tag.getString("TargetWaypoint");
+        targetWaypoint = tag.getStringOr("TargetWaypoint", "");
         currentWaypoint = tag.contains("CurrentWaypoint")
-                ? tag.getString("CurrentWaypoint") : targetWaypoint;
-        reachedWaypoint = tag.getString("ReachedWaypoint");
-        routeSpeed = tag.contains("RouteSpeed") ? tag.getDouble("RouteSpeed") : 0.35D;
-        turnSpeedDegrees = tag.contains("TurnSpeedDegrees") ? tag.getFloat("TurnSpeedDegrees") : 2.0F;
-        arrivalRadius = tag.contains("ArrivalRadius") ? tag.getDouble("ArrivalRadius") : 4.0D;
+                ? tag.getStringOr("CurrentWaypoint", "") : targetWaypoint;
+        reachedWaypoint = tag.getStringOr("ReachedWaypoint", "");
+        routeSpeed = tag.contains("RouteSpeed") ? tag.getDoubleOr("RouteSpeed", 0.0D) : 0.35D;
+        turnSpeedDegrees = tag.contains("TurnSpeedDegrees") ? tag.getFloatOr("TurnSpeedDegrees", 0.0F) : 2.0F;
+        arrivalRadius = tag.contains("ArrivalRadius") ? tag.getDoubleOr("ArrivalRadius", 0.0D) : 4.0D;
         stuckLimitTicks = tag.contains("StuckLimitTicks")
-                ? Math.max(1, tag.getInt("StuckLimitTicks")) : DEFAULT_STUCK_LIMIT_TICKS;
-        stuckTicks = tag.getInt("StuckTicks");
-        waterSurfaceOffset = tag.getDouble("WaterSurfaceOffset");
+                ? Math.max(1, tag.getIntOr("StuckLimitTicks", 0)) : DEFAULT_STUCK_LIMIT_TICKS;
+        stuckTicks = tag.getIntOr("StuckTicks", 0);
+        waterSurfaceOffset = tag.getDoubleOr("WaterSurfaceOffset", 0.0D);
         waterSearchRange = tag.contains("WaterSearchRange")
-                ? Math.max(1, tag.getInt("WaterSearchRange")) : 6;
+                ? Math.max(1, tag.getIntOr("WaterSearchRange", 0)) : 6;
         try {
-            setShipState(ShipState.valueOf(tag.getString("ShipState")));
+            setShipState(ShipState.valueOf(tag.getStringOr("ShipState", "")));
         } catch (IllegalArgumentException e) {
             setShipState(ShipState.WAITING);
         }
@@ -325,7 +320,7 @@ public class TransportShipEntity extends LivingEntity implements GeoEntity {
 
     @Override
     public PushReaction getPistonPushReaction() {
-        return PushReaction.IGNORE;
+        return PushReaction.IGNORE_ENTITY;
     }
 
     @Override
@@ -333,8 +328,10 @@ public class TransportShipEntity extends LivingEntity implements GeoEntity {
         return false;
     }
 
+    // PORT-NOTE(26.3): checkInsideBlocks() was replaced by movement-based block effects; disable them the same way.
     @Override
-    protected void checkInsideBlocks() {
+    protected boolean isAffectedByBlocks() {
+        return false;
     }
 
     @Override
@@ -359,10 +356,6 @@ public class TransportShipEntity extends LivingEntity implements GeoEntity {
         super.die(source);
     }
 
-    @Override
-    public Iterable<ItemStack> getArmorSlots() {
-        return NonNullList.withSize(4, ItemStack.EMPTY);
-    }
 
     @Override
     public ItemStack getItemBySlot(EquipmentSlot slot) {
@@ -380,13 +373,11 @@ public class TransportShipEntity extends LivingEntity implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<TransportShipEntity>(
-                this, "movement_controller", state -> state.setAndContinue(
+        controllers.add(new AnimationController<TransportShipEntity>("movement_controller", state -> state.setAndContinue(
                 RawAnimation.begin().thenLoop(entityData.get(DATA_MOVING)
                         ? "animation.transport_ship.move"
                         : "animation.transport_ship.idle"))));
-        controllers.add(new AnimationController<TransportShipEntity>(
-                this, "action_controller", state -> software.bernie.geckolib.core.object.PlayState.STOP)
+        controllers.add(new AnimationController<TransportShipEntity>("action_controller", state -> com.geckolib.animation.object.PlayState.STOP)
                 .triggerableAnim("destroy",
                         RawAnimation.begin().thenPlayAndHold("animation.transport_ship.destroy")));
     }

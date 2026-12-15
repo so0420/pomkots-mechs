@@ -1,5 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom;
 
+import grcmcs.minecraft.mods.pomkotsmechs.entity.PomkotsNoCulling;
+import net.minecraft.network.syncher.SynchedEntityData;
 import grcmcs.minecraft.mods.pomkotsmechs.config.BattleBalance;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.PomkotsThrowableProjectile;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.ProjectileUtil;
@@ -14,7 +16,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-public class BulletGrenadeEntity extends PomkotsCustomThrowableProjectile {
+public class BulletGrenadeEntity extends PomkotsCustomThrowableProjectile implements PomkotsNoCulling {
     private int explosionScale = 2;
 
     public BulletGrenadeEntity(EntityType<? extends ThrowableProjectile> entityType, Level level) {
@@ -30,8 +32,7 @@ public class BulletGrenadeEntity extends PomkotsCustomThrowableProjectile {
                 maxLifeTicks, damage,stun);
         // Fast client-predicted projectiles can temporarily outrun Forge's
         // interpolated culling box. Keep grenade rendering consistent with the
-        // rifle and machine-gun projectiles.
-        this.noCulling = true;
+        // rifle and machine-gun projectiles. (PORT-NOTE(26.3): noCulling is now PomkotsNoCulling.)
     }
 
     @Override
@@ -61,13 +62,13 @@ public class BulletGrenadeEntity extends PomkotsCustomThrowableProjectile {
     @Override
     public void tick() {
         super.tick();
-        this.hasImpulse = true;
+        this.needsSync = true;
     }
 
     @Override
     protected void onHitEntity(EntityHitResult entityHitResult) {
         this.createExplosion(entityHitResult.getLocation());
-        entityHitResult.getEntity().invulnerableTime = 0;
+        entityHitResult.getEntity().setInvulnerableTime(0);
 
         super.onHitEntity(entityHitResult);
     }
@@ -129,8 +130,8 @@ public class BulletGrenadeEntity extends PomkotsCustomThrowableProjectile {
     }
 
     @Override
-    protected void defineSynchedData() {
-        defineLinearPredictionData();
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        defineLinearPredictionData(builder);
     }
 
 }

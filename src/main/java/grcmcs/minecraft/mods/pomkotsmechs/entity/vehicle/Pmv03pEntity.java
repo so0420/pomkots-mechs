@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle;
 
+import grcmcs.minecraft.mods.pomkotsmechs.geo.PomkotsAnimationController;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.input.DriverInput;
 import grcmcs.minecraft.mods.pomkotsmechs.config.BattleBalance;
@@ -16,12 +17,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
-import net.minecraft.world.entity.animal.FlyingAnimal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.block.PowderSnowBlock;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -33,12 +34,12 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.AnimationState;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.keyframe.event.SoundKeyframeEvent;
-import software.bernie.geckolib.core.object.PlayState;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.state.KeyFrameEvent;
+import com.geckolib.cache.animation.keyframeevent.SoundKeyframeData;
+import com.geckolib.animation.object.PlayState;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -169,7 +170,7 @@ public class Pmv03pEntity extends PomkotsVehicleBase {
             }
             this.setXRot(Mth.wrapDegrees(this.getXRot()));
 
-            this.hasImpulse = true;
+            this.needsSync = true;
         } else {
             this.getUserIntentionForDirectionFromKey(driverInput);
 
@@ -261,11 +262,11 @@ public class Pmv03pEntity extends PomkotsVehicleBase {
     }
 
     @Override
-    protected PlayState controllAnimationWeapons(AnimationState<PomkotsVehicleBase> event) {
+    protected PlayState controllAnimationWeapons(AnimationTest<PomkotsVehicleBase> event) {
         return null;
     }
 
-    protected PlayState controllAnimationBasicMove(AnimationState<PomkotsVehicleBase> event) {
+    protected PlayState controllAnimationBasicMove(AnimationTest<PomkotsVehicleBase> event) {
         if (this.isMainMode()) {
             return null;
         } else {
@@ -276,7 +277,7 @@ public class Pmv03pEntity extends PomkotsVehicleBase {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
 
-        controllers.add(new AnimationController<>(this, "rotation", 6, event -> {
+        controllers.add(new PomkotsAnimationController<Pmv03pEntity>("rotation", 6, event -> {
             if (this.getDriverInput() != null) {
                 if (this.getDriverInput().isRightPressed()) {
                     return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".rightfly"));
@@ -292,7 +293,7 @@ public class Pmv03pEntity extends PomkotsVehicleBase {
 
     @Override
     protected void addExtraAnimationController(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "props", 6, event -> {
+        controllers.add(new PomkotsAnimationController<Pmv03pEntity>("props", 6, event -> {
             if (this.isVehicle()) {
                 return event.setAndContinue(RawAnimation.begin().thenLoop("animation." + getMechName() + ".prop"));
             }
@@ -301,8 +302,8 @@ public class Pmv03pEntity extends PomkotsVehicleBase {
             this.registerAnimationSoundHandlers(soundKeyframeEvent);
         }));
 
-        controllers.add(new AnimationController<>(this, "tires", 6, event -> {
-            if (event.isMoving() && event.getAnimatable().onGround()) {
+        controllers.add(new PomkotsAnimationController<Pmv03pEntity>("tires", 6, event -> {
+            if (event.isMoving() && event.animatable().onGround()) {
                 return event.setAndContinue(RawAnimation.begin().thenLoop("animation." + getMechName() + ".tire"));
             }
             return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".nop"));
@@ -312,34 +313,34 @@ public class Pmv03pEntity extends PomkotsVehicleBase {
     }
 
     @Override
-    protected void registerAnimationSoundHandlers(SoundKeyframeEvent event) {
-        if ("se_jump".equals(event.getKeyframeData().getSound())) {
+    protected void registerAnimationSoundHandlers(KeyFrameEvent<?, SoundKeyframeData> event) {
+        if ("se_jump".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_JUMP_EVENT.get());
-        } else if ("se_booster".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_booster".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_BOOSTER_EVENT.get());
-        } else if ("se_onground".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_onground".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_JUMP_EVENT.get());
-        } else if ("se_drill1".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_drill1".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_DRILL1.get());
-        } else if ("se_drill2".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_drill2".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_DRILL2.get());
-        } else if ("se_hummer1".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_hummer1".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_HUMMER1.get());
-        } else if ("se_hummer2".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_hummer2".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_HUMMER2.get());
-        } else if ("se_lift".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_lift".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_LIFT.get());
-        } else if ("se_needle".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_needle".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_NEEDLE.get());
-        } else if ("se_roller1".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_roller1".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_ROLLER1.get());
-        } else if ("se_roller2".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_roller2".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_ROLLER2.get());
-        } else if ("se_step".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_step".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_STEP.get());
-        } else if ("se_throw".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_throw".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_THROW.get());
-        } else if ("se_water".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_water".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_WATER.get());
         }
     }
@@ -350,7 +351,7 @@ public class Pmv03pEntity extends PomkotsVehicleBase {
     }
 
     public void travel2(Vec3 vec3) {
-        if (this.isControlledByLocalInstance()) {
+        if (this.isLocalInstanceAuthoritative()) {
             double d = 0.08;
             boolean bl = this.getDeltaMovement().y <= 0.0;
             if (bl && this.hasEffect(MobEffects.SLOW_FALLING)) {
@@ -364,7 +365,8 @@ public class Pmv03pEntity extends PomkotsVehicleBase {
                 e = this.getY();
                 f = this.isSprinting() ? 0.9F : this.getWaterSlowDown();
                 float g = 0.02F;
-                float h = (float) EnchantmentHelper.getDepthStrider(this);
+                // PORT-NOTE(26.3): depth strider is now the WATER_MOVEMENT_EFFICIENCY attribute (level / 3)
+                float h = 3.0F * (float) this.getAttributeValue(Attributes.WATER_MOVEMENT_EFFICIENCY);
                 if (h > 3.0F) {
                     h = 3.0F;
                 }
@@ -417,7 +419,10 @@ public class Pmv03pEntity extends PomkotsVehicleBase {
                     this.setDeltaMovement(vec34.x, 0.30000001192092896, vec34.z);
                 }
             } else if (this.isFallFlying()) {
-                this.checkSlowFallDistance();
+                // PORT-NOTE(26.3): LivingEntity#checkSlowFallDistance was removed; inlined 1.20.1 body
+                if (this.getDeltaMovement().y > -0.5 && this.fallDistance > 1.0F) {
+                    this.fallDistance = 1.0F;
+                }
                 Vec3 vec35 = this.getDeltaMovement();
                 Vec3 vec36 = this.getLookAngle();
                 f = this.getXRot() * 0.017453292F;
@@ -460,12 +465,12 @@ public class Pmv03pEntity extends PomkotsVehicleBase {
                 BlockPos blockPos = this.getBlockPosBelowThatAffectsMyMovement();
                 float p = this.level().getBlockState(blockPos).getBlock().getFriction();
                 f = this.onGround() ? p * 0.91F : 0.91F;
-                Vec3 vec37 = this.handleRelativeFrictionAndCalculateMovement(vec3, p);
+                Vec3 vec37 = this.legacyHandleRelativeFrictionAndCalculateMovement(vec3, p);
                 double q = vec37.y;
                 if (this.hasEffect(MobEffects.LEVITATION)) {
                     q += (0.05 * (double)(this.getEffect(MobEffects.LEVITATION).getAmplifier() + 1) - vec37.y) * 0.2;
                 } else if (this.level().isClientSide() && !this.level().hasChunkAt(blockPos)) {
-                    if (this.getY() > (double)this.level().getMinBuildHeight()) {
+                    if (this.getY() > (double)this.level().getMinY()) {
                         q = -0.1;
                     } else {
                         q = 0.0;
@@ -482,7 +487,38 @@ public class Pmv03pEntity extends PomkotsVehicleBase {
             }
         }
 
-        this.calculateEntityAnimation(this instanceof FlyingAnimal);
+        // PORT-NOTE(26.3): FlyingAnimal no longer exists; this entity never implemented it, so the argument is false as in 1.20.1
+        this.calculateEntityAnimation(false);
+    }
+
+    // PORT-NOTE(26.3): the LivingEntity helpers below became private; copied from 1.20.1 (getFeetBlockState is now getInBlockState)
+    private Vec3 legacyHandleRelativeFrictionAndCalculateMovement(Vec3 vec3, float f) {
+        this.moveRelative(this.legacyGetFrictionInfluencedSpeed(f), vec3);
+        this.setDeltaMovement(this.legacyHandleOnClimbable(this.getDeltaMovement()));
+        this.move(MoverType.SELF, this.getDeltaMovement());
+        Vec3 vec32 = this.getDeltaMovement();
+        if ((this.horizontalCollision || this.jumping) && (this.onClimbable() || this.getInBlockState().is(Blocks.POWDER_SNOW) && PowderSnowBlock.canEntityWalkOnPowderSnow(this))) {
+            vec32 = new Vec3(vec32.x, 0.2, vec32.z);
+        }
+
+        return vec32;
+    }
+
+    private Vec3 legacyHandleOnClimbable(Vec3 vec3) {
+        if (this.onClimbable()) {
+            this.resetFallDistance();
+            double d = Mth.clamp(vec3.x, -0.15000000596046448, 0.15000000596046448);
+            double e = Mth.clamp(vec3.z, -0.15000000596046448, 0.15000000596046448);
+            double g = Math.max(vec3.y, -0.15000000596046448);
+            // (the 1.20.1 "g = 0 for a Player sliding down a ladder" branch never applies: this entity is not a Player)
+            vec3 = new Vec3(d, g, e);
+        }
+
+        return vec3;
+    }
+
+    private float legacyGetFrictionInfluencedSpeed(float f) {
+        return this.onGround() ? this.getSpeed() * (0.21600002F / (f * f * f)) : this.getFlyingSpeed();
     }
 
     private Vec3 seatPos1 = Vec3.ZERO;
@@ -515,7 +551,7 @@ public class Pmv03pEntity extends PomkotsVehicleBase {
     }
 
     @Override
-    public InteractionResult interact(Player player, InteractionHand hand) {
+    public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
         if (isServerSide()) {
             player.setYRot(this.getYRot());
             player.setXRot(this.getXRot());
@@ -525,7 +561,7 @@ public class Pmv03pEntity extends PomkotsVehicleBase {
         this.rideCoolTick = 3;
         this.actionController.reset();
 
-        return InteractionResult.sidedSuccess(this.level().isClientSide());
+        return InteractionResult.SUCCESS;
     }
 
     @Override

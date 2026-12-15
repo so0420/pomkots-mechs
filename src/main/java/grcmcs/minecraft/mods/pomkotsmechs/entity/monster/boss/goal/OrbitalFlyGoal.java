@@ -124,6 +124,6 @@ public class OrbitalFlyGoal extends BaseBossGoal {
             }
         }
         mob.setDeltaMovement(mob.getDeltaMovement().lerp(desired, acceleration));
-        mob.hurtMarked = true;
+        mob.syncVelocity = true;
     }
 }

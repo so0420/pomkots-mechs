@@ -1,5 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.projectile;
 
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -8,13 +10,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.GeoAnimatable;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.util.GeckoLibUtil;
 
 public class PlayerDummyEntity extends PathfinderMob implements GeoEntity, GeoAnimatable {
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
@@ -24,26 +26,28 @@ public class PlayerDummyEntity extends PathfinderMob implements GeoEntity, GeoAn
     public PlayerDummyEntity(EntityType<? extends PathfinderMob> entityType, Level world) {
         super(entityType, world);
 
-        this.setMaxUpStep(1.0F);
+        this.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(1.0F);
     }
 
     @Override
-    public boolean hurt(DamageSource s, float d) {
+    public boolean hurtServer(ServerLevel level, DamageSource s, float d) {
        if (s.getMsgId().equals("inWall")) {
            return false;
        }
-       return super.hurt(s, d);
+       return super.hurtServer(level, s, d);
     }
 
     @Override
-    public boolean causeFallDamage(float f1, float f2, DamageSource damageSource) {
+    public boolean causeFallDamage(double f1, float f2, DamageSource damageSource) {
         return false;
     }
 
     @Override
     public void tick() {
         if (this.getVehicle() == null) {
-            this.kill();
+            if (this.level() instanceof ServerLevel serverLevel) {
+                this.kill(serverLevel);
+            }
         }
         super.tick();
     }
@@ -55,7 +59,7 @@ public class PlayerDummyEntity extends PathfinderMob implements GeoEntity, GeoAn
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "rotation", 0, event -> {
+        controllers.add(new AnimationController<>("rotation", 0, event -> {
             return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation.ossan.sit"));
         }));
     }

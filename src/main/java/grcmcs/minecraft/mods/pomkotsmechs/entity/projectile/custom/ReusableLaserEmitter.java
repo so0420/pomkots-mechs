@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom;
 
+import net.minecraft.world.entity.EntitySpawnReason;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -45,7 +46,7 @@ public final class ReusableLaserEmitter {
                                               ReusableLaserEntity.Mode mode, float width, float maxRange,
                                               float damage, int durationTicks, int damageIntervalTicks,
                                               int explosionScale, int haloColor) {
-        ReusableLaserEntity laser = PomkotsMechs.REUSABLE_LASER.get().create(level);
+        ReusableLaserEntity laser = PomkotsMechs.REUSABLE_LASER.get().create(level, EntitySpawnReason.MOB_SUMMONED);
         if (laser == null) return null;
         laser.configure(owner, start, target, mode, width, maxRange, damage,
                 durationTicks, damageIntervalTicks, explosionScale, haloColor);

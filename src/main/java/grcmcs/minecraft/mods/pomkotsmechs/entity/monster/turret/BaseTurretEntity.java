@@ -1,5 +1,8 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.turret;
 
+import java.util.Optional;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.GenericPomkotsMonster;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.GenericPomkotsMonsterPercistant;
@@ -21,9 +24,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.GeoAnimatable;
-import software.bernie.geckolib.core.keyframe.event.SoundKeyframeEvent;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animation.state.KeyFrameEvent;
+import com.geckolib.cache.animation.keyframeevent.SoundKeyframeData;
 
 import java.util.function.Predicate;
 import java.util.Locale;
@@ -86,7 +90,7 @@ public abstract class BaseTurretEntity extends GenericPomkotsMonsterPercistant i
     public BaseTurretEntity(EntityType<? extends GenericPomkotsMonster> entityType, Level world) {
         super(entityType, world);
 
-        this.setMaxUpStep(getMechData().maxStepUp);
+        this.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(getMechData().maxStepUp);
         this.setSpeed(getMechData().speed);
         this.setPersistenceRequired();
         this.setNoGravity(false);
@@ -125,7 +129,7 @@ public abstract class BaseTurretEntity extends GenericPomkotsMonsterPercistant i
     public abstract void stopActionAnimation();
 
     @Override
-    public boolean causeFallDamage(float f1, float f2, DamageSource damageSource) {
+    public boolean causeFallDamage(double f1, float f2, DamageSource damageSource) {
         return false;
     }
 
@@ -152,35 +156,38 @@ public abstract class BaseTurretEntity extends GenericPomkotsMonsterPercistant i
         return super.mobInteract(player, hand);
     }
 
-    protected void registerAnimationSoundHandlers(SoundKeyframeEvent event) {
-        if ("small_canon".equals(event.getKeyframeData().getSound())) {
+    protected void registerAnimationSoundHandlers(KeyFrameEvent<?, SoundKeyframeData> event) {
+        if ("small_canon".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_SHOTGUN.get());
-        } else if ("missile".equals(event.getKeyframeData().getSound())) {
+        } else if ("missile".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_MISSILE_EVENT.get());
-        } else if ("missile_large".equals(event.getKeyframeData().getSound())) {
+        } else if ("missile_large".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_MISSILE_EVENT.get());
-        } else if ("large_canon".equals(event.getKeyframeData().getSound())) {
+        } else if ("large_canon".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_GRENADE_EVENT.get());
         }
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
 
         String key = PomkotsMechs.nbtName("TargetEntityType");
-        if (compound.contains(key, Tag.TAG_STRING)) {
-            this.targetEntityType = TargetEntityType.of(compound.getString(key));
-        } else if (compound.contains(key, Tag.TAG_ANY_NUMERIC)) {
-            this.targetEntityType = TargetEntityType.of(compound.getInt(key));
+        Optional<String> typeName = compound.getString(key);
+        Optional<Integer> typeId = compound.getInt(key);
+        if (typeName.isPresent()) {
+            this.targetEntityType = TargetEntityType.of(typeName.get());
+        } else if (typeId.isPresent()) {
+            this.targetEntityType = TargetEntityType.of(typeId.get());
         }
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         compound.putString(
                 PomkotsMechs.nbtName("TargetEntityType"),
                 this.targetEntityType.getSerializedName());
     }
 }
+

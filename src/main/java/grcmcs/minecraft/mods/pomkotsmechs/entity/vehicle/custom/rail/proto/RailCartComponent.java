@@ -2,7 +2,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.rail.proto;
 
 import com.google.common.collect.Maps;
 import com.mojang.datafixers.util.Pair;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
@@ -384,10 +384,10 @@ public class RailCartComponent {
 
     static {
         EXITS = Util.make(Maps.newEnumMap(RailShape.class), (enumMap) -> {
-            Vec3i vec3i = Direction.WEST.getNormal();
-            Vec3i vec3i1 = Direction.EAST.getNormal();
-            Vec3i vec3i2 = Direction.NORTH.getNormal();
-            Vec3i vec3i3 = Direction.SOUTH.getNormal();
+            Vec3i vec3i = Direction.WEST.getUnitVec3i();
+            Vec3i vec3i1 = Direction.EAST.getUnitVec3i();
+            Vec3i vec3i2 = Direction.NORTH.getUnitVec3i();
+            Vec3i vec3i3 = Direction.SOUTH.getUnitVec3i();
             Vec3i vec3i4 = vec3i.below();
             Vec3i vec3i5 = vec3i1.below();
             Vec3i vec3i6 = vec3i2.below();

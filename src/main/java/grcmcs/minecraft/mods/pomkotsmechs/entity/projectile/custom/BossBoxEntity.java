@@ -1,5 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom;
 
+import grcmcs.minecraft.mods.pomkotsmechs.entity.PomkotsNoCulling;
+import net.minecraft.network.syncher.SynchedEntityData;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -12,17 +14,18 @@ import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.GeoAnimatable;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.keyframe.event.SoundKeyframeEvent;
-import software.bernie.geckolib.core.object.PlayState;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.state.KeyFrameEvent;
+import com.geckolib.cache.animation.keyframeevent.SoundKeyframeData;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.util.GeckoLibUtil;
 
-public class BossBoxEntity extends ThrowableProjectile implements GeoEntity, GeoAnimatable {
+public class BossBoxEntity extends ThrowableProjectile implements GeoEntity, GeoAnimatable, PomkotsNoCulling {
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private static final int MAX_LIFE_TICKS = 100;
     private int lifeTicks = 0;
@@ -31,7 +34,6 @@ public class BossBoxEntity extends ThrowableProjectile implements GeoEntity, Geo
     public BossBoxEntity(EntityType<? extends ThrowableProjectile> entityType, Level level) {
         super(entityType, level);
         this.setNoGravity(true);
-        this.noCulling = true;
         this.noPhysics = true;
     }
 
@@ -57,12 +59,12 @@ public class BossBoxEntity extends ThrowableProjectile implements GeoEntity, Geo
     }
 
     @Override
-    protected void defineSynchedData() {
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
     }
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "rotation", 0, event -> {
+        controllers.add(new AnimationController<BossBoxEntity>("rotation", 0, event -> {
             if (lifeTicks < 10) {
                 return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation.bossbox.idle"));
             } else if (lifeTicks == 10) {
@@ -73,14 +75,14 @@ public class BossBoxEntity extends ThrowableProjectile implements GeoEntity, Geo
         }).setSoundKeyframeHandler(this::registerAnimationSoundHandlers));
     }
 
-    protected void registerAnimationSoundHandlers(SoundKeyframeEvent event) {
-        if ("raise1".equals(event.getKeyframeData().getSound())) {
+    protected void registerAnimationSoundHandlers(KeyFrameEvent<BossBoxEntity, SoundKeyframeData> event) {
+        if ("raise1".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_PILEBUNKER_EVENT.get());
             this.spawnDirtParticlesSquare(this.level(), (int)(1 * scale), this.blockPosition());
-        } else if ("raise2".equals(event.getKeyframeData().getSound())) {
+        } else if ("raise2".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_EARTHBREAK_EVENT.get());
             this.spawnDirtParticlesSquare(this.level(), (int)(10 * scale), this.blockPosition());
-        } else if ("close".equals(event.getKeyframeData().getSound())) {
+        } else if ("close".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_BOSSBOXOPEN.get());
         }
     }

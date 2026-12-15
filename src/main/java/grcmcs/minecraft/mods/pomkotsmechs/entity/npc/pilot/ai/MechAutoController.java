@@ -675,7 +675,7 @@ public class MechAutoController {
 
     private boolean isInSameMissionInstance(Entity candidate) {
         String missionTag = null;
-        for (String tag : mech.getTags()) {
+        for (String tag : mech.entityTags()) {
             if (tag.startsWith(MISSION_INSTANCE_TAG_PREFIX)) {
                 missionTag = tag;
                 break;
@@ -683,7 +683,7 @@ public class MechAutoController {
         }
 
         // Preserve the existing non-mission Guardian behavior.
-        return missionTag == null || candidate.getTags().contains(missionTag);
+        return missionTag == null || candidate.entityTags().contains(missionTag);
     }
 
     private boolean tickMissionGuardian(DriverInput input) {

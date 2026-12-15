@@ -125,7 +125,7 @@ public class RollerDashGoal extends SmallMobGoalBase {
         // ターゲットを見る
         mob.getLookControl().setLookAt(target, 30.0F, 30.0F);
 
-        mob.hasImpulse = true;
+        mob.needsSync = true;
     }
 
     private void switchPattern() {
@@ -274,7 +274,7 @@ public class RollerDashGoal extends SmallMobGoalBase {
         for (int i = 0; i < 10; i++) {
             BlockPos checkPos = pos.below(i);
             BlockState state = level.getBlockState(checkPos);
-            if (!state.isAir() && state.isSolidRender(level, checkPos)) {
+            if (!state.isAir() && state.isSolidRender()) {
                 return checkPos;
             }
         }
@@ -283,7 +283,7 @@ public class RollerDashGoal extends SmallMobGoalBase {
         for (int i = 1; i < 5; i++) {
             BlockPos checkPos = pos.above(i);
             BlockState state = level.getBlockState(checkPos.below());
-            if (!state.isAir() && state.isSolidRender(level, checkPos.below())) {
+            if (!state.isAir() && state.isSolidRender()) {
                 return checkPos.below();
             }
         }

@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.mob.tiny;
 
+import net.minecraft.server.level.ServerLevel;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.GenericPomkotsMonster;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.mob.tiny.goal.MeleeAttackGoal2;
@@ -21,15 +22,16 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.GeoAnimatable;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.keyframe.event.SoundKeyframeEvent;
-import software.bernie.geckolib.core.object.PlayState;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.state.KeyFrameEvent;
+import com.geckolib.cache.animation.keyframeevent.SoundKeyframeData;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.util.GeckoLibUtil;
 
 public class Pmss03Entity extends BaseTinyMonsterEntity implements GeoEntity, GeoAnimatable {
 
@@ -70,9 +72,9 @@ public class Pmss03Entity extends BaseTinyMonsterEntity implements GeoEntity, Ge
             SynchedEntityData.defineId(Pmss03Entity.class, EntityDataSerializers.INT);
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(FUSE, -1); // -1 = 非自爆状態
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(FUSE, -1); // -1 = 非自爆状態
     }
 
     public void startSelfDestruct() {
@@ -134,11 +136,28 @@ public class Pmss03Entity extends BaseTinyMonsterEntity implements GeoEntity, Ge
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        return hurtFromAnySide(source, amount);
+    }
+
+    // PORT-NOTE(26.3): hurt() was split into hurtServer/hurtClient. hurtClient gets no amount, so the client copy runs the
+    // old hurt() logic with 0 damage (client damage was never applied in 1.20.1 either; only side effects like particles matter).
+    @Override
+    public boolean hurtClient(DamageSource source) {
+        return hurtFromAnySide(source, 0.0F);
+    }
+
+    private boolean hurtFromAnySide(DamageSource source, float amount) {
         if (this.isSelfDestructing()) {
             this.stopSelfDestruct();
         }
-        return super.hurt(source, amount);
+        return superHurt(source, amount);
+    }
+
+    private boolean superHurt(DamageSource source, float amount) {
+        return this.level() instanceof ServerLevel serverLevel
+                ? super.hurtServer(serverLevel, source, amount)
+                : super.hurtClient(source);
     }
 
     @Override
@@ -152,7 +171,7 @@ public class Pmss03Entity extends BaseTinyMonsterEntity implements GeoEntity, Ge
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "basic_move", 0, event -> {
+        controllers.add(new AnimationController<>("basic_move", 0, event -> {
             if (isClosed()) {
                 return PlayState.STOP;
             } else if (event.isMoving()) {
@@ -164,7 +183,7 @@ public class Pmss03Entity extends BaseTinyMonsterEntity implements GeoEntity, Ge
             }
         }).setSoundKeyframeHandler(this::playSounds));
 
-        controllers.add(new AnimationController<>(this, "shoot_controller", state -> PlayState.STOP)
+        controllers.add(new AnimationController<>("shoot_controller", state -> PlayState.STOP)
                 .triggerableAnim("attack_charge", RawAnimation.begin().thenPlay("animation.pms.attack_charge"))
                 .triggerableAnim("close", RawAnimation.begin().thenPlayAndHold("animation.pms.close"))
                 .triggerableAnim("open", RawAnimation.begin().thenPlay("animation.pms.boot"))
@@ -187,3 +206,4 @@ public class Pmss03Entity extends BaseTinyMonsterEntity implements GeoEntity, Ge
         return this.geoCache;
     }
 }
+

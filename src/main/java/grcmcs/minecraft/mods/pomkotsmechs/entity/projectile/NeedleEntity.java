@@ -1,5 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.projectile;
 
+import grcmcs.minecraft.mods.pomkotsmechs.entity.PomkotsNoCulling;
+import net.minecraft.network.syncher.SynchedEntityData;
 import grcmcs.minecraft.mods.pomkotsmechs.client.particles.ParticleUtil;
 import grcmcs.minecraft.mods.pomkotsmechs.config.BattleBalance;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom.PomkotsCustomThrowableProjectile;
@@ -13,15 +15,15 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.GeoAnimatable;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.util.GeckoLibUtil;
 
-public class NeedleEntity extends PomkotsCustomThrowableProjectile implements GeoEntity, GeoAnimatable {
+public class NeedleEntity extends PomkotsCustomThrowableProjectile implements GeoEntity, GeoAnimatable, PomkotsNoCulling {
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private static final int MAX_LIFE_TICKS = 60;
     private int lifeTicks = 0;
@@ -46,7 +48,6 @@ public class NeedleEntity extends PomkotsCustomThrowableProjectile implements Ge
     public NeedleEntity(EntityType<? extends ThrowableProjectile> entityType, Level world, LivingEntity shooter, float damage) {
         super(entityType, world, shooter,MAX_LIFE_TICKS, damage, 0);
         this.setNoGravity(true);
-        this.noCulling = true;
         this.noPhysics = true;
         this.shooter = shooter;
         this.damage = damage;
@@ -72,7 +73,7 @@ public class NeedleEntity extends PomkotsCustomThrowableProjectile implements Ge
             }
 
             super.tick();
-            this.hasImpulse = true;
+            this.needsSync = true;
 
         } else {
             this.setDeltaMovement(0,0,0);
@@ -98,8 +99,8 @@ public class NeedleEntity extends PomkotsCustomThrowableProjectile implements Ge
             return;
         }
 
-        entity.hurt(entity.damageSources().thrown(this, this.getOwner() != null ? this.getOwner() : this), damage);
-        entity.invulnerableTime = 0;
+        entity.hurtOrSimulate(entity.damageSources().thrown(this, this.getOwner() != null ? this.getOwner() : this), damage);
+        entity.setInvulnerableTime(0);
 
         this.discard();
     }
@@ -130,12 +131,12 @@ public class NeedleEntity extends PomkotsCustomThrowableProjectile implements Ge
     }
 
     @Override
-    protected void defineSynchedData() {
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
     }
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "rotation", 0, event -> {
+        controllers.add(new AnimationController<>("rotation", 0, event -> {
             return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation.missile.idle"));
         }));
     }

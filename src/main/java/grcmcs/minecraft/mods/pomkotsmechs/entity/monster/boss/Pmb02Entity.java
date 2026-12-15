@@ -17,10 +17,10 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.PlayState;
 
 public class Pmb02Entity extends BaseBossEntity {
     @Override
@@ -185,7 +185,7 @@ public class Pmb02Entity extends BaseBossEntity {
 
             for (var ent : this.level().getEntities(null, new AABB(pilePos1, pilePos2))) {
                 if (!isSelf(ent) && ent instanceof LivingEntity le) {
-                    le.knockback(2, kbVel.x, kbVel.z);
+                    le.knockback(2, kbVel.x, kbVel.z, this.damageSources().generic(), 0.0F);
                     le.hurt(this.damageSources().generic(), getMechData().meleeDamage);
                 }
             }
@@ -597,7 +597,7 @@ public class Pmb02Entity extends BaseBossEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "basic_move", 0, event -> {
+        controllers.add(new AnimationController<>("basic_move", 0, event -> {
             if (this.getAiMode() == AI_MODE_INACTIVE && !this.isInactiveStanding()) {
                 return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb02.inactive"));
 
@@ -610,7 +610,7 @@ public class Pmb02Entity extends BaseBossEntity {
             }
         }));
 
-        controllers.add(new AnimationController<>(this, "action_controller", state -> PlayState.STOP)
+        controllers.add(new AnimationController<>("action_controller", state -> PlayState.STOP)
                 .triggerableAnim("dash", RawAnimation.begin().thenPlay("animation.pmb02.dash1").thenLoop("animation.pmb02.dash2"))
                 .triggerableAnim("saber_horizontal", RawAnimation.begin().thenPlay("animation.pmb02.attack_arm_horizontal"))
                 .triggerableAnim("canon", RawAnimation.begin().thenPlay("animation.pmb02.canon"))

@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.legacy;
 
+import net.minecraft.server.level.ServerLevel;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.input.DriverInput;
 import grcmcs.minecraft.mods.pomkotsmechs.client.particles.ParticleUtil;
@@ -36,14 +37,14 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.GeoAnimatable;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.util.GeckoLibUtil;
 
 public class Pmb01Entity extends GenericPomkotsMonsterPercistant implements GeoEntity, GeoAnimatable, PomkotsControllable {
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
@@ -61,7 +62,7 @@ public class Pmb01Entity extends GenericPomkotsMonsterPercistant implements GeoE
         super(entityType, world);
 
         this.actionController = new BossActionController();
-        this.setMaxUpStep(getMechData().maxStepUp);
+        this.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(getMechData().maxStepUp);
         this.setSpeed(getMechData().speed);
         this.setPersistenceRequired();
         this.setNoGravity(false);
@@ -330,7 +331,7 @@ public class Pmb01Entity extends GenericPomkotsMonsterPercistant implements GeoE
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "basic_move", 0, event -> {
+        controllers.add(new AnimationController<>("basic_move", 0, event -> {
             if (event.isMoving()) {
                 return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb01.walk"));
 
@@ -340,7 +341,7 @@ public class Pmb01Entity extends GenericPomkotsMonsterPercistant implements GeoE
             }
         }));
 
-        controllers.add(new AnimationController<>(this, "action_controller", state -> PlayState.STOP)
+        controllers.add(new AnimationController<>("action_controller", state -> PlayState.STOP)
                 .triggerableAnim("lbrk", RawAnimation.begin().thenPlay("animation.pmb01.hurt").thenPlay("animation.pmb01.down"))
                 .triggerableAnim("punch", RawAnimation.begin().thenPlay("animation.pmb01.attackpunch"))
                 .triggerableAnim("upper", RawAnimation.begin().thenPlay("animation.pmb01.attackupper"))
@@ -351,7 +352,7 @@ public class Pmb01Entity extends GenericPomkotsMonsterPercistant implements GeoE
                 .triggerableAnim("grn", RawAnimation.begin().thenPlay("animation.pmb01.attackgrenade"))
         );
 
-        controllers.add(new AnimationController<>(this, "break_controller", state -> PlayState.STOP)
+        controllers.add(new AnimationController<>("break_controller", state -> PlayState.STOP)
                 .triggerableAnim("break", RawAnimation.begin().thenPlayAndHold("animation.pmb01.bodyfrontbreak"))
         );
     }
@@ -468,7 +469,18 @@ public class Pmb01Entity extends GenericPomkotsMonsterPercistant implements GeoE
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        return hurtFromAnySide(source, amount);
+    }
+
+    // PORT-NOTE(26.3): hurt() was split into hurtServer/hurtClient. hurtClient gets no amount, so the client copy runs the
+    // old hurt() logic with 0 damage (client damage was never applied in 1.20.1 either; only side effects like particles matter).
+    @Override
+    public boolean hurtClient(DamageSource source) {
+        return hurtFromAnySide(source, 0.0F);
+    }
+
+    private boolean hurtFromAnySide(DamageSource source, float amount) {
         if (source.is(DamageTypes.EXPLOSION)) {
             amount *= getMechData().explosionDamageModifier;
         }
@@ -476,10 +488,16 @@ public class Pmb01Entity extends GenericPomkotsMonsterPercistant implements GeoE
 
         ParticleUtil.addParticles(source,this);
 
-        return super.hurt(source, amount);
+        return superHurt(source, amount);
     }
 
-    private final ServerBossEvent bossInfo = new ServerBossEvent(this.getDisplayName(), ServerBossEvent.BossBarColor.RED, ServerBossEvent.BossBarOverlay.PROGRESS);
+    private boolean superHurt(DamageSource source, float amount) {
+        return this.level() instanceof ServerLevel serverLevel
+                ? super.hurtServer(serverLevel, source, amount)
+                : super.hurtClient(source);
+    }
+
+    private final ServerBossEvent bossInfo = new ServerBossEvent(Mth.createInsecureUUID(this.random), this.getDisplayName(), ServerBossEvent.BossBarColor.RED, ServerBossEvent.BossBarOverlay.PROGRESS);
 
     @Override
     public void startSeenByPlayer(ServerPlayer player) {
@@ -494,8 +512,8 @@ public class Pmb01Entity extends GenericPomkotsMonsterPercistant implements GeoE
     }
 
     @Override
-    public void customServerAiStep() {
-        super.customServerAiStep();
+    public void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
         this.bossInfo.setProgress(this.getHealth() / this.getMaxHealth());
     }
 
@@ -577,9 +595,9 @@ public class Pmb01Entity extends GenericPomkotsMonsterPercistant implements GeoE
     private static final EntityDataAccessor<Boolean> MODE = SynchedEntityData.defineId(Pmb01Entity.class, EntityDataSerializers.BOOLEAN);
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(MODE, true); // 初期値を設定
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(MODE, true); // 初期値を設定
     }
 
     private void setMainMode(boolean value) {
@@ -591,7 +609,8 @@ public class Pmb01Entity extends GenericPomkotsMonsterPercistant implements GeoE
     }
 
     @Override
-    public boolean causeFallDamage(float f1, float f2, DamageSource damageSource) {
+    public boolean causeFallDamage(double f1, float f2, DamageSource damageSource) {
         return false;
     }
 }
+

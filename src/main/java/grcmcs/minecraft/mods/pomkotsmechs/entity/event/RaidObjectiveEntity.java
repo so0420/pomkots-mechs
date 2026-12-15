@@ -1,8 +1,10 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.event;
 
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.Explosion;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.BaseBossEntity;
-import net.minecraft.core.NonNullList;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -62,12 +64,12 @@ public class RaidObjectiveEntity extends LivingEntity {
     }
 
     @Override
-    public void knockback(double strength, double x, double z) {
+    public void knockback(double strength, double x, double z, DamageSource source, float damage, boolean comesFromEffect) {
         // Stationary mission objective: damage is accepted, displacement is not.
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         Vec3 position = fixedPosition != null ? fixedPosition : this.position();
         tag.putDouble(FIXED_X_TAG, position.x);
@@ -76,19 +78,19 @@ public class RaidObjectiveEntity extends LivingEntity {
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
         if (tag.contains(FIXED_X_TAG) && tag.contains(FIXED_Y_TAG) && tag.contains(FIXED_Z_TAG)) {
             fixedPosition = new Vec3(
-                    tag.getDouble(FIXED_X_TAG),
-                    tag.getDouble(FIXED_Y_TAG),
-                    tag.getDouble(FIXED_Z_TAG));
+                    tag.getDoubleOr(FIXED_X_TAG, 0.0D),
+                    tag.getDoubleOr(FIXED_Y_TAG, 0.0D),
+                    tag.getDoubleOr(FIXED_Z_TAG, 0.0D));
         }
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        return super.hurt(source, amount/5);
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        return super.hurtServer(level, source, amount/5);
     }
 
     @Override
@@ -96,10 +98,6 @@ public class RaidObjectiveEntity extends LivingEntity {
         return false;
     }
 
-    @Override
-    public Iterable<ItemStack> getArmorSlots() {
-        return NonNullList.withSize(4, ItemStack.EMPTY);
-    }
 
     @Override
     public ItemStack getItemBySlot(EquipmentSlot equipmentSlot) {
@@ -112,7 +110,7 @@ public class RaidObjectiveEntity extends LivingEntity {
     }
 
     @Override
-    public boolean ignoreExplosion() {
+    public boolean ignoreExplosion(Explosion explosion) {
         return true;
     }
 

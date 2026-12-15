@@ -1,5 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.legacy;
 
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -28,7 +30,18 @@ public class HitBoxLegsEntity extends HitBoxEntity {
     private float damageCount = 100;
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        return hurtFromAnySide(source, amount);
+    }
+
+    // PORT-NOTE(26.3): hurt() was split into hurtServer/hurtClient. hurtClient gets no amount, so the client copy runs the
+    // old hurt() logic with 0 damage (client damage was never applied in 1.20.1 either; only side effects like particles matter).
+    @Override
+    public boolean hurtClient(DamageSource source) {
+        return hurtFromAnySide(source, 0.0F);
+    }
+
+    private boolean hurtFromAnySide(DamageSource source, float amount) {
         // 当たった場合、親エンティティにダメージを伝える
         if (isParentActive()) {
             damageCount -= amount;
@@ -38,18 +51,24 @@ public class HitBoxLegsEntity extends HitBoxEntity {
                 damageCount = 100;
             }
 
-            return parentEntity.hurt(source, amount * 0.5F);
+            return parentEntity.hurtOrSimulate(source, amount * 0.5F);
         } else {
-            return super.hurt(source, amount);
+            return superHurt(source, amount);
         }
     }
 
+    private boolean superHurt(DamageSource source, float amount) {
+        return this.level() instanceof ServerLevel serverLevel
+                ? super.hurtServer(serverLevel, source, amount)
+                : super.hurtClient(source);
+    }
+
     @Override
-    public InteractionResult interact(Player player, InteractionHand hand) {
+    public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
         if (isParentActive()) {
-            return parentEntity.interact(player, hand);
+            return parentEntity.interact(player, hand, location);
         } else {
-            return super.interact(player, hand);
+            return super.interact(player, hand, location);
         }
     }
 //
@@ -65,3 +84,4 @@ public class HitBoxLegsEntity extends HitBoxEntity {
 //        return false;
 //    }
 }
+

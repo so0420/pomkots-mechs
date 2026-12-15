@@ -1,8 +1,8 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.equipment.notinuse;
 
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.PomkotsVehicleBase;
-import software.bernie.geckolib.core.animation.AnimationState;
-import software.bernie.geckolib.core.object.PlayState;
+import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.animation.object.PlayState;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -23,9 +23,9 @@ public class ActionBase {
 
     public static class ActionProcedure {
         final Consumer<PomkotsVehicleBase> logicProcedure;
-        final Function<AnimationState<PomkotsVehicleBase>, PlayState> animationProcedure;
+        final Function<AnimationTest<PomkotsVehicleBase>, PlayState> animationProcedure;
 
-        public ActionProcedure(Consumer<PomkotsVehicleBase> l, Function<AnimationState<PomkotsVehicleBase>, PlayState> a) {
+        public ActionProcedure(Consumer<PomkotsVehicleBase> l, Function<AnimationTest<PomkotsVehicleBase>, PlayState> a) {
             this.logicProcedure = l;
             this.animationProcedure = a;
         }
@@ -85,7 +85,7 @@ public class ActionBase {
         procMap.get(1).logicProcedure.accept(this.body);
     }
 
-    public PlayState tickAnimation(AnimationState<PomkotsVehicleBase> event) {
+    public PlayState tickAnimation(AnimationTest<PomkotsVehicleBase> event) {
         if (currentActionTick > 0) {
             var p = procMap.get(currentActionTick);
 

@@ -1,5 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.mob;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.event.RaidObjectiveEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.GenericPomkotsMonster;
@@ -36,7 +38,7 @@ public abstract class BaseSmallMonsterEntity extends GenericPomkotsMonster {
     protected BaseSmallMonsterEntity(EntityType<? extends Monster> entityType, Level level) {
         super(entityType, level);
 
-        this.setMaxUpStep(getMechData().maxStepUp);
+        this.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(getMechData().maxStepUp);
         this.setSpeed(getMechData().speed);
 
         this.setNoGravity(false);
@@ -113,7 +115,7 @@ public abstract class BaseSmallMonsterEntity extends GenericPomkotsMonster {
     abstract protected void fireCloseAnimation();
 
     @Override
-    public boolean causeFallDamage(float f1, float f2, DamageSource damageSource) {
+    public boolean causeFallDamage(double f1, float f2, DamageSource damageSource) {
         return false;
     }
 
@@ -144,9 +146,9 @@ public abstract class BaseSmallMonsterEntity extends GenericPomkotsMonster {
     private static final EntityDataAccessor<Boolean> CLOSED = SynchedEntityData.defineId(BaseSmallMonsterEntity.class, EntityDataSerializers.BOOLEAN);
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(CLOSED, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(CLOSED, false);
     }
 
     public void setClosed(boolean value) {
@@ -161,12 +163,12 @@ public abstract class BaseSmallMonsterEntity extends GenericPomkotsMonster {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(ValueOutput compound) {
         super.addAdditionalSaveData(compound);
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
     }
 
@@ -185,7 +187,7 @@ public abstract class BaseSmallMonsterEntity extends GenericPomkotsMonster {
                 this::isInRaid
         ));
         this.targetSelector.addGoal(2, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal(this, Player.class, true, this::predicate));
+        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal(this, Player.class, true, (target, level) -> this.predicate(target)));
     }
 
     public boolean predicate(Object target) {

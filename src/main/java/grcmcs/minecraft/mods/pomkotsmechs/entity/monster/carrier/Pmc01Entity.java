@@ -1,5 +1,11 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.carrier;
 
+import java.util.Optional;
+import com.mojang.serialization.Codec;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.entity.EntitySpawnReason;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.event.RaidControllerEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.event.RaidObjectiveEntity;
@@ -15,9 +21,6 @@ import grcmcs.minecraft.mods.pomkotsmechs.mission.support.MissionSpawnTrackingSe
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
@@ -29,14 +32,14 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.GeoAnimatable;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
 
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.util.GeckoLibUtil;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -75,7 +78,7 @@ public class Pmc01Entity extends GenericPomkotsMonsterPercistant implements GeoE
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "basic_move", 0, event -> {
+        controllers.add(new AnimationController<>("basic_move", 0, event -> {
             if (event.isMoving()) {
                 return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmc01.flying"));
             } else {
@@ -122,7 +125,7 @@ public class Pmc01Entity extends GenericPomkotsMonsterPercistant implements GeoE
             if (!"".equals(containerType) && containerUUID == null) {
                 var type = Utils.getEntityType(containerType);
                 if (type != null) {
-                    Entity entity = type.get().create(this.level());
+                    Entity entity = type.get().create(this.level(), EntitySpawnReason.MOB_SUMMONED);
 
                     entity.setPos(this.position());
 
@@ -244,7 +247,7 @@ public class Pmc01Entity extends GenericPomkotsMonsterPercistant implements GeoE
 
     public static boolean isBelowGroundNotWater(Level level, BlockPos startPos) {
         // 下方向にスキャン
-        for (int y = startPos.getY(); y >= level.getMinBuildHeight(); y--) {
+        for (int y = startPos.getY(); y >= level.getMinY(); y--) {
             BlockPos checkPos = new BlockPos(startPos.getX(), y, startPos.getZ());
             BlockState state = level.getBlockState(checkPos);
 
@@ -264,7 +267,7 @@ public class Pmc01Entity extends GenericPomkotsMonsterPercistant implements GeoE
     private List<String> spawnTargetMobs = new ArrayList<>();
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         compound.putString(PomkotsMechs.nbtName("ContainerType"), containerType);
         compound.putFloat(PomkotsMechs.nbtName("DropDistance"), dropDistance);
@@ -280,94 +283,89 @@ public class Pmc01Entity extends GenericPomkotsMonsterPercistant implements GeoE
         }
 
         if (containerUUID != null) {
-            compound.putUUID(PomkotsMechs.nbtName("ContainerUUID"), containerUUID);
+            compound.store(PomkotsMechs.nbtName("ContainerUUID"), UUIDUtil.CODEC, containerUUID);
         } else {
-            compound.remove(PomkotsMechs.nbtName("ContainerUUID"));
+            compound.discard(PomkotsMechs.nbtName("ContainerUUID"));
         }
 
         if (raidControllerEntityUUID != null) {
-            compound.putUUID(PomkotsMechs.nbtName("RaidControllerEntityUUID"), raidControllerEntityUUID);
+            compound.store(PomkotsMechs.nbtName("RaidControllerEntityUUID"), UUIDUtil.CODEC, raidControllerEntityUUID);
         } else {
-            compound.remove(PomkotsMechs.nbtName("RaidControllerEntityUUID"));
+            compound.discard(PomkotsMechs.nbtName("RaidControllerEntityUUID"));
         }
 
-        ListTag list = new ListTag();
+        ValueOutput.TypedOutputList<String> list = compound.list(PomkotsMechs.nbtName("SpawnTargetMobs"), Codec.STRING);
         for (String type : spawnTargetMobs) {
-            list.add(StringTag.valueOf(type));
+            list.add(type);
         }
-        compound.put(PomkotsMechs.nbtName("SpawnTargetMobs"), list);
         if (missionSpawnContext != null) {
-            compound.put(PomkotsMechs.nbtName("MissionSpawnContext"), missionSpawnContext.save());
+            compound.store(PomkotsMechs.nbtName("MissionSpawnContext"), CompoundTag.CODEC, missionSpawnContext.save());
         }
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
 
         if (compound.contains(PomkotsMechs.nbtName("ContainerType"))) {
-            containerType = compound.getString(PomkotsMechs.nbtName("ContainerType"));
+            containerType = compound.getStringOr(PomkotsMechs.nbtName("ContainerType"), "");
         } else {
             containerType = "";
         }
 
         if (compound.contains(PomkotsMechs.nbtName("ContainerUUID"))) {
-            containerUUID = compound.getUUID(PomkotsMechs.nbtName("ContainerUUID"));
+            containerUUID = compound.read(PomkotsMechs.nbtName("ContainerUUID"), UUIDUtil.CODEC).orElse(null);
         } else {
             containerUUID = null;
         }
 
         if (compound.contains(PomkotsMechs.nbtName("RaidControllerEntityUUID"))) {
-            raidControllerEntityUUID = compound.getUUID(PomkotsMechs.nbtName("RaidControllerEntityUUID"));
+            raidControllerEntityUUID = compound.read(PomkotsMechs.nbtName("RaidControllerEntityUUID"), UUIDUtil.CODEC).orElse(null);
         } else {
             raidControllerEntityUUID = null;
         }
 
         if (compound.contains(PomkotsMechs.nbtName("SpawnTargetMobs"))) {
             spawnTargetMobs.clear();
-            ListTag list = (ListTag) compound.get(PomkotsMechs.nbtName("SpawnTargetMobs"));
-            if (list != null) {
-                for (Tag t : list) {
-                    spawnTargetMobs.add(t.getAsString());
-                }
+            for (String t : compound.listOrEmpty(PomkotsMechs.nbtName("SpawnTargetMobs"), Codec.STRING)) {
+                spawnTargetMobs.add(t);
             }
         }
 
         if (compound.contains(PomkotsMechs.nbtName("DropDistance"))) {
-            dropDistance = compound.getFloat(PomkotsMechs.nbtName("DropDistance"));
+            dropDistance = compound.getFloatOr(PomkotsMechs.nbtName("DropDistance"), 0.0F);
         } else {
             dropDistance = 100F;
         }
 
-        String flightX = PomkotsMechs.nbtName("MissionFlightTargetX");
-        String flightY = PomkotsMechs.nbtName("MissionFlightTargetY");
-        String flightZ = PomkotsMechs.nbtName("MissionFlightTargetZ");
-        missionFlightTarget = compound.contains(flightX, Tag.TAG_ANY_NUMERIC)
-                && compound.contains(flightY, Tag.TAG_ANY_NUMERIC)
-                && compound.contains(flightZ, Tag.TAG_ANY_NUMERIC)
-                ? new Vec3(compound.getDouble(flightX), compound.getDouble(flightY), compound.getDouble(flightZ))
-                : null;
+        missionFlightTarget = readNumericVec3(compound,
+                PomkotsMechs.nbtName("MissionFlightTargetX"),
+                PomkotsMechs.nbtName("MissionFlightTargetY"),
+                PomkotsMechs.nbtName("MissionFlightTargetZ"));
 
-        String dropX = PomkotsMechs.nbtName("MissionDropTriggerX");
-        String dropY = PomkotsMechs.nbtName("MissionDropTriggerY");
-        String dropZ = PomkotsMechs.nbtName("MissionDropTriggerZ");
-        missionDropTrigger = compound.contains(dropX, Tag.TAG_ANY_NUMERIC)
-                && compound.contains(dropY, Tag.TAG_ANY_NUMERIC)
-                && compound.contains(dropZ, Tag.TAG_ANY_NUMERIC)
-                ? new Vec3(compound.getDouble(dropX), compound.getDouble(dropY), compound.getDouble(dropZ))
-                : null;
+        missionDropTrigger = readNumericVec3(compound,
+                PomkotsMechs.nbtName("MissionDropTriggerX"),
+                PomkotsMechs.nbtName("MissionDropTriggerY"),
+                PomkotsMechs.nbtName("MissionDropTriggerZ"));
 
         if (compound.contains(PomkotsMechs.nbtName("MonsterHealthModifier"))) {
-            healthModifier = compound.getFloat(PomkotsMechs.nbtName("MonsterHealthModifier"));
+            healthModifier = compound.getFloatOr(PomkotsMechs.nbtName("MonsterHealthModifier"), 0.0F);
         } else {
             healthModifier = 1.0F;
         }
-        if (compound.contains(PomkotsMechs.nbtName("MissionSpawnContext"), Tag.TAG_COMPOUND)) {
-            missionSpawnContext = MissionSpawnContext.load(
-                    compound.getCompound(PomkotsMechs.nbtName("MissionSpawnContext")));
+        if (compound.contains(PomkotsMechs.nbtName("MissionSpawnContext"))) {
+            missionSpawnContext = compound.read(PomkotsMechs.nbtName("MissionSpawnContext"), CompoundTag.CODEC)
+                    .map(MissionSpawnContext::load).orElse(null);
         } else {
             missionSpawnContext = null;
         }
+    }
+
+    private static Vec3 readNumericVec3(ValueInput compound, String keyX, String keyY, String keyZ) {
+        Optional<Double> x = compound.read(keyX, Codec.DOUBLE);
+        Optional<Double> y = compound.read(keyY, Codec.DOUBLE);
+        Optional<Double> z = compound.read(keyZ, Codec.DOUBLE);
+        return x.isPresent() && y.isPresent() && z.isPresent() ? new Vec3(x.get(), y.get(), z.get()) : null;
     }
 
     @Override
@@ -432,3 +430,5 @@ public class Pmc01Entity extends GenericPomkotsMonsterPercistant implements GeoE
         return 20;
     }
 }
+
+

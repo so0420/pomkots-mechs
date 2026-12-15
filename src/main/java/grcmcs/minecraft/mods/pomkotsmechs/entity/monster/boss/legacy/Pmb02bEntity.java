@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.legacy;
 
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.MissileEnemyEntity;
 import net.minecraft.client.Minecraft;
@@ -13,26 +14,35 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.GeoAnimatable;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.util.GeckoLibUtil;
 
-public class Pmb02bEntity extends PathfinderMob implements GeoEntity, GeoAnimatable, Enemy {
+public class Pmb02bEntity extends PathfinderMob implements GeoEntity, GeoAnimatable, Enemy, grcmcs.minecraft.mods.pomkotsmechs.entity.PomkotsNoCulling {
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     public static final float DEFAULT_SCALE = 1.0f;
     public static final Logger LOGGER = LoggerFactory.getLogger(PomkotsMechs.MODID);
 
     private int lifeTick = 0;
 
+    // PORT-NOTE(26.3): Entity#noCulling was removed (culling is now decided by EntityRenderer#affectedByCulling); kept as a
+    // plain field, the renderer must return !noCulling from affectedByCulling.
+    public boolean noCulling = false;
+
+    @Override
+    public boolean isNoCulling() {
+        return noCulling;
+    }
+
     public Pmb02bEntity(EntityType<? extends PathfinderMob> entityType, Level world) {
         super(entityType, world);
 
         this.setHealth(100);
-        this.setMaxUpStep(1.0F);
+        this.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(1.0F);
         this.setNoGravity(true);
 
         this.setPersistenceRequired();
@@ -41,7 +51,7 @@ public class Pmb02bEntity extends PathfinderMob implements GeoEntity, GeoAnimata
 
 
     @Override
-    public boolean causeFallDamage(float f1, float f2, DamageSource damageSource) {
+    public boolean causeFallDamage(double f1, float f2, DamageSource damageSource) {
         return false;
     }
 
@@ -67,7 +77,7 @@ public class Pmb02bEntity extends PathfinderMob implements GeoEntity, GeoAnimata
             lifeTick++;
 
             if (lifeTick < 10) {
-                this.moveTo(this.position().add(new Vec3(0,1,0)));
+                this.snapTo(this.position().add(new Vec3(0,1,0)));
             }
 
             int cnt = lifeTick % 300;
@@ -127,7 +137,7 @@ public class Pmb02bEntity extends PathfinderMob implements GeoEntity, GeoAnimata
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "rotation", 0, event -> {
+        controllers.add(new AnimationController<>("rotation", 0, event -> {
             return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb02.idle"));
         }));
     }
@@ -162,7 +172,8 @@ public class Pmb02bEntity extends PathfinderMob implements GeoEntity, GeoAnimata
         // これにより、通常のデスポーン条件が適用されなくなる
     }
 
-    @Override
+    // PORT-NOTE(26.3): Entity#getBoundingBoxForCulling() moved to EntityRenderer#getBoundingBoxForCulling(entity, partialTick);
+    // the renderer must delegate to this method.
     public AABB getBoundingBoxForCulling() {
         return this.getBoundingBox().inflate(5.0); // 必要に応じて調整
     }

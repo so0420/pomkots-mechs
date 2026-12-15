@@ -1,8 +1,9 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.projectile;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -101,9 +102,9 @@ public class BlockMassEntity extends LivingEntity {
     private BlockState cachedBlockState;
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(BLOCK_REGISTRY_NAME, "minecraft:air");
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(BLOCK_REGISTRY_NAME, "minecraft:air");
     }
 
     public void setBlock(Block block) {
@@ -115,7 +116,7 @@ public class BlockMassEntity extends LivingEntity {
         if (this.cachedBlockState == null) {
             String registryName = this.entityData.get(BLOCK_REGISTRY_NAME);
 
-            Block block = BuiltInRegistries.BLOCK.get(Identifier.parse(registryName));
+            Block block = BuiltInRegistries.BLOCK.getValue(Identifier.parse(registryName));
             this.cachedBlockState = block != null ? block.defaultBlockState() : Blocks.AIR.defaultBlockState();
         }
         return this.cachedBlockState;
@@ -123,20 +124,16 @@ public class BlockMassEntity extends LivingEntity {
 
 //    // Abstractクラスの仮実装
 //    @Override
-//    protected void readAdditionalSaveData(CompoundTag compoundTag) {
+//    protected void readAdditionalSaveData(ValueInput compoundTag) {
 //
 //    }
 //
 //    @Override
-//    protected void addAdditionalSaveData(CompoundTag compoundTag) {
+//    protected void addAdditionalSaveData(ValueOutput compoundTag) {
 //
 //    }
 
 
-    @Override
-    public Iterable<ItemStack> getArmorSlots() {
-        return NonNullList.withSize(4, ItemStack.EMPTY);
-    }
 
     @Override
     public ItemStack getItemBySlot(EquipmentSlot equipmentSlot) {

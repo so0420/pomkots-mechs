@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom;
 
+import grcmcs.minecraft.mods.pomkotsmechs.entity.PomkotsNoCulling;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.mob.BaseSmallMonsterEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.mob.SmallMobHitBoxEntity;
@@ -23,7 +24,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.HashSet;
 import java.util.Set;
 
-public class GiantTomahawkEntity extends PomkotsCustomThrowableProjectile {
+public class GiantTomahawkEntity extends PomkotsCustomThrowableProjectile implements PomkotsNoCulling {
     public static final float DEFAULT_DAMAGE = 50.0F;
     public static final int ELECTRIC_DELAY_TICKS = 20;
     public static final int ELECTRIC_DURATION_TICKS = 80;
@@ -59,7 +60,6 @@ public class GiantTomahawkEntity extends PomkotsCustomThrowableProjectile {
         super(entityType, level, shooter, MAX_LIFETIME_TICKS, damage, 5);
         setNoGravity(true);
         noPhysics = true;
-        noCulling = true;
     }
 
     @Override
@@ -103,7 +103,7 @@ public class GiantTomahawkEntity extends PomkotsCustomThrowableProjectile {
         }
 
         super.tick();
-        hasImpulse = true;
+        needsSync = true;
     }
 
     private void updateFlightRotation(Vec3 velocity) {
@@ -214,10 +214,10 @@ public class GiantTomahawkEntity extends PomkotsCustomThrowableProjectile {
     }
 
     @Override
-    protected void defineSynchedData() {
-        entityData.define(STUCK, false);
-        entityData.define(STUCK_YAW, 0.0F);
-        entityData.define(FLIGHT_YAW, 0.0F);
-        entityData.define(ELECTRIFIED, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(STUCK, false);
+        builder.define(STUCK_YAW, 0.0F);
+        builder.define(FLIGHT_YAW, 0.0F);
+        builder.define(ELECTRIFIED, false);
     }
 }

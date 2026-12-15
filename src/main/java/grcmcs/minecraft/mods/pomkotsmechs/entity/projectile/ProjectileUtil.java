@@ -71,6 +71,7 @@ public class ProjectileUtil {
             ds = target.damageSources().thrown(prj, rootCause);
         }
 
-        target.hurt(ds, damage);
+        // PORT-NOTE(26.3): hurt() is server-only now; hurtOrSimulate keeps the client-side hurtClient effects (also used in the other projectile hit handlers).
+        target.hurtOrSimulate(ds, damage);
     }
 }

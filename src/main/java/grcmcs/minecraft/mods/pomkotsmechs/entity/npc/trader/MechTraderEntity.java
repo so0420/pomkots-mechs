@@ -1,5 +1,9 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.npc.trader;
 
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import grcmcs.minecraft.mods.pomkotsmechs.port.ItemNbt;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.gui.MechTraderMenu;
 import grcmcs.minecraft.mods.pomkotsmechs.config.datapack.PomkotsDataPack;
@@ -10,7 +14,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -36,14 +39,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.GeoAnimatable;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.util.GeckoLibUtil;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -85,7 +88,7 @@ public class MechTraderEntity extends Mob implements GeoEntity, GeoAnimatable, M
 
     public MechTraderEntity(EntityType<? extends Mob> entityType, Level level) {
         super(entityType, level);
-        this.setMaxUpStep(2.0F);
+        this.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(2.0F);
     }
 
     LookAtPlayerGoal2 g;
@@ -119,16 +122,14 @@ public class MechTraderEntity extends Mob implements GeoEntity, GeoAnimatable, M
             ServerLevelAccessor level,
             DifficultyInstance difficulty,
             EntitySpawnReason reason,
-            @Nullable SpawnGroupData spawnData,
-            @Nullable CompoundTag tag
+            @Nullable SpawnGroupData spawnData
     ) {
         SpawnGroupData result =
                 super.finalizeSpawn(
                         level,
                         difficulty,
                         reason,
-                        spawnData,
-                        tag
+                        spawnData
                 );
 
         if (!this.level().isClientSide()) {
@@ -140,7 +141,7 @@ public class MechTraderEntity extends Mob implements GeoEntity, GeoAnimatable, M
 
         despawnGameTime =
                 level.getLevel()
-                        .getDayTime()
+                        .getOverworldClockTime()
                         + 12000L;
         setDespawnTime(despawnGameTime);
 
@@ -169,7 +170,7 @@ public class MechTraderEntity extends Mob implements GeoEntity, GeoAnimatable, M
             return;
         }
 
-        if (level().getDayTime() >= despawnGameTime && !isLeaving()) {
+        if (level().getOverworldClockTime() >= despawnGameTime && !isLeaving()) {
             setLeaving(true);
             triggerAnim("departure", "start_departure");
         }
@@ -221,7 +222,7 @@ public class MechTraderEntity extends Mob implements GeoEntity, GeoAnimatable, M
 
             setDeltaMovement(motion);
 
-            hasImpulse = true;
+            needsSync = true;
         }
     }
 
@@ -269,8 +270,8 @@ public class MechTraderEntity extends Mob implements GeoEntity, GeoAnimatable, M
                 default -> cat = TraderCategory.FOOD;
             }
 
-            Item offer = BuiltInRegistries.ITEM.get(Identifier.parse(ent.offer_item));
-            Item price = BuiltInRegistries.ITEM.get(Identifier.parse(ent.price_item));
+            Item offer = BuiltInRegistries.ITEM.getValue(Identifier.parse(ent.offer_item));
+            Item price = BuiltInRegistries.ITEM.getValue(Identifier.parse(ent.price_item));
 
             POOL.add(new TraderPoolEntry(
                     cat,
@@ -345,9 +346,7 @@ public class MechTraderEntity extends Mob implements GeoEntity, GeoAnimatable, M
                     );
 
             if (offer.getItem() instanceof BasePartsItem) {
-                var tag = offer.getOrCreateTag();
-                tag.putInt(PomkotsMechs.nbtName("Level"), 1);
-                offer.setTag(tag);
+                ItemNbt.edit(offer, tag -> tag.putInt(PomkotsMechs.nbtName("Level"), 1));
             }
 
             inventory.setItem(
@@ -439,31 +438,35 @@ public class MechTraderEntity extends Mob implements GeoEntity, GeoAnimatable, M
     }
 
     private void notifyPlayer(ServerPlayer player, SoundEvent se, String message) {
-        player.displayClientMessage(
+        player.sendOverlayMessage(
                 Component.literal(
                     message
-                ),
-                true
+                )
         );
 
-        player.playNotifySound(
-                se,
+        // PORT-NOTE(26.3): ServerPlayer.playNotifySound was removed; send the same packet it sent.
+        player.connection.send(new ClientboundSoundPacket(
+                BuiltInRegistries.SOUND_EVENT.wrapAsHolder(se),
                 SoundSource.PLAYERS,
+                player.getX(),
+                player.getY(),
+                player.getZ(),
                 1.0F,
-                1.0F
-        );
+                1.0F,
+                player.getRandom().nextLong()
+        ));
     }
 
     private boolean canPay(Player player, ItemStack price) {
         int remain = price.getCount();
 
-        for (ItemStack stack : player.getInventory().items) {
+        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
 
             if (stack.isEmpty()) {
                 continue;
             }
 
-            if (!ItemStack.isSameItemSameTags(
+            if (!ItemStack.isSameItemSameComponents(
                     stack,
                     price
             )) {
@@ -483,7 +486,7 @@ public class MechTraderEntity extends Mob implements GeoEntity, GeoAnimatable, M
     private void consumePrice(Player player, ItemStack price) {
         int remain = price.getCount();
 
-        for (ItemStack stack : player.getInventory().items) {
+        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
 
             if (remain <= 0) {
                 break;
@@ -493,7 +496,7 @@ public class MechTraderEntity extends Mob implements GeoEntity, GeoAnimatable, M
                 continue;
             }
 
-            if (!ItemStack.isSameItemSameTags(
+            if (!ItemStack.isSameItemSameComponents(
                     stack,
                     price
             )) {
@@ -520,7 +523,7 @@ public class MechTraderEntity extends Mob implements GeoEntity, GeoAnimatable, M
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "basic_move", 0, event -> {
+        controllers.add(new AnimationController<>("basic_move", 0, event -> {
             if (!isLeaving()) {
                 return event.setAndContinue(RawAnimation.begin().thenLoop("animation.mech_trader.opened"));
             } else {
@@ -528,13 +531,13 @@ public class MechTraderEntity extends Mob implements GeoEntity, GeoAnimatable, M
             }
         }));
 
-        controllers.add(new AnimationController<>(this, "departure", state -> PlayState.STOP)
+        controllers.add(new AnimationController<>("departure", state -> PlayState.STOP)
                 .triggerableAnim("start_departure", RawAnimation.begin().thenPlay("animation.mech_trader.departure").thenLoop("animation.mech_trader.run"))
                 .setSoundKeyframeHandler(soundKeyframeEvent -> {
-                    if ("se_close_door".equals(soundKeyframeEvent.getKeyframeData().getSound())) {
+                    if ("se_close_door".equals(soundKeyframeEvent.keyframeData().getSound())) {
                         playSoundEffect(PomkotsMechs.SE_CLOSE_DOOR.get());
                     }
-                    else if ("se_start_car".equals(soundKeyframeEvent.getKeyframeData().getSound())) {
+                    else if ("se_start_car".equals(soundKeyframeEvent.keyframeData().getSound())) {
                         playSoundEffect(PomkotsMechs.SE_START_CAR.get());
                     }
                 }));
@@ -550,7 +553,7 @@ public class MechTraderEntity extends Mob implements GeoEntity, GeoAnimatable, M
     // ==============================================================================================================
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
 
         if (compound.contains("Items")) {
@@ -559,14 +562,14 @@ public class MechTraderEntity extends Mob implements GeoEntity, GeoAnimatable, M
         }
 
         despawnGameTime =
-                compound.getLong(
-                        PomkotsMechs.nbtName("DespawnGameTime")
+                compound.getLongOr(
+                        PomkotsMechs.nbtName("DespawnGameTime"), 0L
                 );
         setDespawnTime(despawnGameTime);
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         ContainerHelper.saveAllItems(compound, this.inventory.items);
 
@@ -580,10 +583,10 @@ public class MechTraderEntity extends Mob implements GeoEntity, GeoAnimatable, M
     private static final EntityDataAccessor<Boolean> IS_LEAVING = SynchedEntityData.defineId(GenericPomkotsMonster.class, EntityDataSerializers.BOOLEAN);
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(DESPAWN_TIME, -1L);
-        this.entityData.define(IS_LEAVING, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DESPAWN_TIME, -1L);
+        builder.define(IS_LEAVING, false);
     }
 
     public void setDespawnTime(long l) {

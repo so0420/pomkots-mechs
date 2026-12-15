@@ -14,12 +14,12 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.util.GeckoLibUtil;
 
 // Charging Mob
 public class Pmt03Entity extends BaseTurretEntity {
@@ -89,10 +89,10 @@ public class Pmt03Entity extends BaseTurretEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "basic_move", 0,
+        controllers.add(new AnimationController<>("basic_move", 0,
                 event -> event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmt03.idle"))));
 
-        controllers.add(new AnimationController<>(this, "shoot_controller", state -> PlayState.STOP)
+        controllers.add(new AnimationController<>("shoot_controller", state -> PlayState.STOP)
                 .triggerableAnim("shoot", RawAnimation.begin().thenPlay("animation.pmt03.attack"))
                 .triggerableAnim("stop", RawAnimation.begin().thenPlay("animation.pmt03.idle"))
                 .setSoundKeyframeHandler(this::registerAnimationSoundHandlers)

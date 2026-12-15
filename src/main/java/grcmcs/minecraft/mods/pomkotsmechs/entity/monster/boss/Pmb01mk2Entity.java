@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss;
 
+import grcmcs.minecraft.mods.pomkotsmechs.geo.PomkotsAnimationController;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.particles.ParticleUtil;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.GenericPomkotsMonster;
@@ -19,10 +20,10 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.PlayState;
 
 import java.util.List;
 
@@ -232,7 +233,7 @@ public class Pmb01mk2Entity extends BaseBossEntity {
                     4.0,        // 上方向へ強く
                     toTarget.z * 1.5
             );
-            this.hasImpulse = true;
+            this.needsSync = true;
             this.setNoGravity(true); // 空中制御のため重力オフ
 
             // === フェーズ2: 空中ホーミング ===
@@ -301,7 +302,7 @@ public class Pmb01mk2Entity extends BaseBossEntity {
                 le.hurt(this.damageSources().mobAttack(this), 50);
                 // 吹き飛ばし
                 Vec3 kb = le.position().subtract(this.position()).normalize();
-                le.knockback(3.0, -kb.x, -kb.z);
+                le.knockback(3.0, -kb.x, -kb.z, this.damageSources().generic(), 0.0F);
             }
         }
     }
@@ -540,7 +541,7 @@ public class Pmb01mk2Entity extends BaseBossEntity {
 
     }
 
-    private final AnimationController<Pmb01mk2Entity> trigger = new AnimationController<>(this, "action_controller", state -> PlayState.STOP)
+    private final AnimationController<Pmb01mk2Entity> trigger = new PomkotsAnimationController<Pmb01mk2Entity>("action_controller", 0, state -> PlayState.STOP)
             .triggerableAnim("attackpunch", RawAnimation.begin().thenPlay("animation.pmb01.attackpunch"))
             .triggerableAnim("attackupper", RawAnimation.begin().thenPlay("animation.pmb01.attackupper"))
             .triggerableAnim("attackjump", RawAnimation.begin().thenPlay("animation.pmb01.attackjump"))
@@ -570,7 +571,7 @@ public class Pmb01mk2Entity extends BaseBossEntity {
 
             .setSoundKeyframeHandler(this::playSounds);
 
-    private final AnimationController<Pmb01mk2Entity> base = new AnimationController<>(this, "basic_move", 0, event -> {
+    private final AnimationController<Pmb01mk2Entity> base = new PomkotsAnimationController<Pmb01mk2Entity>("basic_move", 0, event -> {
         if (!trigger.isPlayingTriggeredAnimation()) {
             if (this.getAiMode() == AI_MODE_INACTIVE && !this.isInactiveStanding()) {
                 return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb01.inactive"));
@@ -596,7 +597,7 @@ public class Pmb01mk2Entity extends BaseBossEntity {
 
             }
         } else {
-            event.getController().forceAnimationReset();
+            PomkotsAnimationController.forceAnimationReset(event.controller());
             return PlayState.STOP;
         }
     }).setSoundKeyframeHandler(this::playSounds);

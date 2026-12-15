@@ -30,8 +30,8 @@ public class MissileEnemyLargeEntity extends MissileBaseEntity {
             if (entity.equals(shooter) || entity instanceof HitBoxEntity) {
                 return;
             }
-            entity.hurt(entity.damageSources().thrown(this, this.getOwner() != null ? this.getOwner() : this), getDamage());
-            entity.invulnerableTime = 0;
+            entity.hurtOrSimulate(entity.damageSources().thrown(this, this.getOwner() != null ? this.getOwner() : this), getDamage());
+            entity.setInvulnerableTime(0);
         }
         this.createExplosion(this.position());
 

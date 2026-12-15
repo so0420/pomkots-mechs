@@ -1,5 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom;
 
+import grcmcs.minecraft.mods.pomkotsmechs.entity.PomkotsNoCulling;
+import net.minecraft.network.syncher.SynchedEntityData;
 import grcmcs.minecraft.mods.pomkotsmechs.config.BattleBalance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -7,7 +9,7 @@ import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 
-public class BulletRifleEntity extends PomkotsCustomDecayedThrowableProjectile {
+public class BulletRifleEntity extends PomkotsCustomDecayedThrowableProjectile implements PomkotsNoCulling {
 
     public BulletRifleEntity(EntityType<? extends ThrowableProjectile> entityType, Level level) {
         this(entityType, level, null, 20, BattleBalance.MECH_RIFLE_DAMAGE, 6);
@@ -22,7 +24,6 @@ public class BulletRifleEntity extends PomkotsCustomDecayedThrowableProjectile {
                 maxLifeTicks, damage,stun);
 
         this.setNoGravity(true);
-        this.noCulling = true;
         this.noPhysics = true;
         this.shooter = shooter;
         this.damage = damage;
@@ -41,7 +42,7 @@ public class BulletRifleEntity extends PomkotsCustomDecayedThrowableProjectile {
     @Override
     public void tick() {
         super.tick();
-        this.hasImpulse = true;
+        this.needsSync = true;
     }
 
     @Override
@@ -51,8 +52,8 @@ public class BulletRifleEntity extends PomkotsCustomDecayedThrowableProjectile {
     }
 
     @Override
-    protected void defineSynchedData() {
-        defineLinearPredictionData();
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        defineLinearPredictionData(builder);
     }
 
     @Override

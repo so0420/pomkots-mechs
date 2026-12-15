@@ -1,8 +1,10 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.misc;
 
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import grcmcs.minecraft.mods.pomkotsmechs.entity.PomkotsNoCulling;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
-import net.minecraft.core.NonNullList;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -19,15 +21,15 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.util.GeckoLibUtil;
 
 /** A single-controller 16 x 1 x 16 gate that toggles between two positions. */
-public final class HorizontalGateEntity extends LivingEntity implements GeoEntity {
+public final class HorizontalGateEntity extends LivingEntity implements GeoEntity, PomkotsNoCulling {
     private static final double MOVE_SPEED = 0.35D;
     private static final double VERTICAL_RELEASE_SPEED = 0.65D;
     private static final double ARRIVAL_DISTANCE_SQR = 0.08D * 0.08D;
@@ -48,8 +50,7 @@ public final class HorizontalGateEntity extends LivingEntity implements GeoEntit
     public HorizontalGateEntity(EntityType<? extends LivingEntity> type, Level level) {
         super(type, level);
         setNoGravity(true);
-        setInvulnerable(true);
-        noCulling = true;
+        setPermanentlyInvulnerable(true);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -90,7 +91,7 @@ public final class HorizontalGateEntity extends LivingEntity implements GeoEntit
         entityData.set(MOVING, true);
         level().playSound(null, blockPosition(), PomkotsMechs.SE_ELEVATOR.get(),
                 SoundSource.BLOCKS, 1.0F, 0.7F);
-        hasImpulse = true;
+        needsSync = true;
         return true;
     }
 
@@ -108,7 +109,7 @@ public final class HorizontalGateEntity extends LivingEntity implements GeoEntit
         Vec3 step = distance <= speed ? difference : difference.scale(speed / distance);
         // The gate deliberately does not carry entities standing on it.
         setPos(position().add(step));
-        hasImpulse = true;
+        needsSync = true;
 
         if (position().distanceToSqr(targetPosition) <= ARRIVAL_DISTANCE_SQR) {
             setPos(targetPosition);
@@ -133,14 +134,14 @@ public final class HorizontalGateEntity extends LivingEntity implements GeoEntit
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        entityData.define(MOVING, false);
-        entityData.define(FIXED_YAW, 0.0F);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(MOVING, false);
+        builder.define(FIXED_YAW, 0.0F);
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putString(PomkotsMechs.nbtName("GateControllerId"), controllerId);
         putVec(tag, "GateClosed", closedPosition);
@@ -154,55 +155,53 @@ public final class HorizontalGateEntity extends LivingEntity implements GeoEntit
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        controllerId = tag.getString(PomkotsMechs.nbtName("GateControllerId"));
+        controllerId = tag.getStringOr(PomkotsMechs.nbtName("GateControllerId"), "");
         closedPosition = getVec(tag, "GateClosed");
         openPosition = getVec(tag, "GateOpen");
         targetPosition = getVec(tag, "GateTarget");
         finalPosition = getVec(tag, "GateFinal");
-        open = tag.getBoolean(PomkotsMechs.nbtName("GateIsOpen"));
-        entityData.set(MOVING, tag.getBoolean(PomkotsMechs.nbtName("GateMoving")));
+        open = tag.getBooleanOr(PomkotsMechs.nbtName("GateIsOpen"), false);
+        entityData.set(MOVING, tag.getBooleanOr(PomkotsMechs.nbtName("GateMoving"), false));
         try {
-            movePhase = MovePhase.valueOf(tag.getString(PomkotsMechs.nbtName("GateMovePhase")));
+            movePhase = MovePhase.valueOf(tag.getStringOr(PomkotsMechs.nbtName("GateMovePhase"), ""));
         } catch (IllegalArgumentException ignored) {
             movePhase = MovePhase.IDLE;
         }
-        entityData.set(FIXED_YAW, tag.getFloat(PomkotsMechs.nbtName("GateYaw")));
+        entityData.set(FIXED_YAW, tag.getFloatOr(PomkotsMechs.nbtName("GateYaw"), 0.0F));
         lockYaw();
     }
 
-    private static void putVec(CompoundTag tag, String name, Vec3 value) {
-        CompoundTag vec = new CompoundTag();
+    private static void putVec(ValueOutput tag, String name, Vec3 value) {
+        ValueOutput vec = tag.child(PomkotsMechs.nbtName(name));
         vec.putDouble("X", value.x);
         vec.putDouble("Y", value.y);
         vec.putDouble("Z", value.z);
-        tag.put(PomkotsMechs.nbtName(name), vec);
     }
 
-    private static Vec3 getVec(CompoundTag tag, String name) {
-        CompoundTag vec = tag.getCompound(PomkotsMechs.nbtName(name));
-        return new Vec3(vec.getDouble("X"), vec.getDouble("Y"), vec.getDouble("Z"));
+    private static Vec3 getVec(ValueInput tag, String name) {
+        ValueInput vec = tag.childOrEmpty(PomkotsMechs.nbtName(name));
+        return new Vec3(vec.getDoubleOr("X", 0.0D), vec.getDoubleOr("Y", 0.0D), vec.getDoubleOr("Z", 0.0D));
     }
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "basic_move", 0,
+        controllers.add(new AnimationController<>("basic_move", 0,
                 state -> state.setAndContinue(
                         RawAnimation.begin().thenLoop("animation.elevator.idle"))));
     }
 
     @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return geoCache; }
-    @Override public EntityDimensions getDimensions(Pose pose) { return EntityDimensions.fixed(16.0F, 1.0F); }
-    @Override public boolean canBeCollidedWith() { return true; }
+    @Override protected EntityDimensions getDefaultDimensions(Pose pose) { return EntityDimensions.fixed(16.0F, 1.0F); }
+    @Override public boolean canBeCollidedWith(Entity other) { return true; }
     @Override public boolean isPushable() { return false; }
     @Override protected void pushEntities() { }
-    @Override public PushReaction getPistonPushReaction() { return PushReaction.IGNORE; }
+    @Override public PushReaction getPistonPushReaction() { return PushReaction.IGNORE_ENTITY; }
     @Override public boolean isInWall() { return false; }
-    @Override protected void checkInsideBlocks() { }
+    @Override protected boolean isAffectedByBlocks() { return false; } // PORT-NOTE(26.3): was checkInsideBlocks() { }
     @Override public boolean isAffectedByFluids() { return false; }
     @Override public int decreaseAirSupply(int air) { return air; }
-    @Override public Iterable<ItemStack> getArmorSlots() { return NonNullList.withSize(4, ItemStack.EMPTY); }
     @Override public ItemStack getItemBySlot(EquipmentSlot slot) { return ItemStack.EMPTY; }
     @Override public void setItemSlot(EquipmentSlot slot, ItemStack stack) { }
     @Override public HumanoidArm getMainArm() { return HumanoidArm.RIGHT; }

@@ -1,5 +1,10 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom;
 
+import net.minecraft.world.damagesource.DamageSource;
+import grcmcs.minecraft.mods.pomkotsmechs.port.PomkotsSerializers;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import grcmcs.minecraft.mods.pomkotsmechs.entity.PomkotsNoCulling;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.BaseBossEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.BossHitBoxEntity;
@@ -8,11 +13,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.mob.SmallMobHitBoxEntit
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.ExplosionEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.ProjectileUtil;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -27,12 +28,12 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.util.GeckoLibUtil;
 
 import java.util.Optional;
 import java.util.HashSet;
@@ -40,7 +41,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /** Server-authoritative, reusable hitscan laser with pulse and sustained modes. */
-public final class ReusableLaserEntity extends Entity implements GeoEntity {
+public final class ReusableLaserEntity extends Entity implements GeoEntity, PomkotsNoCulling {
     public enum Mode { PULSE, SUSTAINED }
 
     private static final int GROW_TICKS = 4;
@@ -68,7 +69,7 @@ public final class ReusableLaserEntity extends Entity implements GeoEntity {
     private static final EntityDataAccessor<Float> DIRECTION_Z = SynchedEntityData.defineId(
             ReusableLaserEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Optional<UUID>> OWNER_UUID = SynchedEntityData.defineId(
-            ReusableLaserEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+            ReusableLaserEntity.class, PomkotsSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<Integer> OWNER_ID = SynchedEntityData.defineId(
             ReusableLaserEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> HALO_COLOR = SynchedEntityData.defineId(
@@ -91,7 +92,6 @@ public final class ReusableLaserEntity extends Entity implements GeoEntity {
     public ReusableLaserEntity(EntityType<?> type, Level level) {
         super(type, level);
         noPhysics = true;
-        noCulling = true;
     }
 
     public void configure(Entity owner, Vec3 start, Vec3 target, Mode mode, float width,
@@ -268,10 +268,10 @@ public final class ReusableLaserEntity extends Entity implements GeoEntity {
             // Lasers intentionally deal damage at their configured interval
             // instead of being throttled by vanilla LivingEntity i-frames.
             if (actualTarget instanceof LivingEntity livingTarget) {
-                livingTarget.invulnerableTime = 0;
+                livingTarget.setInvulnerableTime(0);
             }
             if (hitEntity != actualTarget && hitEntity instanceof LivingEntity livingHitBox) {
-                livingHitBox.invulnerableTime = 0;
+                livingHitBox.setInvulnerableTime(0);
             }
             ProjectileUtil.hurt(hitEntity, null, owner == null ? this : owner, damage);
         }
@@ -383,40 +383,43 @@ public final class ReusableLaserEntity extends Entity implements GeoEntity {
     }
 
     @Override
-    protected void defineSynchedData() {
-        entityData.define(MODE, Mode.PULSE.ordinal());
-        entityData.define(BEAM_LENGTH, 0.0F);
-        entityData.define(BEAM_WIDTH, 1.0F);
-        entityData.define(DURATION, GROW_TICKS + SHRINK_TICKS + 1);
-        entityData.define(TARGET_X, 0.0F);
-        entityData.define(TARGET_Y, 0.0F);
-        entityData.define(TARGET_Z, 0.0F);
-        entityData.define(DIRECTION_X, 0.0F);
-        entityData.define(DIRECTION_Y, 0.0F);
-        entityData.define(DIRECTION_Z, 1.0F);
-        entityData.define(OWNER_UUID, Optional.empty());
-        entityData.define(OWNER_ID, -1);
-        entityData.define(HALO_COLOR, ReusableLaserEmitter.HALO_RED);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(MODE, Mode.PULSE.ordinal());
+        builder.define(BEAM_LENGTH, 0.0F);
+        builder.define(BEAM_WIDTH, 1.0F);
+        builder.define(DURATION, GROW_TICKS + SHRINK_TICKS + 1);
+        builder.define(TARGET_X, 0.0F);
+        builder.define(TARGET_Y, 0.0F);
+        builder.define(TARGET_Z, 0.0F);
+        builder.define(DIRECTION_X, 0.0F);
+        builder.define(DIRECTION_Y, 0.0F);
+        builder.define(DIRECTION_Z, 1.0F);
+        builder.define(OWNER_UUID, Optional.empty());
+        builder.define(OWNER_ID, -1);
+        builder.define(HALO_COLOR, ReusableLaserEmitter.HALO_RED);
     }
 
-    @Override protected void readAdditionalSaveData(CompoundTag tag) { }
-    @Override protected void addAdditionalSaveData(CompoundTag tag) { }
+    @Override protected void readAdditionalSaveData(ValueInput tag) { }
+    @Override protected void addAdditionalSaveData(ValueOutput tag) { }
     @Override public boolean shouldBeSaved() { return false; }
     @Override public boolean shouldRender(double cameraX, double cameraY, double cameraZ) { return true; }
     @Override public boolean shouldRenderAtSqrDistance(double distance) { return true; }
     @Override public boolean isPickable() { return false; }
     @Override public boolean isAttackable() { return false; }
-    @Override public Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return new ClientboundAddEntityPacket(this);
-    }
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "laser", 0, state -> state.setAndContinue(
+        controllers.add(new AnimationController<>("laser", 0, state -> state.setAndContinue(
                 RawAnimation.begin().thenLoop(getMode() == Mode.PULSE
                         ? "animation.reusable_laser.pulse"
                         : "animation.reusable_laser.sustain"))));
     }
 
     @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return geoCache; }
+
+    // PORT-NOTE(26.3): hurtServer is abstract on Entity; the 1.20.1 Entity.hurt default never applied damage.
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        return false;
+    }
 }

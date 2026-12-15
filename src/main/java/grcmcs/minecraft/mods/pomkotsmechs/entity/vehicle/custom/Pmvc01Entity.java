@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom;
 
+import grcmcs.minecraft.mods.pomkotsmechs.geo.PomkotsAnimationController;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.block.MechWorkbenchBlockEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.client.gui.MechWorkbenchMenu;
@@ -42,11 +43,12 @@ import grcmcs.minecraft.mods.pomkotsmechs.items.parts.weapons.AmagiItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.weapons.KutaraItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.weapons.ShoutouItem;
 import grcmcs.minecraft.mods.pomkotsmechs.mission.runtime.MissionManager;
+import grcmcs.minecraft.mods.pomkotsmechs.port.PomkotsSerializers;
 import grcmcs.minecraft.mods.pomkotsmechs.misc.scan.ScanUtils;
 import grcmcs.minecraft.mods.pomkotsmechs.save.PomkotsMechsSaveData;
 import grcmcs.minecraft.mods.pomkotsmechs.util.ServerElectricSparkEffect;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
-import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -54,12 +56,11 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -82,11 +83,14 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.entity.EntityInLevelCallback;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -99,13 +103,14 @@ import org.joml.Quaternionf;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.AnimationState;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.keyframe.event.SoundKeyframeEvent;
-import software.bernie.geckolib.core.object.PlayState;
+import com.geckolib.cache.model.BakedGeoModel;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.state.KeyFrameEvent;
+import com.geckolib.cache.animation.keyframeevent.SoundKeyframeData;
+import com.geckolib.animation.object.PlayState;
 
 import java.util.*;
 import java.util.function.Supplier;
@@ -193,7 +198,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
     public Pmvc01Entity(EntityType<? extends LivingEntity> entityType, Level world) {
         super(entityType, world);
 
-        this.noCulling = false;
+        // PORT-NOTE(26.3): Entity.noCulling was removed; 1.20.1 re-enabled culling here (false), which is the vanilla renderer default.
         this.itemStacks = NonNullList.withSize(CONTAINER_SIZE, ItemStack.EMPTY);
     }
 
@@ -423,7 +428,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                 if (tgt != null && tgt.isAlive()) {
                     tgt.setDeltaMovement(Vec3.ZERO);
                     var pos = this.position();
-                    tgt.moveTo(pos.x, pos.y + 7.5, pos.z);
+                    tgt.snapTo(pos.x, pos.y + 7.5, pos.z);
                     var rot = this.getYRot();
                     tgt.setYRot(rot);
                     tgt.setYBodyRot(rot);
@@ -501,7 +506,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                 this.isHovering(),
                 this.actionController.isBoost(),
                 this.isSuperBoost(),
-                this.isControlledByLocalInstance());
+                this.isLocalInstanceAuthoritative());
     }
 
     private static double diagnosticRound(double value) {
@@ -774,8 +779,8 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             return 1;
         }
 
-        double distanceSqr = minecraft.gameRenderer.getMainCamera()
-                .getPosition()
+        double distanceSqr = minecraft.gameRenderer.mainCamera()
+                .position()
                 .distanceToSqr(position());
         if (distanceSqr <= PARTICLE_FULL_DISTANCE_SQR) {
             return 1;
@@ -843,7 +848,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
 
         // プレビューを更新
         if (this.blockPreviewEntity != null) {
-            this.blockPreviewEntity.moveTo(newPos);
+            this.blockPreviewEntity.snapTo(newPos);
         }
     }
 
@@ -861,7 +866,8 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
     protected void tickAllParts() {
         for (var parts: itemStacks) {
             if (parts.getItem() instanceof BasePartsItem) {
-                parts.inventoryTick(this.level(), this, 0, false);
+                // PORT-NOTE(26.3): no slot index / selected flag anymore (slot 0, not selected -> null); Item#inventoryTick is server-only now
+                parts.inventoryTick(this.level(), this, null);
             }
         }
     }
@@ -1220,8 +1226,8 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
 
         Entity target = getLockTargets().getLockTargetSoft();
         if (!(target instanceof LivingEntity living) || !living.isAlive()) {
-            commander.displayClientMessage(
-                    Component.translatable("message.pomkotsmechs.wingman.no_soft_lock"), true);
+            commander.sendOverlayMessage(
+                    Component.translatable("message.pomkotsmechs.wingman.no_soft_lock"));
             return;
         }
         int count = commandNearbyWingmen(commander, living);
@@ -1274,8 +1280,8 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
         String key = count > 0
                 ? "message.pomkotsmechs.wingman." + command
                 : "message.pomkotsmechs.wingman.none";
-        commander.displayClientMessage(
-                count > 0 ? Component.translatable(key, count) : Component.translatable(key), true);
+        commander.sendOverlayMessage(
+                    count > 0 ? Component.translatable(key, count) : Component.translatable(key));
     }
 
     protected void applyPlayerInputWeapon(ActionWeapon act, ActionWeapon actLinked, DriverInput driverInput, boolean isPressed, boolean isReleased, AmmoManager ammoManager) {
@@ -1288,8 +1294,8 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                 && !weapon.canUseInFlight()) {
             if (act.isInAction()) act.reset();
             if (isPressed && isServerSide() && getDrivingPassenger() instanceof Player player) {
-                player.displayClientMessage(
-                        Component.translatable("message.pomkotsmechs.flight.weapon_blocked"), true);
+                player.sendOverlayMessage(
+                    Component.translatable("message.pomkotsmechs.flight.weapon_blocked"));
             }
             return;
         }
@@ -1735,7 +1741,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             return getWeaponAimPitch(weaponSlot);
         }
         int index = Mth.clamp(weaponSlot - INV_WEAPON_RIGHT_HAND, 0, 3);
-        float partialTick = isClientSide() ? Minecraft.getInstance().getFrameTime() : 1.0F;
+        float partialTick = isClientSide() ? Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false) : 1.0F;
         return Mth.lerp(partialTick, clientWeaponAimPitchO[index], clientWeaponAimPitch[index]);
     }
 
@@ -1944,9 +1950,9 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
 
                 int targetId = this.getId();
                 for (int i = 0; i < 20; i++) {
-                    double px = muzzlPos.x + (this.level().random.nextDouble() - 0.5) * 3.0;
-                    double py = muzzlPos.y + this.level().random.nextDouble() * 3;
-                    double pz = muzzlPos.z + (this.level().random.nextDouble() - 0.5) * 3.0;
+                    double px = muzzlPos.x + (this.level().getRandom().nextDouble() - 0.5) * 3.0;
+                    double py = muzzlPos.y + this.level().getRandom().nextDouble() * 3;
+                    double pz = muzzlPos.z + (this.level().getRandom().nextDouble() - 0.5) * 3.0;
 
                     this.level().addParticle(PomkotsMechs.SPIRAL.get(),
                             px, py, pz,
@@ -2460,20 +2466,20 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<PomkotsVehicleBase>(this, "controller", 3, event -> {
+        controllers.add(new PomkotsAnimationController<PomkotsVehicleBase>("controller", 3, event -> {
             recoverBrokenMainAnimationTransition(event);
 
             //@JOKE
             if (this.actionController.getAction(ACT_GATTAI).isInAction()) {
                 if (this.actionController.getAction(ACT_GATTAI).isOnStart()) {
-                    event.getController().forceAnimationReset();
+                    PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
                 return event.setAndContinue(
                         RawAnimation.begin().thenPlay("animation." + getMechName() + ".z_gattai_01")
                                 .thenLoop("animation." + getMechName() + ".z_gattai_02")
                 );
             } else if (this.getVehicle() instanceof Pmb99Entity) {
-                event.getController().forceAnimationReset();
+                PomkotsAnimationController.forceAnimationReset(event.controller());
                 return event.setAndContinue(
                         RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".z_gattai_03")
                 );
@@ -2484,12 +2490,12 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
 
             if (this.actionController.getAction(ACT_DEACTIVATE).isInAction()) {
                 if (this.actionController.getAction(ACT_DEACTIVATE).isOnStart()) {
-                    event.getController().forceAnimationReset();
+                    PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
                 return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".deactivate"));
             } else if (this.actionController.getAction(ACT_INACTIVATE).isInAction()) {
                 if (this.actionController.getAction(ACT_INACTIVATE).isOnStart()) {
-                    event.getController().forceAnimationReset();
+                    PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
                 return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".inactivate"));
             }
@@ -2521,18 +2527,18 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             this.registerAnimationSoundHandlers(soundKeyframeEvent);
         }));
 
-        controllers.add(new AnimationController<PomkotsVehicleBase>(this, "fly", 1, event -> {
+        controllers.add(new PomkotsAnimationController<PomkotsVehicleBase>("fly", 1, event -> {
             return controllAnimationFlyingMotion(event);
         }).setSoundKeyframeHandler(soundKeyframeEvent -> {
             this.registerAnimationSoundHandlers(soundKeyframeEvent);
         }));
 
-        controllers.add(new AnimationController<PomkotsVehicleBase>(this, "rotation", 1, event -> {
+        controllers.add(new PomkotsAnimationController<PomkotsVehicleBase>("rotation", 1, event -> {
             return controllAnimationRotation(event);
         }));
 
 
-        controllers.add(new AnimationController<>(this, "boosters", 1, event -> {
+        controllers.add(new PomkotsAnimationController<Pmvc01Entity>("boosters", 1, event -> {
             //@JOKE
             if (this.isGattai()) {
                 return PlayState.STOP;
@@ -2545,7 +2551,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
 
             } else if (this.actionController.getAction(ACT_EVASION).isInAction()) {
                 if (this.actionController.getAction(ACT_EVASION).isOnStart()) {
-                    event.getController().forceAnimationReset();
+                    PomkotsAnimationController.forceAnimationReset(event.controller());
 
                     if (this.sidewayIntention > 0) {
                         return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".booster_dash_left"));
@@ -2577,7 +2583,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             this.registerAnimationSoundHandlers(soundKeyframeEvent);
         }));
 
-        controllers.add(new AnimationController<>(this, "boosters_quick", 0, event -> {
+        controllers.add(new PomkotsAnimationController<Pmvc01Entity>("boosters_quick", 0, event -> {
             //@JOKE
             if (this.isGattai()) {
                 return PlayState.STOP;
@@ -2589,7 +2595,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                         return PlayState.STOP;
                     }
 
-                    event.getController().forceAnimationReset();
+                    PomkotsAnimationController.forceAnimationReset(event.controller());
 
                     if (forwardIntention > 0) {
                         return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".booster_quick"));
@@ -2610,11 +2616,11 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
 
         // The main controller keeps the GERWALK pose and its deployed wings.
         // This controller only overlays the body/leg motion of a boosted dodge.
-        controllers.add(new AnimationController<>(this, "gerwalk_evasion", 0, event -> {
+        controllers.add(new PomkotsAnimationController<Pmvc01Entity>("gerwalk_evasion", 0, event -> {
             Action evasion = this.actionController.getAction(ACT_EVASION);
             if (isGerwalkMode() && evasion.isInAction()
                     && this.entityData.get(FLIGHT_EVASION_DIRECTION) == 0) {
-                if (evasion.isOnStart()) event.getController().forceAnimationReset();
+                if (evasion.isOnStart()) PomkotsAnimationController.forceAnimationReset(event.controller());
                 return event.setAndContinue(RawAnimation.begin()
                         .thenPlay("animation." + getMechName() + ".evasion"));
             }
@@ -2624,9 +2630,9 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
         addExtraAnimationController(controllers);
     }
 
-    private PlayState controlFlightAnimation(AnimationState<PomkotsVehicleBase> event) {
+    private PlayState controlFlightAnimation(AnimationTest<PomkotsVehicleBase> event) {
         if (isFlightTransitioning()) {
-            if (getFlightTransitionTick() == 1) event.getController().forceAnimationReset();
+            if (getFlightTransitionTick() == 1) PomkotsAnimationController.forceAnimationReset(event.controller());
             FlightMode from = getFlightTransitionFrom();
             FlightMode to = getFlightTransitionTo();
             String animation = null;
@@ -2692,14 +2698,16 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
      * stopped in the model bind pose, and setting the same RawAnimation does
      * not rebuild it unless a reload is requested.
      */
-    private void recoverBrokenMainAnimationTransition(AnimationState<PomkotsVehicleBase> event) {
-        AnimationController<PomkotsVehicleBase> controller = event.getController();
+    private void recoverBrokenMainAnimationTransition(AnimationTest<PomkotsVehicleBase> event) {
+        AnimationController<PomkotsVehicleBase> controller = event.controller();
 
+        // PORT-NOTE(26.3): GeckoLib 5 has no State.STOPPED / getCurrentAnimation(); the equivalent state is
+        // PlayState.STOP with a raw animation but no current animation point (guide geckolib.md §2.5).
         if (this.level().isClientSide()
-                && controller.getAnimationState() == AnimationController.State.STOPPED
+                && controller.getPlayState() == PlayState.STOP
                 && controller.getCurrentRawAnimation() != null
-                && controller.getCurrentAnimation() == null) {
-            controller.forceAnimationReset();
+                && controller.getCurrentAnimationPoint() == null) {
+            PomkotsAnimationController.forceAnimationReset(controller);
         }
     }
 
@@ -2709,28 +2717,28 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
     }
 
     @Override
-    protected PlayState controllAnimationBasicMove(AnimationState<PomkotsVehicleBase> event) {
+    protected PlayState controllAnimationBasicMove(AnimationTest<PomkotsVehicleBase> event) {
         if (this.actionController.getAction(ACT_SUPER_BOOST).isInAction()) {
             if (this.actionController.getAction(ACT_SUPER_BOOST).isOnStart()) {
-                event.getController().forceAnimationReset();
+                PomkotsAnimationController.forceAnimationReset(event.controller());
                 return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".super_boost"));
             }
             return PlayState.CONTINUE;
         } else if (this.actionController.getAction(ACT_WALL_JUMP).isInAction()) {
             if (this.actionController.getAction(ACT_WALL_JUMP).isOnStart()) {
-                event.getController().forceAnimationReset();
+                PomkotsAnimationController.forceAnimationReset(event.controller());
             }
             return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".jump"));
 
         } else if (this.actionController.getAction(ACT_JUMP).isInAction()) {
             if (this.actionController.getAction(ACT_JUMP).isOnStart()) {
-                event.getController().forceAnimationReset();
+                PomkotsAnimationController.forceAnimationReset(event.controller());
             }
             return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".jump"));
 
         } else if (this.actionController.getAction(ACT_BIND_RAIL).isInAction()) {
             if (this.actionController.getAction(ACT_BIND_RAIL).isOnStart()) {
-                event.getController().forceAnimationReset();
+                PomkotsAnimationController.forceAnimationReset(event.controller());
             }
             return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".bindrail"));
         }
@@ -2782,23 +2790,23 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
     }
 
     @Override
-    protected PlayState controllAnimationFlyingMotion(AnimationState<PomkotsVehicleBase> event) {
+    protected PlayState controllAnimationFlyingMotion(AnimationTest<PomkotsVehicleBase> event) {
         if (isFlightMode()) {
             return event.setAndContinue(RawAnimation.begin()
                     .thenPlayAndHold("animation." + getMechName() + ".nop"));
         }
-        var anim = event.getController().getCurrentAnimation();
+        var anim = event.controller().getCurrentAnimationPoint();
 
-        if (anim != null && anim.animation() != null && ("animation." + getMechName() + ".onground").equals(anim.animation().name()) && !event.getController().hasAnimationFinished()) {
+        if (anim != null && anim.animation() != null && ("animation." + getMechName() + ".onground").equals(anim.animation().name()) && !event.controller().hasAnimationFinished()) {
             return PlayState.CONTINUE;
-        } else if (justLanded(event.getAnimatable())) {
-            event.getController().forceAnimationReset();
+        } else if (justLanded(event.animatable())) {
+            PomkotsAnimationController.forceAnimationReset(event.controller());
             return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".onground"));
         }
 
-        if (event.getAnimatable().onGround() || this.isBoundToRail() || this.actionController.getAction(ACT_WALL_JUMP).isInAction()) {
+        if (event.animatable().onGround() || this.isBoundToRail() || this.actionController.getAction(ACT_WALL_JUMP).isInAction()) {
             return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".nop"));
-        } else if (event.isMoving() && !event.getAnimatable().isBoost() && inAirTicks < 5 && this.getDeltaMovement().y <= 0) {
+        } else if (event.isMoving() && !event.animatable().isBoost() && inAirTicks < 5 && this.getDeltaMovement().y <= 0) {
             return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".nop"));
         } else {
             return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".flylegs"));
@@ -2814,7 +2822,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
     }
 
     @Override
-    protected PlayState controllAnimationRotation(AnimationState<PomkotsVehicleBase> event) {
+    protected PlayState controllAnimationRotation(AnimationTest<PomkotsVehicleBase> event) {
         if (isFlightMode()) {
             return event.setAndContinue(RawAnimation.begin()
                     .thenPlayAndHold("animation." + getMechName() + ".nop"));
@@ -2845,14 +2853,14 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             }
         } else {
             if (!this.actionController.isInActionAll()) {
-                event.getController().forceAnimationReset();
+                PomkotsAnimationController.forceAnimationReset(event.controller());
             }
             return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".nop"));
         }
     }
 
     @Override
-    protected PlayState controllAnimationWeapons(AnimationState<PomkotsVehicleBase> event) {
+    protected PlayState controllAnimationWeapons(AnimationTest<PomkotsVehicleBase> event) {
         return null;
     }
 
@@ -2892,7 +2900,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
 
     @Override
     protected void addExtraAnimationController(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "right_hand", 0, event -> {
+        controllers.add(new PomkotsAnimationController<Pmvc01Entity>("right_hand", 0, event -> {
             if (isArmWeaponSwapInProgress(true)) {
                 return event.setAndContinue(RawAnimation.begin().thenPlayAndHold(
                         "animation." + getMechName() + ".nop"));
@@ -2901,7 +2909,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                 var act = this.actionController.getAction(ACT_PLACE_BLOCK);
                 if (act.isInAction()) {
                     if (act.isOnStart()) {
-                        event.getController().forceAnimationReset();
+                        PomkotsAnimationController.forceAnimationReset(event.controller());
                     }
 
                     return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".w_build_place"));
@@ -2912,7 +2920,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             var relAct = this.actionController.getAction(ACT_RELOAD_RIGHT_HAND);
             if (relAct.isInAction()) {
                 if (relAct.isOnStart()) {
-                    event.getController().forceAnimationReset();
+                    PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
                 return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".w_reload_right_hand"));
             }
@@ -2923,7 +2931,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             }
             if (act.isInAction()) {
                 if (act.isOnStart()) {
-                    event.getController().forceAnimationReset();
+                    PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
 
                 return event.setAndContinue(getWeaponActionAnimation(act, "right"));
@@ -2938,7 +2946,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             this.registerAnimationSoundHandlers(soundKeyframeEvent);
         }));
 
-        controllers.add(new AnimationController<>(this, "left_hand", 0, event -> {
+        controllers.add(new PomkotsAnimationController<Pmvc01Entity>("left_hand", 0, event -> {
             if (isArmWeaponSwapInProgress(false)) {
                 return event.setAndContinue(RawAnimation.begin().thenPlayAndHold(
                         "animation." + getMechName() + ".nop"));
@@ -2946,7 +2954,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             var relAct = this.actionController.getAction(ACT_RELOAD_LEFT_HAND);
             if (relAct.isInAction()) {
                 if (relAct.isOnStart()) {
-                    event.getController().forceAnimationReset();
+                    PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
                 return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".w_reload_left_hand"));
             }
@@ -2957,7 +2965,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             }
             if (act.isInAction()) {
                 if (act.isOnStart()) {
-                    event.getController().forceAnimationReset();
+                    PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
 
                 return event.setAndContinue(getWeaponActionAnimation(act, "left"));
@@ -2972,17 +2980,17 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             this.registerAnimationSoundHandlers(soundKeyframeEvent);
         }));
 
-        controllers.add(new AnimationController<>(this, "right_shoulder", 1, event -> {
+        controllers.add(new PomkotsAnimationController<Pmvc01Entity>("right_shoulder", 1, event -> {
             var swapAct = this.actionController.getAction(ACT_SWAP_RIGHT_ARM_WEAPON);
             if (isArmWeaponSwapInProgress(true)) {
-                if (swapAct.isOnStart()) event.getController().forceAnimationReset();
+                if (swapAct.isOnStart()) PomkotsAnimationController.forceAnimationReset(event.controller());
                 return event.setAndContinue(RawAnimation.begin().thenPlay(
                         "animation." + getMechName() + ".w_arm_weapon_swap_right"));
             }
             var relAct = this.actionController.getAction(ACT_RELOAD_RIGHT_SHOULDER);
             if (relAct.isInAction()) {
                 if (relAct.isOnStart()) {
-                    event.getController().forceAnimationReset();
+                    PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
                 return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".w_reload_right_shoulder"));
             }
@@ -2993,7 +3001,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             }
             if (act.isInAction()) {
                 if (act.isOnStart()) {
-                    event.getController().forceAnimationReset();
+                    PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
 
                 return event.setAndContinue(getWeaponActionAnimation(act, "right"));
@@ -3008,17 +3016,17 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             this.registerAnimationSoundHandlers(soundKeyframeEvent);
         }));
 
-        controllers.add(new AnimationController<>(this, "left_shoulder", 1, event -> {
+        controllers.add(new PomkotsAnimationController<Pmvc01Entity>("left_shoulder", 1, event -> {
             var swapAct = this.actionController.getAction(ACT_SWAP_LEFT_ARM_WEAPON);
             if (isArmWeaponSwapInProgress(false)) {
-                if (swapAct.isOnStart()) event.getController().forceAnimationReset();
+                if (swapAct.isOnStart()) PomkotsAnimationController.forceAnimationReset(event.controller());
                 return event.setAndContinue(RawAnimation.begin().thenPlay(
                         "animation." + getMechName() + ".w_arm_weapon_swap_left"));
             }
             var relAct = this.actionController.getAction(ACT_RELOAD_LEFT_SHOULDER);
             if (relAct.isInAction()) {
                 if (relAct.isOnStart()) {
-                    event.getController().forceAnimationReset();
+                    PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
                 return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".w_reload_left_shoulder"));
             }
@@ -3029,7 +3037,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             }
             if (act.isInAction()) {
                 if (act.isOnStart()) {
-                    event.getController().forceAnimationReset();
+                    PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
 
                 return event.setAndContinue(getWeaponActionAnimation(act, "left"));
@@ -3102,8 +3110,8 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
     }
 
     @Override
-    protected void registerAnimationSoundHandlers(SoundKeyframeEvent event) {
-        var sound = event.getKeyframeData().getSound();
+    protected void registerAnimationSoundHandlers(KeyFrameEvent<?, SoundKeyframeData> event) {
+        var sound = event.keyframeData().getSound();
 
         if ("se_jump".equals(sound)) {
             this.playSoundEffect(PomkotsMechs.SE_JUMP_EVENT.get());
@@ -3134,20 +3142,20 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
         } else if ("se_lift".equals(sound)) {
             this.playSoundEffect(PomkotsMechs.SE_LIFT.get(), 1F);
         } else if ("se_reload".equals(sound)) {
-            if ("right_hand".equals(event.getController().getName())) {
+            if ("right_hand".equals(event.controller().getName())) {
                 spawnReloadParticles(new Vec3(-2,4,1.5), true);
-            } else if ("left_hand".equals(event.getController().getName())) {
+            } else if ("left_hand".equals(event.controller().getName())) {
                 spawnReloadParticles(new Vec3(2,4,1.5), false);
-            } else if ("right_shoulder".equals(event.getController().getName())) {
+            } else if ("right_shoulder".equals(event.controller().getName())) {
                 spawnReloadParticles(new Vec3(-1.5,5,-2), true);
-            } else if ("left_shoulder".equals(event.getController().getName())) {
+            } else if ("left_shoulder".equals(event.controller().getName())) {
                 spawnReloadParticles(new Vec3(1.5,5,-2), false);
             }
             this.playSoundEffect(PomkotsMechs.SE_RELOAD.get(), 1F);
         } else if ("se_weapon_swap".equals(sound)) {
-            if ("right_shoulder".equals(event.getController().getName())) {
+            if ("right_shoulder".equals(event.controller().getName())) {
                 spawnReloadParticles(new Vec3(-2,4,1.5), true, false);
-            } else if ("left_shoulder".equals(event.getController().getName())) {
+            } else if ("left_shoulder".equals(event.controller().getName())) {
                 spawnReloadParticles(new Vec3(2,4,1.5), false, false);
             }
             this.playSoundEffect(PomkotsMechs.SE_RELOAD.get(), 1F);
@@ -3265,7 +3273,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         this.addChestVehicleSaveData(compound);
         this.addAmmoSaveData(compound);
@@ -3279,11 +3287,11 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                 entityData.get(ARM_WEAPON_RACK_DEPLOYED_SIDES));
     }
 
-    private void addChestVehicleSaveData(CompoundTag compoundTag) {
-        if (this.getLootTable() != null) {
-            compoundTag.putString("LootTable", this.getLootTable().toString());
-            if (this.getLootTableSeed() != 0L) {
-                compoundTag.putLong("LootTableSeed", this.getLootTableSeed());
+    private void addChestVehicleSaveData(ValueOutput compoundTag) {
+        if (this.getChestLootTable() != null) {
+            compoundTag.store("LootTable", LootTable.KEY_CODEC, this.getChestLootTable());
+            if (this.getChestLootTableSeed() != 0L) {
+                compoundTag.putLong("LootTableSeed", this.getChestLootTableSeed());
             }
         } else {
             ContainerHelper.saveAllItems(compoundTag, this.getItemStacks());
@@ -3291,22 +3299,22 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
         this.readChestVehicleSaveData(compound);
 
-        this.setTextureColor(compound.getInt(PomkotsMechs.nbtName("TextureColor")));
+        this.setTextureColor(compound.getIntOr(PomkotsMechs.nbtName("TextureColor"), 0));
 
         this.syncAllParameter2Client(true);
 //        this.syncAllParameter2Client(false);
 
         this.readAmmoSaveData(compound);
 
-        this.fuel = compound.getInt(PomkotsMechs.nbtName("FuelNow"));
-        this.setBroken(compound.getBoolean(PomkotsMechs.nbtName("IsBroken")));
-        this.setLocked(compound.getBoolean(PomkotsMechs.nbtName("IsLocked")));
+        this.fuel = compound.getIntOr(PomkotsMechs.nbtName("FuelNow"), 0);
+        this.setBroken(compound.getBooleanOr(PomkotsMechs.nbtName("IsBroken"), false));
+        this.setLocked(compound.getBooleanOr(PomkotsMechs.nbtName("IsLocked"), false));
         entityData.set(ARM_WEAPON_RACK_DEPLOYED_SIDES,
-                compound.getInt(PomkotsMechs.nbtName("ArmWeaponRackDeployedSides")));
+                compound.getIntOr(PomkotsMechs.nbtName("ArmWeaponRackDeployedSides"), 0));
         // Flight attitude is intentionally transient. Never resume an
         // unloaded entity in a rolled or inverted state.
         entityData.set(FLIGHT_MODE, FlightMode.NORMAL.ordinal());
@@ -3318,11 +3326,12 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
         setNoGravity(false);
     }
 
-    void readChestVehicleSaveData(CompoundTag compoundTag) {
+    void readChestVehicleSaveData(ValueInput compoundTag) {
         this.clearItemStacks();
-        if (compoundTag.contains("LootTable", 8)) {
-            this.setLootTable(Identifier.parse(compoundTag.getString("LootTable")));
-            this.setLootTableSeed(compoundTag.getLong("LootTableSeed"));
+        Optional<ResourceKey<LootTable>> lootTableKey = compoundTag.read("LootTable", LootTable.KEY_CODEC);
+        if (lootTableKey.isPresent()) {
+            this.setChestLootTable(lootTableKey.get());
+            this.setChestLootTableSeed(compoundTag.getLongOr("LootTableSeed", 0L));
         } else {
             ContainerHelper.loadAllItems(compoundTag, this.getItemStacks());
         }
@@ -3350,7 +3359,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             del.onRemove(removalReason);
 
             if (ent.level() instanceof ServerLevel serverLevel && (removalReason == RemovalReason.UNLOADED_TO_CHUNK || removalReason == RemovalReason.UNLOADED_WITH_PLAYER)) {
-                PomkotsMechsSaveData.get(serverLevel).updateMech(ent.getUUID(), serverLevel.dimension(), new ChunkPos(ent.blockPosition()));
+                PomkotsMechsSaveData.get(serverLevel).updateMech(ent.getUUID(), serverLevel.dimension(), ChunkPos.containing(ent.blockPosition()));
             }
         }
     }
@@ -3393,7 +3402,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
     }
 
     @Override
-    public InteractionResult interact(Player player, InteractionHand interactionHand) {
+    public InteractionResult interact(Player player, InteractionHand interactionHand, Vec3 location) {
         ItemStack stack = player.getItemInHand(interactionHand);
         Level level = this.level();
 
@@ -3412,7 +3421,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
 
             player.setSprinting(false);
 
-            var res = super.interact(player, interactionHand);
+            var res = super.interact(player, interactionHand, location);
             this.tickAllParts();
 
             if (this.isServerSide() && InteractionResult.SUCCESS.equals(res)) {
@@ -3437,9 +3446,9 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
     public void healEffect(ServerLevel level) {
         // パーティクルを出す
         for (int i = 0; i < 5; i++) {
-            double dx = this.getX() + (level.random.nextDouble() - 0.5) * this.getBbWidth();
-            double dy = this.getY() + level.random.nextDouble() * this.getBbHeight();
-            double dz = this.getZ() + (level.random.nextDouble() - 0.5) * this.getBbWidth();
+            double dx = this.getX() + (level.getRandom().nextDouble() - 0.5) * this.getBbWidth();
+            double dy = this.getY() + level.getRandom().nextDouble() * this.getBbHeight();
+            double dz = this.getZ() + (level.getRandom().nextDouble() - 0.5) * this.getBbWidth();
             level.sendParticles(ParticleTypes.HAPPY_VILLAGER, dx, dy, dz, 1, 0.0, 0.1, 0.0, 0.1);
         }
     }
@@ -3471,9 +3480,9 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
     public void healEffectClient(Level level, LivingEntity target) {
         // パーティクルを出す
         for (int i = 0; i < 30; i++) {
-            double dx = target.getX() + (level.random.nextDouble() - 0.5) * target.getBbWidth();
-            double dy = target.getY() + level.random.nextDouble() * target.getBbHeight();
-            double dz = target.getZ() + (level.random.nextDouble() - 0.5) * target.getBbWidth();
+            double dx = target.getX() + (level.getRandom().nextDouble() - 0.5) * target.getBbWidth();
+            double dy = target.getY() + level.getRandom().nextDouble() * target.getBbHeight();
+            double dz = target.getZ() + (level.getRandom().nextDouble() - 0.5) * target.getBbWidth();
 
             level.addAlwaysVisibleParticle(
                     ParticleTypes.HAPPY_VILLAGER,
@@ -3488,9 +3497,9 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
     public void warpEffect(ServerLevel level) {
         // スパーク＋ポータル粒子をミックス
         for (int i = 0; i < 20; i++) {
-            double dx = this.getX() + (level.random.nextDouble() - 0.5) * this.getBbWidth();
-            double dy = this.getY() + level.random.nextDouble() * this.getBbHeight();
-            double dz = this.getZ() + (level.random.nextDouble() - 0.5) * this.getBbWidth();
+            double dx = this.getX() + (level.getRandom().nextDouble() - 0.5) * this.getBbWidth();
+            double dy = this.getY() + level.getRandom().nextDouble() * this.getBbHeight();
+            double dz = this.getZ() + (level.getRandom().nextDouble() - 0.5) * this.getBbWidth();
 
             // 転送エネルギーっぽいキラキラ（END_ROD）
             level.sendParticles(ParticleTypes.END_ROD, dx, dy, dz, 1, 0.0, 0.1, 0.0, 0.1);
@@ -3572,7 +3581,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
 
     private ItemStack getDatapadOfDriver(Player player) {
         if (player instanceof ServerPlayer serverPlayer && player.equals(this.getDrivingPassenger())) {
-            for (var stack: serverPlayer.getInventory().items) {
+            for (var stack: serverPlayer.getInventory().getNonEquipmentItems()) {
                 if (stack.getItem() instanceof PomkotsDatapadItem) {
                     return stack;
                 }
@@ -3609,19 +3618,19 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
 
     void unpackChestVehicleLootTable(@Nullable Player player) {
         MinecraftServer minecraftServer = this.level().getServer();
-        if (this.getLootTable() != null && minecraftServer != null) {
-            LootTable lootTable = minecraftServer.getLootData().getLootTable(this.getLootTable());
+        if (this.getChestLootTable() != null && minecraftServer != null) {
+            LootTable lootTable = minecraftServer.reloadableRegistries().getLootTable(this.getChestLootTable());
             if (player != null) {
-                CriteriaTriggers.GENERATE_LOOT.trigger((ServerPlayer)player, this.getLootTable());
+                CriteriaTriggers.GENERATE_LOOT.trigger((ServerPlayer)player, this.getChestLootTable());
             }
 
-            this.setLootTable((Identifier)null);
+            this.setChestLootTable((ResourceKey<LootTable>)null);
             LootParams.Builder builder = (new LootParams.Builder((ServerLevel)this.level())).withParameter(LootContextParams.ORIGIN, this.position());
             if (player != null) {
                 builder.withLuck(player.getLuck()).withParameter(LootContextParams.THIS_ENTITY, player);
             }
 
-            lootTable.fill(this, builder.create(LootContextParamSets.CHEST), this.getLootTableSeed());
+            lootTable.fill(this, builder.create(LootContextParamSets.CHEST), this.getChestLootTableSeed());
         }
 
     }
@@ -3693,11 +3702,11 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
     }
 
     @Override
-    public SlotAccess getSlot(int i) {
+    public @Nullable SlotAccess getSlot(int i) {
         return this.getChestVehicleSlot(i);
     }
 
-    SlotAccess getChestVehicleSlot(final int i) {
+    @Nullable SlotAccess getChestVehicleSlot(final int i) {
         return i >= 0 && i < this.getContainerSize() ? new SlotAccess() {
             public ItemStack get() {
                 return Pmvc01Entity.this.getChestVehicleItem(i);
@@ -3707,7 +3716,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                 Pmvc01Entity.this.setChestVehicleItem(i, itemStack);
                 return true;
             }
-        } : SlotAccess.NULL;
+        } : null; // PORT-NOTE(26.3): SlotAccess.NULL was removed; getSlot is @Nullable now
     }
 
     void setChestVehicleItem(int i, ItemStack itemStack) {
@@ -3723,23 +3732,25 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
         this.unpackChestVehicleLootTable(player);
     }
 
-    public Identifier getLootTable() {
+    // PORT-NOTE(26.3): renamed from getLootTable/setLootTable/getLootTableSeed/setLootTableSeed because
+    // Entity#getLootTable() now returns Optional<ResourceKey<LootTable>>; the key type is ResourceKey instead of an id.
+    public @Nullable ResourceKey<LootTable> getChestLootTable() {
         return this.lootTable;
     }
 
-    public long getLootTableSeed() {
+    public long getChestLootTableSeed() {
         return this.lootTableSeed;
     }
 
-    public void setLootTable(Identifier resourceLocation) {
-        this.lootTable = resourceLocation;
+    public void setChestLootTable(@Nullable ResourceKey<LootTable> lootTable) {
+        this.lootTable = lootTable;
     }
 
-    public void setLootTableSeed(long l) {
+    public void setChestLootTableSeed(long l) {
         this.lootTableSeed = l;
     }
 
-    private Identifier lootTable;
+    private @Nullable ResourceKey<LootTable> lootTable;
     private long lootTableSeed;
 
     public NonNullList<ItemStack> getItemStacks() {
@@ -3751,8 +3762,8 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
     }
 
     @Override
-    public void stopOpen(Player player) {
-        this.level().gameEvent(GameEvent.CONTAINER_CLOSE, this.position(), GameEvent.Context.of(player));
+    public void stopOpen(ContainerUser containerUser) {
+        this.level().gameEvent(GameEvent.CONTAINER_CLOSE, this.position(), GameEvent.Context.of(containerUser.getLivingEntity()));
 
     }
 
@@ -3772,18 +3783,18 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
         }
     }
 
-    protected void addAmmoSaveData(CompoundTag compound) {
+    protected void addAmmoSaveData(ValueOutput compound) {
         compound.putInt(PomkotsMechs.nbtName("BulletNum1"), this.ammoManagers.get(0).bulletNum);
         compound.putInt(PomkotsMechs.nbtName("BulletNum2"), this.ammoManagers.get(1).bulletNum);
         compound.putInt(PomkotsMechs.nbtName("BulletNum3"), this.ammoManagers.get(2).bulletNum);
         compound.putInt(PomkotsMechs.nbtName("BulletNum4"), this.ammoManagers.get(3).bulletNum);
     }
 
-    protected void readAmmoSaveData(CompoundTag compound) {
-        this.ammoManagers.get(0).bulletNum = compound.getInt(PomkotsMechs.nbtName("BulletNum1"));
-        this.ammoManagers.get(1).bulletNum = compound.getInt(PomkotsMechs.nbtName("BulletNum2"));
-        this.ammoManagers.get(2).bulletNum = compound.getInt(PomkotsMechs.nbtName("BulletNum3"));
-        this.ammoManagers.get(3).bulletNum = compound.getInt(PomkotsMechs.nbtName("BulletNum4"));
+    protected void readAmmoSaveData(ValueInput compound) {
+        this.ammoManagers.get(0).bulletNum = compound.getIntOr(PomkotsMechs.nbtName("BulletNum1"), 0);
+        this.ammoManagers.get(1).bulletNum = compound.getIntOr(PomkotsMechs.nbtName("BulletNum2"), 0);
+        this.ammoManagers.get(2).bulletNum = compound.getIntOr(PomkotsMechs.nbtName("BulletNum3"), 0);
+        this.ammoManagers.get(3).bulletNum = compound.getIntOr(PomkotsMechs.nbtName("BulletNum4"), 0);
 
         initializeAmmoManager(false);
     }
@@ -4083,7 +4094,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
 
     protected static final EntityDataAccessor<Boolean> BUILD_MODE = SynchedEntityData.defineId(Pmvc01Entity.class, EntityDataSerializers.BOOLEAN);
 
-    protected static final EntityDataAccessor<Optional<UUID>> HAVING_ENTITY = SynchedEntityData.defineId(Pmvc01Entity.class, EntityDataSerializers.OPTIONAL_UUID);
+    protected static final EntityDataAccessor<Optional<UUID>> HAVING_ENTITY = SynchedEntityData.defineId(Pmvc01Entity.class, PomkotsSerializers.OPTIONAL_UUID);
 
     protected static final EntityDataAccessor<Boolean> IS_GLIDING = SynchedEntityData.defineId(Pmvc01Entity.class, EntityDataSerializers.BOOLEAN);
     protected static final EntityDataAccessor<Boolean> IS_HOVERING = SynchedEntityData.defineId(Pmvc01Entity.class, EntityDataSerializers.BOOLEAN);
@@ -4105,91 +4116,91 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
 
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
 
-        this.entityData.define(P_HEAD, ItemStack.EMPTY);
-        this.entityData.define(P_ARMS, ItemStack.EMPTY);
-        this.entityData.define(P_BODY, ItemStack.EMPTY);
-        this.entityData.define(P_LEGS, ItemStack.EMPTY);
+        builder.define(P_HEAD, ItemStack.EMPTY);
+        builder.define(P_ARMS, ItemStack.EMPTY);
+        builder.define(P_BODY, ItemStack.EMPTY);
+        builder.define(P_LEGS, ItemStack.EMPTY);
 
-        this.entityData.define(P_GENERATOR, ItemStack.EMPTY);
-        this.entityData.define(P_BOOSTER, ItemStack.EMPTY);
+        builder.define(P_GENERATOR, ItemStack.EMPTY);
+        builder.define(P_BOOSTER, ItemStack.EMPTY);
 
-        this.entityData.define(W_RIGHT_ARM, ItemStack.EMPTY);
-        this.entityData.define(W_LEFT_ARM, ItemStack.EMPTY);
-        this.entityData.define(W_RIGHT_SHOULDER, ItemStack.EMPTY);
-        this.entityData.define(W_LEFT_SHOULDER, ItemStack.EMPTY);
+        builder.define(W_RIGHT_ARM, ItemStack.EMPTY);
+        builder.define(W_LEFT_ARM, ItemStack.EMPTY);
+        builder.define(W_RIGHT_SHOULDER, ItemStack.EMPTY);
+        builder.define(W_LEFT_SHOULDER, ItemStack.EMPTY);
 
-        this.entityData.define(W_EXTENSION1, ItemStack.EMPTY);
-        this.entityData.define(W_EXTENSION2, ItemStack.EMPTY);
+        builder.define(W_EXTENSION1, ItemStack.EMPTY);
+        builder.define(W_EXTENSION2, ItemStack.EMPTY);
 
-        this.entityData.define(DURABILITY, 0);
-        this.entityData.define(WEIGHT, 0);
-        this.entityData.define(MAX_WEIGHT, 0);
-        this.entityData.define(SPEED, 0F);
-        this.entityData.define(JUMP, 0F);
-        this.entityData.define(MAX_ENERGY, 0);
-        this.entityData.define(ENERGY_CHARGE_PER_TICK, 0F);
-        this.entityData.define(WORK_SEC_PER_FUEL, 0);
-        this.entityData.define(SPEED_MODIFIER_EVASION, 0F);
-        this.entityData.define(SPEED_MODIFIER_VERTICAL, 0F);
-        this.entityData.define(ENERGY_CONSUME_EVASION, 0);
-        this.entityData.define(ENERGY_CONSUME_VERTICAL, 0);
+        builder.define(DURABILITY, 0);
+        builder.define(WEIGHT, 0);
+        builder.define(MAX_WEIGHT, 0);
+        builder.define(SPEED, 0F);
+        builder.define(JUMP, 0F);
+        builder.define(MAX_ENERGY, 0);
+        builder.define(ENERGY_CHARGE_PER_TICK, 0F);
+        builder.define(WORK_SEC_PER_FUEL, 0);
+        builder.define(SPEED_MODIFIER_EVASION, 0F);
+        builder.define(SPEED_MODIFIER_VERTICAL, 0F);
+        builder.define(ENERGY_CONSUME_EVASION, 0);
+        builder.define(ENERGY_CONSUME_VERTICAL, 0);
 
-        this.entityData.define(HAS_LOCK_SOFT, false);
-        this.entityData.define(HAS_LOCK_HARD, false);
-        this.entityData.define(HAS_ARM_WEAPON_RACK, false);
-        this.entityData.define(HAS_FREE_SUPER_BOOST_ENERGY, false);
-        this.entityData.define(ARM_WEAPON_RACK_DEPLOYED_SIDES, 0);
-        this.entityData.define(ARM_WEAPON_SWAP_ACTIVE_SIDES, 0);
+        builder.define(HAS_LOCK_SOFT, false);
+        builder.define(HAS_LOCK_HARD, false);
+        builder.define(HAS_ARM_WEAPON_RACK, false);
+        builder.define(HAS_FREE_SUPER_BOOST_ENERGY, false);
+        builder.define(ARM_WEAPON_RACK_DEPLOYED_SIDES, 0);
+        builder.define(ARM_WEAPON_SWAP_ACTIVE_SIDES, 0);
 
-        this.entityData.define(RELOAD_RA, 0);
-        this.entityData.define(RELOAD_LA, 0);
-        this.entityData.define(RELOAD_RS, 0);
-        this.entityData.define(RELOAD_LS, 0);
+        builder.define(RELOAD_RA, 0);
+        builder.define(RELOAD_LA, 0);
+        builder.define(RELOAD_RS, 0);
+        builder.define(RELOAD_LS, 0);
 
-        this.entityData.define(FUEL_MAX, 0);
-        this.entityData.define(FUEL_NOW, 0);
+        builder.define(FUEL_MAX, 0);
+        builder.define(FUEL_NOW, 0);
 
-        this.entityData.define(REPAIR_KIT_NUM, 0);
+        builder.define(REPAIR_KIT_NUM, 0);
 
-        this.entityData.define(IS_BOUND_TO_RAIL, false);
+        builder.define(IS_BOUND_TO_RAIL, false);
 
-        this.entityData.define(TEXTURE_COLOR, 0);
+        builder.define(TEXTURE_COLOR, 0);
 
-        this.entityData.define(IS_BROKEN, false);
-        this.entityData.define(IS_LOCKED, false);
+        builder.define(IS_BROKEN, false);
+        builder.define(IS_LOCKED, false);
 
-        this.entityData.define(IS_OVER_HEAT, false);
+        builder.define(IS_OVER_HEAT, false);
 
-        this.entityData.define(IS_SUPER_BOOST, false);
-        this.entityData.define(IS_FLIGHT_SUPER_BOOST, false);
-        this.entityData.define(IS_FLIGHT_SUPER_BOOST_CHARGING, false);
-        this.entityData.define(FLIGHT_SUPER_BOOST_ENERGY_SNAPSHOT, Float.NaN);
+        builder.define(IS_SUPER_BOOST, false);
+        builder.define(IS_FLIGHT_SUPER_BOOST, false);
+        builder.define(IS_FLIGHT_SUPER_BOOST_CHARGING, false);
+        builder.define(FLIGHT_SUPER_BOOST_ENERGY_SNAPSHOT, Float.NaN);
 
-        this.entityData.define(SHOW_PLAYER_INV_SLOT, false);
+        builder.define(SHOW_PLAYER_INV_SLOT, false);
 
-        this.entityData.define(BUILD_MODE, false);
-        this.entityData.define(IS_GLIDING, false);
-        this.entityData.define(IS_HOVERING, false);
-        this.entityData.define(FLIGHT_MODE, FlightMode.NORMAL.ordinal());
-        this.entityData.define(FLIGHT_TRANSITION_FROM, FlightMode.NORMAL.ordinal());
-        this.entityData.define(FLIGHT_TRANSITION_TO, FlightMode.NORMAL.ordinal());
-        this.entityData.define(FLIGHT_TRANSITION_TICK, 0);
-        this.entityData.define(FLIGHT_TRANSITION_SKIP_FLIP, false);
-        this.entityData.define(FLIGHT_QX, 0.0F);
-        this.entityData.define(FLIGHT_QY, 0.0F);
-        this.entityData.define(FLIGHT_QZ, 0.0F);
-        this.entityData.define(FLIGHT_QW, 1.0F);
-        this.entityData.define(FLIGHT_EVASION_DIRECTION, 0);
-        this.entityData.define(KUTARA_SUSTAIN_ACTIVE_SLOTS, 0);
-        this.entityData.define(WEAPON_AIM_PITCH_RIGHT_HAND, 0.0F);
-        this.entityData.define(WEAPON_AIM_PITCH_LEFT_HAND, 0.0F);
-        this.entityData.define(WEAPON_AIM_PITCH_RIGHT_SHOULDER, 0.0F);
-        this.entityData.define(WEAPON_AIM_PITCH_LEFT_SHOULDER, 0.0F);
+        builder.define(BUILD_MODE, false);
+        builder.define(IS_GLIDING, false);
+        builder.define(IS_HOVERING, false);
+        builder.define(FLIGHT_MODE, FlightMode.NORMAL.ordinal());
+        builder.define(FLIGHT_TRANSITION_FROM, FlightMode.NORMAL.ordinal());
+        builder.define(FLIGHT_TRANSITION_TO, FlightMode.NORMAL.ordinal());
+        builder.define(FLIGHT_TRANSITION_TICK, 0);
+        builder.define(FLIGHT_TRANSITION_SKIP_FLIP, false);
+        builder.define(FLIGHT_QX, 0.0F);
+        builder.define(FLIGHT_QY, 0.0F);
+        builder.define(FLIGHT_QZ, 0.0F);
+        builder.define(FLIGHT_QW, 1.0F);
+        builder.define(FLIGHT_EVASION_DIRECTION, 0);
+        builder.define(KUTARA_SUSTAIN_ACTIVE_SLOTS, 0);
+        builder.define(WEAPON_AIM_PITCH_RIGHT_HAND, 0.0F);
+        builder.define(WEAPON_AIM_PITCH_LEFT_HAND, 0.0F);
+        builder.define(WEAPON_AIM_PITCH_RIGHT_SHOULDER, 0.0F);
+        builder.define(WEAPON_AIM_PITCH_LEFT_SHOULDER, 0.0F);
 
-        this.entityData.define(HAVING_ENTITY, Optional.empty());
+        builder.define(HAVING_ENTITY, Optional.empty());
     }
 
     public void setKutaraSustainActive(int weaponSlot, boolean active) {
@@ -4204,7 +4215,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             setSuperBoost(false);
             setNoGravity(true);
             setDeltaMovement(Vec3.ZERO);
-            hasImpulse = true;
+            needsSync = true;
         } else if (updated == 0 && !isHovering() && !isSuperBoost()) {
             setNoGravity(false);
         }
@@ -4710,10 +4721,10 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
         if (target == FlightMode.FLIGHT) {
             Vec3 velocity = getDeltaMovement();
             double horizontalSpeed = Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
-            if (onGround() || isInWaterOrBubble() || horizontalSpeed < 0.30D) {
+            if (onGround() || isInWaterOrBubbleLegacy() || horizontalSpeed < 0.30D) {
                 if (getDrivingPassenger() instanceof Player player) {
-                    player.displayClientMessage(
-                            Component.translatable("message.pomkotsmechs.flight.requires_airborne"), true);
+                    player.sendOverlayMessage(
+                    Component.translatable("message.pomkotsmechs.flight.requires_airborne"));
                 }
                 return;
             }
@@ -4781,7 +4792,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
         }
 
         if ((!hasFlightUnit() || isBroken() || getDrivingPassenger() == null
-                || (isFlightUnitMode() && isInWaterOrBubble())) && isFlightUnitMode()) {
+                || (isFlightUnitMode() && isInWaterOrBubbleLegacy())) && isFlightUnitMode()) {
             forceNormalFlightMode();
             return;
         }
@@ -4840,9 +4851,9 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                 (float)Math.toRadians(-getYRot())).add(position());
         for (int i = 0; i < 20; i++) {
             level().addParticle(PomkotsMechs.SPIRAL.get(),
-                    center.x + (level().random.nextDouble() - 0.5D) * 3.0D,
-                    center.y + level().random.nextDouble() * 3.0D,
-                    center.z + (level().random.nextDouble() - 0.5D) * 3.0D,
+                    center.x + (level().getRandom().nextDouble() - 0.5D) * 3.0D,
+                    center.y + level().getRandom().nextDouble() * 3.0D,
+                    center.z + (level().getRandom().nextDouble() - 0.5D) * 3.0D,
                     getId(), 0, 0);
         }
     }
@@ -4992,7 +5003,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                 }
             }
             setDeltaMovement(velocity);
-            hasImpulse = true;
+            needsSync = true;
             super.travelBypass(Vec3.ZERO);
             return;
         }
@@ -5073,7 +5084,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                     // --- 重力無効化
                     this.setNoGravity(true);
 
-                    this.hasImpulse = true;
+                    this.needsSync = true;
 
                     // travel() expects a relative movement-input vector, not an absolute
                     // world position. Let vanilla physics consume the velocity above once.
@@ -5139,7 +5150,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                     } else {
                         this.setSpeed(this.getWalkSpeed());
                     }
-                    this.hasImpulse = true;
+                    this.needsSync = true;
                 }
 
                 super.travelBypass(new Vec3(strafe, pos.y, forward));
@@ -5171,22 +5182,36 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
         }
     }
 
+    // PORT-NOTE(26.3): hurt() is final; split into hurtServer (server branch) and hurtClient (client branch).
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        if (this.isClientSide()) {
-            wasHurtClient = true;
-        } else if (isServerSide() && mechAutoController != null) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        if (mechAutoController != null) {
             mechAutoController.handleHurt(source, amount);
         }
 
         if (this.isBroken()) {
             if (isForceKillSource(source)) {
-                return super.hurt(source, amount);
+                return super.hurtServer(level, source, amount);
             } else {
                 return false;
             }
         } else {
-            return super.hurt(source, amount);
+            return super.hurtServer(level, source, amount);
+        }
+    }
+
+    @Override
+    public boolean hurtClient(DamageSource source) {
+        wasHurtClient = true;
+
+        if (this.isBroken()) {
+            if (isForceKillSource(source)) {
+                return super.hurtClient(source);
+            } else {
+                return false;
+            }
+        } else {
+            return super.hurtClient(source);
         }
     }
 
@@ -5202,11 +5227,11 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
     }
 
     @Override
-    protected void actuallyHurt(DamageSource damageSource, float f) {
+    protected void actuallyHurt(ServerLevel level, DamageSource damageSource, float f) {
         if (breakCompatible()) {
-            super.actuallyHurt(damageSource, f);
+            super.actuallyHurt(level, damageSource, f);
         } else {
-            f = calcActualDamage(damageSource, f);
+            f = calcActualDamage(level, damageSource, f);
 
             if (!isForceKillSource(damageSource) && f > this.getHealth()) {
                 this.setHealth(1);
@@ -5219,13 +5244,13 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                     }
                 }
             } else {
-                super.actuallyHurt(damageSource, f);
+                super.actuallyHurt(level, damageSource, f);
             }
         }
     }
 
-    protected float calcActualDamage(DamageSource damageSource, float f) {
-        if (!this.isInvulnerableTo(damageSource)) {
+    protected float calcActualDamage(ServerLevel level, DamageSource damageSource, float f) {
+        if (!this.isInvulnerableTo(level, damageSource)) {
             f = this.getDamageAfterArmorAbsorb(damageSource, f);
             f = this.getDamageAfterMagicAbsorb(damageSource, f);
             f = Math.max(f - this.getAbsorptionAmount(), 0.0F);
@@ -5253,13 +5278,21 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
         }
     }
 
+    // PORT-NOTE(26.3): checkInsideBlocks() is private now; isAffectedByBlocks() is the closest hook. It also skips
+    // stepOn() and the fire/freeze bookkeeping that 26.3 bundled into the same block-effects pass.
     @Override
-    protected void checkInsideBlocks() {
+    protected boolean isAffectedByBlocks() {
+        return false;
     }
 
     @Override
-    public boolean ignoreExplosion() {
+    public boolean ignoreExplosion(Explosion explosion) {
         return this.getDrivingPassenger() == null;
+    }
+
+    // PORT-NOTE(26.3): Entity#isInWaterOrBubble was removed; 1.20.1 body (water or bubble column)
+    private boolean isInWaterOrBubbleLegacy() {
+        return this.isInWater() || this.getInBlockState().is(Blocks.BUBBLE_COLUMN);
     }
 
     private void spawnDestructionParticles() {
@@ -5285,7 +5318,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
 
         // 一定確率で音も出す（例: 20%）
         if (random.nextFloat() < 1f) {
-            this.playSoundEffect(SoundEvents.GENERIC_EXPLODE);
+            this.playSoundEffect(SoundEvents.GENERIC_EXPLODE.value());
         }
     }
 

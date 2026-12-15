@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.projectile;
 
+import net.minecraft.world.item.ItemStack;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.items.MechCapsuleItem;
 import net.minecraft.core.Direction;
@@ -8,7 +9,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -23,7 +24,8 @@ public class MechCapsuleProjectileEntity extends ThrowableItemProjectile {
     }
 
     public MechCapsuleProjectileEntity(Level level, LivingEntity owner) {
-        super(PomkotsMechs.MECH_CAPSULE_PROJECTILE.get(), owner, level);
+        // PORT-NOTE(26.3): the (type, owner, level) constructor now needs the item; pass the default item as before.
+        super(PomkotsMechs.MECH_CAPSULE_PROJECTILE.get(), owner, level, new ItemStack(PomkotsMechs.MECH_CAPSULE_ITEM.get()));
     }
 
     @Override
@@ -46,7 +48,7 @@ public class MechCapsuleProjectileEntity extends ThrowableItemProjectile {
                         this.getDeltaMovement().normalize().reverse()
                 );
 
-                ent.moveTo(safePos);
+                ent.snapTo(safePos);
                 this.level().addFreshEntity(ent);
             }
 
@@ -75,7 +77,7 @@ public class MechCapsuleProjectileEntity extends ThrowableItemProjectile {
         double dy = incomingDir.y;
         double dz = incomingDir.z;
 
-        Direction hitDir = Direction.getNearest(
+        Direction hitDir = Direction.getApproximateNearest(
                 incomingDir.x,
                 incomingDir.y,
                 incomingDir.z
@@ -140,7 +142,7 @@ public class MechCapsuleProjectileEntity extends ThrowableItemProjectile {
 
         level.playLocalSound(
                 pos.x, pos.y, pos.z,
-                SoundEvents.GENERIC_EXPLODE,
+                SoundEvents.GENERIC_EXPLODE.value(),
                 SoundSource.BLOCKS,
                 0.5f,
                 1.2f,

@@ -1,5 +1,8 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss;
 
+import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -16,7 +19,6 @@ import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.PomkotsVehicleBase;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.BluePrintItem;
 import grcmcs.minecraft.mods.pomkotsmechs.util.ServerElectricSparkEffect;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
@@ -47,12 +49,13 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.GeoAnimatable;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.keyframe.event.SoundKeyframeEvent;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.state.KeyFrameEvent;
+import com.geckolib.cache.animation.keyframeevent.SoundKeyframeData;
+import com.geckolib.util.GeckoLibUtil;
 
 public abstract class BaseBossEntity extends GenericPomkotsMonsterPercistant implements GeoEntity, GeoAnimatable, PomkotsControllable {
     public static final float DEFAULT_SCALE = 1f;
@@ -81,7 +84,7 @@ public abstract class BaseBossEntity extends GenericPomkotsMonsterPercistant imp
         super(entityType, world);
 
         this.actionController = new BossActionController();
-        this.setMaxUpStep(getMechData().maxStepUp);
+        this.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(getMechData().maxStepUp);
         this.setSpeed(getMechData().speed);
         this.setPersistenceRequired();
         this.setNoGravity(false);
@@ -194,7 +197,7 @@ public abstract class BaseBossEntity extends GenericPomkotsMonsterPercistant imp
             }
 
             if (ent instanceof LivingEntity le) {
-                le.knockback(knockBack, kbVel.x, kbVel.z);
+                le.knockback(knockBack, kbVel.x, kbVel.z, this.damageSources().generic(), 0.0F);
 
                 DamageSource ds = this.damageSources().generic();
 
@@ -272,9 +275,18 @@ public abstract class BaseBossEntity extends GenericPomkotsMonsterPercistant imp
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (Utils.isSystemicDamage(source)) {
-            return super.hurt(source, amount);
+            return super.hurtServer(level, source, amount);
+        } else {
+            return false;
+        }
+    }
+
+    @Override
+    public boolean hurtClient(DamageSource source) {
+        if (Utils.isSystemicDamage(source)) {
+            return super.hurtClient(source);
         } else {
             return false;
         }
@@ -304,14 +316,17 @@ public abstract class BaseBossEntity extends GenericPomkotsMonsterPercistant imp
                     this.hateTargetGoal.addDamageHate(cause, amount);
                 }
             }
-            return super.hurt(source, amount);
+            // PORT-NOTE(26.3): super.hurt() is now split by side; call the matching super implementation directly.
+            return this.level() instanceof ServerLevel serverLevel
+                    ? super.hurtServer(serverLevel, source, amount)
+                    : super.hurtClient(source);
         }
     }
 
-    protected void actuallyHurt(DamageSource damageSource, float f) {
+    protected void actuallyHurt(ServerLevel level, DamageSource damageSource, float f) {
         float beforeRatio = getHealth() / getMaxHealth();
 
-        super.actuallyHurt(damageSource, f);
+        super.actuallyHurt(level, damageSource, f);
 
         if (level().isClientSide() || this.isStunning()) {
             return;
@@ -323,7 +338,7 @@ public abstract class BaseBossEntity extends GenericPomkotsMonsterPercistant imp
         int afterStage = (int)(afterRatio * 5F);
 
         if (afterStage != 4 && afterStage < beforeStage) {
-            this.goalSelector.getRunningGoals().forEach(WrappedGoal::stop);
+            this.goalSelector.getAvailableGoals().stream().filter(WrappedGoal::isRunning).forEach(WrappedGoal::stop);
             this.onSmallDown();
             if (!suppressHealthStageDrops) {
                 burstArmorDrops(1F, true);
@@ -338,10 +353,9 @@ public abstract class BaseBossEntity extends GenericPomkotsMonsterPercistant imp
             return;
         }
 
-        LootTable lootTable =
-                serverLevel.getServer()
-                        .getLootData()
-                        .getLootTable(getLootTable());
+        LootTable lootTable = getLootTable()
+                .map(key -> serverLevel.getServer().reloadableRegistries().getLootTable(key))
+                .orElse(LootTable.EMPTY);
 
         LootParams params = new LootParams.Builder(serverLevel)
                 .withParameter(
@@ -449,7 +463,7 @@ public abstract class BaseBossEntity extends GenericPomkotsMonsterPercistant imp
         }
     }
 
-    private final ServerBossEvent bossInfo = new ServerBossEvent(this.getDisplayName(), ServerBossEvent.BossBarColor.RED, ServerBossEvent.BossBarOverlay.PROGRESS);
+    private final ServerBossEvent bossInfo = new ServerBossEvent(Mth.createInsecureUUID(this.random), this.getDisplayName(), ServerBossEvent.BossBarColor.RED, ServerBossEvent.BossBarOverlay.PROGRESS);
 
     @Override
     public void startSeenByPlayer(ServerPlayer player) {
@@ -465,8 +479,8 @@ public abstract class BaseBossEntity extends GenericPomkotsMonsterPercistant imp
     }
 
     @Override
-    public void customServerAiStep() {
-        super.customServerAiStep();
+    public void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
         this.bossInfo.setProgress(this.getHealth() / this.getMaxHealth());
     }
 
@@ -551,7 +565,7 @@ public abstract class BaseBossEntity extends GenericPomkotsMonsterPercistant imp
     private boolean isActivated = true;
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         compound.putBoolean(PomkotsMechs.nbtName("BossActivated"), isActivated);
         compound.putBoolean(PomkotsMechs.nbtName("BossInactiveStanding"), isInactiveStanding());
@@ -561,25 +575,25 @@ public abstract class BaseBossEntity extends GenericPomkotsMonsterPercistant imp
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
 
         if (compound.contains(PomkotsMechs.nbtName("BossActivated"))) {
-            isActivated = compound.getBoolean(PomkotsMechs.nbtName("BossActivated"));
+            isActivated = compound.getBooleanOr(PomkotsMechs.nbtName("BossActivated"), false);
         } else {
             isActivated = true;
         }
 
         if (compound.contains(PomkotsMechs.nbtName("IsCarrying"))) {
-            isCarrying = compound.getBoolean(PomkotsMechs.nbtName("IsCarrying"));
+            isCarrying = compound.getBooleanOr(PomkotsMechs.nbtName("IsCarrying"), false);
         } else {
             isCarrying = false;
         }
 
-        setInactiveStanding(compound.getBoolean(PomkotsMechs.nbtName("BossInactiveStanding")));
+        setInactiveStanding(compound.getBooleanOr(PomkotsMechs.nbtName("BossInactiveStanding"), false));
 
-        suppressHealthStageDrops = compound.getBoolean(PomkotsMechs.nbtName("SuppressHealthStageDrops"));
-        suppressDeathDrops = compound.getBoolean(PomkotsMechs.nbtName("SuppressDeathDrops"));
+        suppressHealthStageDrops = compound.getBooleanOr(PomkotsMechs.nbtName("SuppressHealthStageDrops"), false);
+        suppressDeathDrops = compound.getBooleanOr(PomkotsMechs.nbtName("SuppressDeathDrops"), false);
     }
 
     public void setSuppressHealthStageDrops(boolean suppress) {
@@ -615,12 +629,12 @@ public abstract class BaseBossEntity extends GenericPomkotsMonsterPercistant imp
 
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(MODE, true);
-        this.entityData.define(AI_MODE, AI_MODE_BATTLE_PHASE_1);
-        this.entityData.define(STUN_POINT, 0);
-        this.entityData.define(INACTIVE_STANDING, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(MODE, true);
+        builder.define(AI_MODE, AI_MODE_BATTLE_PHASE_1);
+        builder.define(STUN_POINT, 0);
+        builder.define(INACTIVE_STANDING, false);
     }
 
     public void setInactiveStanding(boolean value) {
@@ -743,7 +757,7 @@ public abstract class BaseBossEntity extends GenericPomkotsMonsterPercistant imp
                         (STUN_MAX - STUN_STUN_START) / 20.0D
                 );
 
-                this.goalSelector.getRunningGoals().forEach(WrappedGoal::stop);
+                this.goalSelector.getAvailableGoals().stream().filter(WrappedGoal::isRunning).forEach(WrappedGoal::stop);
                 this.actionController.reset();
 
                 this.onStun();
@@ -833,12 +847,12 @@ public abstract class BaseBossEntity extends GenericPomkotsMonsterPercistant imp
     }
 
     @Override
-    public boolean ignoreExplosion() {
+    public boolean ignoreExplosion(Explosion explosion) {
         return true;
     }
 
     @Override
-    public boolean causeFallDamage(float f1, float f2, DamageSource damageSource) {
+    public boolean causeFallDamage(double f1, float f2, DamageSource damageSource) {
         return false;
     }
 
@@ -851,55 +865,59 @@ public abstract class BaseBossEntity extends GenericPomkotsMonsterPercistant imp
         return res || this.equals(ent);
     }
 
+    // PORT-NOTE(26.3): checkInsideBlocks() is private now; isAffectedByBlocks() is the closest hook. It also skips
+    // stepOn() and the in-rain/fire bookkeeping that run in the same pass.
     @Override
-    protected void checkInsideBlocks() {
+    protected boolean isAffectedByBlocks() {
+        return false;
     }
 
-    protected void playSounds(SoundKeyframeEvent event) {
-        if ("saber".equals(event.getKeyframeData().getSound())) {
+    protected void playSounds(KeyFrameEvent<?, SoundKeyframeData> event) {
+        if ("saber".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_SABER.get());
-        } else if ("missile".equals(event.getKeyframeData().getSound())) {
+        } else if ("missile".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_MISSILE_EVENT.get());
-        } else if ("canon".equals(event.getKeyframeData().getSound())) {
+        } else if ("canon".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_GRENADE_EVENT.get());
-        } else if ("dash".equals(event.getKeyframeData().getSound())) {
+        } else if ("dash".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_BOOSTER_EVENT.get());
-        } else if ("walk_large".equals(event.getKeyframeData().getSound())) {
+        } else if ("walk_large".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_WALK_LARGE.get());
-        } else if ("mech".equals(event.getKeyframeData().getSound())) {
+        } else if ("mech".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_MACHINE.get());
-        } else if ("jump".equals(event.getKeyframeData().getSound())) {
+        } else if ("jump".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_WALK_LARGE.get());
-        } else if ("onground".equals(event.getKeyframeData().getSound())) {
+        } else if ("onground".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_WALK_LARGE.get());
-        } else if ("gatling".equals(event.getKeyframeData().getSound())) {
+        } else if ("gatling".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_HIT_EVENT.get());
-        } else if ("stomp".equals(event.getKeyframeData().getSound())) {
+        } else if ("stomp".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_BOSSDOWN_EVENT.get());
-        } else if ("chainsaw".equals(event.getKeyframeData().getSound())) {
+        } else if ("chainsaw".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_CHAINSAW.get());
-        } else if ("impact1".equals(event.getKeyframeData().getSound())) {
+        } else if ("impact1".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_IMPACT_1.get());
-        } else if ("impact2".equals(event.getKeyframeData().getSound())) {
+        } else if ("impact2".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_IMPACT_2.get());
-        } else if ("laser1".equals(event.getKeyframeData().getSound())) {
+        } else if ("laser1".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_BEAM1.get());
-        } else if ("laser2".equals(event.getKeyframeData().getSound())) {
+        } else if ("laser2".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_BEAM2.get());
-        } else if ("grenade".equals(event.getKeyframeData().getSound())) {
+        } else if ("grenade".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_GRENADE_EVENT.get());
-        } else if ("gashon".equals(event.getKeyframeData().getSound())) {
+        } else if ("gashon".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_STEP.get());
-        } else if ("roller".equals(event.getKeyframeData().getSound())) {
+        } else if ("roller".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_ROLLER1.get(), 0.2F);
-        } else if ("charge".equals(event.getKeyframeData().getSound())) {
+        } else if ("charge".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_CHARGE.get());
-        } else if ("se_heri".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_heri".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_HERI.get());
         }
     }
 
-    @Override
+    // PORT-NOTE(26.3): Entity#getBoundingBoxForCulling() moved to EntityRenderer#getBoundingBoxForCulling(entity, partialTick);
+    // the boss renderers must delegate to this method.
     public AABB getBoundingBoxForCulling() {
         return this.getBoundingBox().inflate(20, 0.0, 20);
     }

@@ -1,5 +1,10 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.carrier;
 
+import com.mojang.serialization.Codec;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.entity.EntitySpawnReason;
 import grcmcs.minecraft.mods.pomkotsmechs.platform.RegistrySupplier;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.event.RaidControllerEntity;
@@ -28,15 +33,16 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.GeoAnimatable;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.keyframe.event.SoundKeyframeEvent;
-import software.bernie.geckolib.core.object.PlayState;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.state.KeyFrameEvent;
+import com.geckolib.cache.animation.keyframeevent.SoundKeyframeData;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.util.GeckoLibUtil;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -98,7 +104,7 @@ public class Pmc02Entity extends GenericPomkotsMonsterPercistant implements GeoE
                     for (String typeString: spawnTargetMobs) {
                         var type = Utils.getEntityType(typeString);
                         if (type != null) {
-                            var ent = type.get().create(this.level());
+                            var ent = type.get().create(this.level(), EntitySpawnReason.MOB_SUMMONED);
 
                             if (ent != null) {
                                 var pos = this.position();
@@ -140,54 +146,50 @@ public class Pmc02Entity extends GenericPomkotsMonsterPercistant implements GeoE
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         compound.putBoolean(PomkotsMechs.nbtName("IsCarrying"), isCarrying);
 
-        ListTag list = new ListTag();
+        ValueOutput.TypedOutputList<String> list = compound.list(PomkotsMechs.nbtName("SpawnTargetMobs"), Codec.STRING);
         for (String type : spawnTargetMobs) {
-            list.add(StringTag.valueOf(type));
+            list.add(type);
         }
-        compound.put(PomkotsMechs.nbtName("SpawnTargetMobs"), list);
 
         if (raidControllerEntityUUID != null) {
-            compound.putUUID(PomkotsMechs.nbtName("RaidControllerEntityUUID"), raidControllerEntityUUID);
+            compound.store(PomkotsMechs.nbtName("RaidControllerEntityUUID"), UUIDUtil.CODEC, raidControllerEntityUUID);
         } else {
-            compound.remove(PomkotsMechs.nbtName("RaidControllerEntityUUID"));
+            compound.discard(PomkotsMechs.nbtName("RaidControllerEntityUUID"));
         }
         if (missionSpawnContext != null) {
-            compound.put(PomkotsMechs.nbtName("MissionSpawnContext"), missionSpawnContext.save());
+            compound.store(PomkotsMechs.nbtName("MissionSpawnContext"), CompoundTag.CODEC, missionSpawnContext.save());
         }
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
 
         if (compound.contains(PomkotsMechs.nbtName("IsCarrying"))) {
-            isCarrying = compound.getBoolean(PomkotsMechs.nbtName("IsCarrying"));
+            isCarrying = compound.getBooleanOr(PomkotsMechs.nbtName("IsCarrying"), false);
         } else {
             isCarrying = false;
         }
 
         if (compound.contains(PomkotsMechs.nbtName("SpawnTargetMobs"))) {
             spawnTargetMobs.clear();
-            ListTag list = (ListTag) compound.get(PomkotsMechs.nbtName("SpawnTargetMobs"));
-            if (list != null) {
-                for (Tag t : list) {
-                    spawnTargetMobs.add(t.getAsString());
-                }
+            for (String t : compound.listOrEmpty(PomkotsMechs.nbtName("SpawnTargetMobs"), Codec.STRING)) {
+                spawnTargetMobs.add(t);
             }
         }
 
         if (compound.contains(PomkotsMechs.nbtName("RaidControllerEntityUUID"))) {
-            raidControllerEntityUUID = compound.getUUID(PomkotsMechs.nbtName("RaidControllerEntityUUID"));
+            raidControllerEntityUUID = compound.read(PomkotsMechs.nbtName("RaidControllerEntityUUID"), UUIDUtil.CODEC).orElse(null);
         } else {
             raidControllerEntityUUID = null;
         }
-        if (compound.contains(PomkotsMechs.nbtName("MissionSpawnContext"), Tag.TAG_COMPOUND)) {
-            missionSpawnContext = MissionSpawnContext.load(
-                    compound.getCompound(PomkotsMechs.nbtName("MissionSpawnContext")));
+        if (compound.contains(PomkotsMechs.nbtName("MissionSpawnContext"))) {
+            missionSpawnContext = compound.read(PomkotsMechs.nbtName("MissionSpawnContext"), CompoundTag.CODEC)
+                    .map(MissionSpawnContext::load).orElse(null);
         } else {
             missionSpawnContext = null;
         }
@@ -214,7 +216,7 @@ public class Pmc02Entity extends GenericPomkotsMonsterPercistant implements GeoE
         super.remove(reason);
     }
 
-    private final AnimationController<Pmc02Entity> trigger = new AnimationController<>(this, "action_controller", state -> PlayState.STOP)
+    private final AnimationController<Pmc02Entity> trigger = new AnimationController<Pmc02Entity>("action_controller", state -> PlayState.STOP)
             .triggerableAnim("appearFromGround", RawAnimation.begin().thenPlayAndHold("animation.bossbox.start"))
             .triggerableAnim("open", RawAnimation.begin().thenPlayAndHold("animation.bossbox.open"))
             .triggerableAnim("onground", RawAnimation.begin().thenPlayAndHold("animation.bossbox.onground"))
@@ -225,16 +227,16 @@ public class Pmc02Entity extends GenericPomkotsMonsterPercistant implements GeoE
         controllers.add(trigger);
     }
 
-    protected void registerAnimationSoundHandlers(SoundKeyframeEvent event) {
-        if ("raise1".equals(event.getKeyframeData().getSound())) {
+    protected void registerAnimationSoundHandlers(KeyFrameEvent<?, SoundKeyframeData> event) {
+        if ("raise1".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_PILEBUNKER_EVENT.get());
             this.spawnDirtParticlesSquare(this.level(), (int)(1 * scale), this.blockPosition());
-        } else if ("raise2".equals(event.getKeyframeData().getSound())) {
+        } else if ("raise2".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_EARTHBREAK_EVENT.get());
             this.spawnDirtParticlesSquare(this.level(), (int)(10 * scale), this.blockPosition());
-        } else if ("close".equals(event.getKeyframeData().getSound())) {
+        } else if ("close".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_BOSSBOXOPEN.get());
-        } else if ("se_bossdown".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_bossdown".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_BOSSDOWN_EVENT.get());
         }
     }
@@ -295,7 +297,9 @@ public class Pmc02Entity extends GenericPomkotsMonsterPercistant implements GeoE
     }
 
     @Override
-    public boolean causeFallDamage(float f1, float f2, DamageSource damageSource) {
+    public boolean causeFallDamage(double f1, float f2, DamageSource damageSource) {
         return false;
     }
 }
+
+

@@ -369,7 +369,7 @@ public class FinFunnelGoal extends SmallMobGoalBase {
         isHovering = false;
         hoverTimer = 0;
         mob.setDeltaMovement(escapeVelocity);
-        mob.hurtMarked = true;
+        mob.syncVelocity = true;
         return true;
     }
 

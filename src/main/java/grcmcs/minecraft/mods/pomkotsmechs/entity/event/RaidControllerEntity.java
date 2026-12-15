@@ -1,5 +1,13 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.event;
 
+import net.minecraft.world.level.Explosion;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.nbt.IntArrayTag;
+import net.minecraft.world.level.storage.ValueOutput;
+import grcmcs.minecraft.mods.pomkotsmechs.port.NbtBridge;
+import net.minecraft.world.level.storage.ValueInput;
 import grcmcs.minecraft.mods.pomkotsmechs.platform.RegistrySupplier;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.config.datapack.PomkotsDataPackManager;
@@ -16,7 +24,6 @@ import grcmcs.minecraft.mods.pomkotsmechs.sounds.bgm.ServerBGMTracker;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.*;
 import net.minecraft.network.chat.Component;
@@ -154,7 +161,7 @@ public class RaidControllerEntity extends LivingEntity {
         CompoundTag tag = new CompoundTag();
         tag.putString(nbt(NBT_START_TARGET_RAID_NAME), startTargetRaidName);
         if (raidOwnerUUID != null)
-            tag.putUUID(nbt(NBT_RAID_OWNER_UUID), raidOwnerUUID);
+            tag.store(nbt(NBT_RAID_OWNER_UUID), UUIDUtil.CODEC, raidOwnerUUID);
         if (raidFinalizeCommandSuccess != null)
             tag.putString(nbt(NBT_RAID_FINALIZE_CMD_SUCCESS), raidFinalizeCommandSuccess);
         if (raidFinalizeCommandFail != null)
@@ -163,7 +170,7 @@ public class RaidControllerEntity extends LivingEntity {
     }
 
     public static List<BaseBossEntity> getInactiveBossesAroundPos(Level level, BlockPos pos) {
-        AABB area = AABB.unitCubeFromLowerCorner(pos.getCenter()).inflate(40);
+        AABB area = AABB.unitCubeFromLowerCorner(Vec3.atCenterOf(pos)).inflate(40);
         return level.getEntitiesOfClass(BaseBossEntity.class, area)
                 .stream()
                 .filter(b -> b.getAiMode() == BaseBossEntity.AI_MODE_INACTIVE)
@@ -171,7 +178,7 @@ public class RaidControllerEntity extends LivingEntity {
     }
 
     public static List<Player> getPlayersAroundPos(Level level, BlockPos pos) {
-        AABB area = AABB.unitCubeFromLowerCorner(pos.getCenter()).inflate(100);
+        AABB area = AABB.unitCubeFromLowerCorner(Vec3.atCenterOf(pos)).inflate(100);
         return level.getEntitiesOfClass(Player.class, area);
     }
 
@@ -193,11 +200,13 @@ public class RaidControllerEntity extends LivingEntity {
         this.setNoGravity(true);
 
         this.timeBar = new ServerBossEvent(
+                Mth.createInsecureUUID(this.random),
                 Component.literal("Raid Time"),
                 BossEvent.BossBarColor.BLUE,
                 BossEvent.BossBarOverlay.PROGRESS
         );
         this.baseHpBar = new ServerBossEvent(
+                Mth.createInsecureUUID(this.random),
                 Component.literal("Target HP"),
                 BossEvent.BossBarColor.GREEN,
                 BossEvent.BossBarOverlay.PROGRESS
@@ -218,8 +227,12 @@ public class RaidControllerEntity extends LivingEntity {
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
-        super.readAdditionalSaveData(tag);
+    public void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        readLegacy(NbtBridge.toTag(input));
+    }
+
+    private void readLegacy(CompoundTag tag) {
 
         // 起動時設定
         startTargetRaidName     = readString(tag, NBT_START_TARGET_RAID_NAME);
@@ -230,18 +243,24 @@ public class RaidControllerEntity extends LivingEntity {
         // 実行状態
         currentRaidName         = readString(tag, NBT_CURRENT_RAID_NAME);
         raidTargetEntityUUID    = readUUID(tag, NBT_RAID_TARGET_ENTITY_UUID);
-        currentWaveIndex        = tag.contains(nbt(NBT_CURRENT_WAVE_INDEX))  ? tag.getInt(nbt(NBT_CURRENT_WAVE_INDEX))       : -1;
-        tickCounter             = tag.contains(nbt(NBT_TICK_COUNTER))         ? tag.getInt(nbt(NBT_TICK_COUNTER))             : -1;
-        spawnedMobsNum          = tag.contains(nbt(NBT_SPAWNED_MOBS_NUM))     ? tag.getInt(nbt(NBT_SPAWNED_MOBS_NUM))        : -1;
+        currentWaveIndex        = tag.contains(nbt(NBT_CURRENT_WAVE_INDEX))  ? tag.getIntOr(nbt(NBT_CURRENT_WAVE_INDEX), 0)       : -1;
+        tickCounter             = tag.contains(nbt(NBT_TICK_COUNTER))         ? tag.getIntOr(nbt(NBT_TICK_COUNTER), 0)             : -1;
+        spawnedMobsNum          = tag.contains(nbt(NBT_SPAWNED_MOBS_NUM))     ? tag.getIntOr(nbt(NBT_SPAWNED_MOBS_NUM), 0)        : -1;
         endEventWhenKilledAllMobs = tag.contains(nbt(NBT_END_EVENT_WHEN_KILLED_ALL))
-                && tag.getBoolean(nbt(NBT_END_EVENT_WHEN_KILLED_ALL));
+                && tag.getBooleanOr(nbt(NBT_END_EVENT_WHEN_KILLED_ALL), false);
 
         spawnedMobsTag = (ListTag) tag.get(nbt(NBT_SPAWNED_MOBS));
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
-        super.addAdditionalSaveData(tag);
+    public void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        CompoundTag tag = new CompoundTag();
+        writeLegacy(tag);
+        NbtBridge.putAll(output, tag);
+    }
+
+    private void writeLegacy(CompoundTag tag) {
 
         // 起動時設定
         writeString(tag, NBT_START_TARGET_RAID_NAME, startTargetRaidName);
@@ -264,18 +283,18 @@ public class RaidControllerEntity extends LivingEntity {
 
         ListTag list = new ListTag();
         for (Entity ent : spawnedMobs) {
-            list.add(NbtUtils.createUUID(ent.getUUID()));
+            list.add(new IntArrayTag(UUIDUtil.uuidToIntArray(ent.getUUID())));
         }
         tag.put(nbt(NBT_SPAWNED_MOBS), list);
     }
 
     // NBTヘルパー
     private static String readString(CompoundTag tag, String key) {
-        return tag.contains(nbt(key)) ? tag.getString(nbt(key)) : null;
+        return tag.contains(nbt(key)) ? tag.getStringOr(nbt(key), "") : null;
     }
 
     private static UUID readUUID(CompoundTag tag, String key) {
-        return tag.contains(nbt(key)) ? tag.getUUID(nbt(key)) : null;
+        return tag.contains(nbt(key)) ? tag.read(nbt(key), UUIDUtil.CODEC).orElse(null) : null;
     }
 
     private static void writeString(CompoundTag tag, String key, String value) {
@@ -284,7 +303,7 @@ public class RaidControllerEntity extends LivingEntity {
     }
 
     private static void writeUUID(CompoundTag tag, String key, UUID value) {
-        if (value != null) tag.putUUID(nbt(key), value);
+        if (value != null) tag.store(nbt(key), UUIDUtil.CODEC, value);
         else               tag.remove(nbt(key));
     }
 
@@ -366,7 +385,7 @@ public class RaidControllerEntity extends LivingEntity {
     private void setupRaidTarget(ServerLevel serverLevel) {
         switch (RaidType.of(raidDefinition.type)) {
             case DEFENSE -> {
-                RaidObjectiveEntity roe = PomkotsMechs.RAID_OBJECTIVE.get().create(serverLevel);
+                RaidObjectiveEntity roe = PomkotsMechs.RAID_OBJECTIVE.get().create(serverLevel, EntitySpawnReason.EVENT);
                 if (roe != null) {
                     BlockPos pos = this.blockPosition();
                     roe.setPos(pos.getX(), pos.getY(), pos.getZ());
@@ -613,7 +632,7 @@ public class RaidControllerEntity extends LivingEntity {
             BlockPos pos = parseBlockPos(st.position);
             if (pos == null || this.level() == null) continue;
 
-            Entity entity = type.get().create(this.level());
+            Entity entity = type.get().create(this.level(), EntitySpawnReason.EVENT);
             if (entity == null) continue;
 
             BlockPos offset = this.blockPosition();
@@ -650,10 +669,10 @@ public class RaidControllerEntity extends LivingEntity {
             var pos = findSpawnPos(maxHops, spawnSpace, (ServerLevel) level, center, random, event);
 
             if (pos.isPresent()) {
-                Entity mob = getRandomMobType(rand, mobTypeList).create(level);
+                Entity mob = getRandomMobType(rand, mobTypeList).create(level, EntitySpawnReason.EVENT);
                 if (mob == null) continue;
 
-                mob.moveTo(pos.get().getX() + 0.5, pos.get().getY(), pos.get().getZ() + 0.5, rand.nextFloat() * 360F, 0);
+                mob.snapTo(pos.get().getX() + 0.5, pos.get().getY(), pos.get().getZ() + 0.5, rand.nextFloat() * 360F, 0);
 
                 if (mob instanceof Mob m) {
                     if (opener != null) m.setTarget(opener);
@@ -740,10 +759,23 @@ public class RaidControllerEntity extends LivingEntity {
         }
     }
 
+    /**
+     * PORT-NOTE(26.3): LivingEntity.readAdditionalSaveData is protected and takes a ValueInput now. The SNBT is merged
+     * into the entity's current save data and loaded back (as /data merge entity does), so keys absent from the SNBT
+     * keep their current values instead of being reset to readAdditionalSaveData defaults.
+     */
+    public static void applyAdditionalSaveData(LivingEntity le, CompoundTag data) {
+        CompoundTag merged = NbtBridge.write(le.registryAccess(), le::saveWithoutId);
+        merged.merge(data);
+        UUID uuid = le.getUUID();
+        le.load(NbtBridge.read(le.registryAccess(), merged));
+        le.setUUID(uuid);
+    }
+
     private void applySnbt(Entity entity, String snbt) {
         if (snbt == null || !(entity instanceof LivingEntity le)) return;
         try {
-            le.readAdditionalSaveData(TagParser.parseTag(snbt));
+            RaidControllerEntity.applyAdditionalSaveData(le, TagParser.parseCompoundFully(snbt));
         } catch (Exception e) {
             PomkotsMechs.LOGGER.error("failed to parse snbt.", e);
         }
@@ -806,7 +838,7 @@ public class RaidControllerEntity extends LivingEntity {
             // NOP(Killしない)
         } else {
             for (Entity ent : spawnedMobs) {
-                if (ent != null && ent.isAlive()) ent.kill();
+                if (ent != null && ent.isAlive() && this.level() instanceof ServerLevel sl) ent.kill(sl);
             }
         }
 
@@ -835,7 +867,7 @@ public class RaidControllerEntity extends LivingEntity {
 
         spawnedMobs.clear();
         for (Tag t : spawnedMobsTag) {
-            UUID uuid = NbtUtils.loadUUID(t);
+            UUID uuid = UUIDUtil.uuidFromIntArray(((IntArrayTag) t).getAsIntArray());
             Entity ent = ((ServerLevel) this.level()).getEntity(uuid);
             if (ent != null) spawnedMobs.add(ent);
         }
@@ -910,7 +942,7 @@ public class RaidControllerEntity extends LivingEntity {
     private void runCommandAsOwner(String command, ServerPlayer player, ServerLevel serverLevel) {
         MinecraftServer server   = serverLevel.getServer();
         CommandSourceStack source = player.createCommandSourceStack()
-                .withPermission(4);
+                .withPermission(LevelBasedPermissionSet.OWNER);
         server.getCommands().performPrefixedCommand(source, command);
     }
 
@@ -922,11 +954,11 @@ public class RaidControllerEntity extends LivingEntity {
 //        }
 
         CommandSourceStack source = server.createCommandSourceStack()
-                .withPermission(4)              // OPレベル最大
+                .withPermission(LevelBasedPermissionSet.OWNER)              // OPレベル最大
                 .withSuppressedOutput()        // ログ汚したくないなら
                 .withEntity(player)
                 .withPosition(player.position())
-                .withLevel(player.serverLevel());
+                .withLevel(player.level());
 
         server.getCommands().performPrefixedCommand(source, command);
     }
@@ -985,14 +1017,13 @@ public class RaidControllerEntity extends LivingEntity {
     // -------------------------------------------------------------------------
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        return Utils.isSystemicDamage(source) && super.hurt(source, amount);
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        return Utils.isSystemicDamage(source) && super.hurtServer(level, source, amount);
     }
 
     @Override public boolean         displayFireAnimation()                          { return false; }
-    @Override public boolean         ignoreExplosion()                               { return true; }
+    @Override public boolean ignoreExplosion(Explosion explosion)                               { return true; }
     @Override public HumanoidArm     getMainArm()                                   { return null; }
-    @Override public Iterable<ItemStack> getArmorSlots()                            { return NonNullList.withSize(4, ItemStack.EMPTY); }
     @Override public ItemStack       getItemBySlot(EquipmentSlot slot)              { return ItemStack.EMPTY; }
     @Override public void            setItemSlot(EquipmentSlot slot, ItemStack stack) { }
 }

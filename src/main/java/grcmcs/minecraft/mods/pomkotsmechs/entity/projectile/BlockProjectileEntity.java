@@ -49,8 +49,8 @@ public class BlockProjectileEntity extends PomkotsThrowableProjectile {
     private BlockState cachedBlockState;
 
     @Override
-    protected void defineSynchedData() {
-        this.entityData.define(BLOCK_REGISTRY_NAME, "minecraft:air");
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(BLOCK_REGISTRY_NAME, "minecraft:air");
     }
 
     public void setBlock(Block block) {
@@ -62,7 +62,7 @@ public class BlockProjectileEntity extends PomkotsThrowableProjectile {
         if (this.cachedBlockState == null) {
             String registryName = this.entityData.get(BLOCK_REGISTRY_NAME);
 
-            Block block = BuiltInRegistries.BLOCK.get(Identifier.parse(registryName));
+            Block block = BuiltInRegistries.BLOCK.getValue(Identifier.parse(registryName));
             this.cachedBlockState = block != null ? block.defaultBlockState() : Blocks.AIR.defaultBlockState();
         }
         return this.cachedBlockState;

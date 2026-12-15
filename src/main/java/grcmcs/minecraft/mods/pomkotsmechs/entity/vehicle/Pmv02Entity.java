@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle;
 
+import grcmcs.minecraft.mods.pomkotsmechs.geo.PomkotsAnimationController;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.input.DriverInput;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.BlockMassEntity;
@@ -29,12 +30,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.AnimationState;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.keyframe.event.SoundKeyframeEvent;
-import software.bernie.geckolib.core.object.PlayState;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.state.KeyFrameEvent;
+import com.geckolib.cache.animation.keyframeevent.SoundKeyframeData;
+import com.geckolib.animation.object.PlayState;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -93,7 +94,7 @@ public class Pmv02Entity extends PomkotsVehicleBase {
             if (heldBlockMassEntity != null) {
                 var offset = this.position();
                 heldBlockMassEntity.setPos(offset.x, offset.y + BLOCK_OFFSET_Y, offset.z);
-                heldBlockMassEntity.hasImpulse = true;
+                heldBlockMassEntity.needsSync = true;
             }
         }
     }
@@ -352,7 +353,7 @@ public class Pmv02Entity extends PomkotsVehicleBase {
         Item mainHandItem = mainHandStack.getItem();
 
         // プレイヤーのインベントリ内を走査
-        for (ItemStack stack : player.getInventory().items) {
+        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
             if (stack != mainHandStack && stack.getItem() == mainHandItem) {
                 stacks.add(stack);
 
@@ -612,15 +613,15 @@ public class Pmv02Entity extends PomkotsVehicleBase {
     }
 
     @Override
-    protected PlayState controllAnimationWeapons(AnimationState<PomkotsVehicleBase> event) {
+    protected PlayState controllAnimationWeapons(AnimationTest<PomkotsVehicleBase> event) {
         if (this.actionController.getAction(ACT_LIFT_BLOCK).isInAction()) {
             if (this.actionController.getAction(ACT_LIFT_BLOCK).isOnStart()) {
-                event.getController().forceAnimationReset();
+                PomkotsAnimationController.forceAnimationReset(event.controller());
             }
             return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".raise"));
         } else if (this.actionController.getAction(ACT_THROW).isInAction()) {
             if (this.actionController.getAction(ACT_THROW).isOnStart()) {
-                event.getController().forceAnimationReset();
+                PomkotsAnimationController.forceAnimationReset(event.controller());
             }
             return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".throw"));
 
@@ -631,14 +632,14 @@ public class Pmv02Entity extends PomkotsVehicleBase {
 
     @Override
     protected void addExtraAnimationController(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "continuous", 0, event -> {
+        controllers.add(new PomkotsAnimationController<Pmv02Entity>("continuous", 0, event -> {
             if (this.isHoldingBlockMassEntity) {
                 return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".keep"));
             }
 
             if (this.actionController.getAction(ACT_NEEDLE).isInAction()) {
                 if (this.actionController.getAction(ACT_NEEDLE).isOnStart()) {
-                    event.getController().forceAnimationReset();
+                    PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
 
                 if (!this.actionController.getAction(ACT_NEEDLE).isInFire()) {
@@ -648,7 +649,7 @@ public class Pmv02Entity extends PomkotsVehicleBase {
                 }
             } else if (this.actionController.getAction(ACT_DRILL).isInAction()) {
                 if (this.actionController.getAction(ACT_DRILL).isOnStart()) {
-                    event.getController().forceAnimationReset();
+                    PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
 
                 if (!this.actionController.getAction(ACT_DRILL).isInFire()) {
@@ -658,7 +659,7 @@ public class Pmv02Entity extends PomkotsVehicleBase {
                 }
             } else if (this.actionController.getAction(ACT_HUMMER).isInAction()) {
                 if (this.actionController.getAction(ACT_HUMMER).isOnStart()) {
-                    event.getController().forceAnimationReset();
+                    PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
 
                 if (!this.actionController.getAction(ACT_HUMMER).isInFire()) {
@@ -668,7 +669,7 @@ public class Pmv02Entity extends PomkotsVehicleBase {
                 }
             } else if (this.actionController.getAction(ACT_ROLLER).isInAction()) {
                 if (this.actionController.getAction(ACT_ROLLER).isOnStart()) {
-                    event.getController().forceAnimationReset();
+                    PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
 
                 if (!this.actionController.getAction(ACT_ROLLER).isInFire()) {
@@ -678,7 +679,7 @@ public class Pmv02Entity extends PomkotsVehicleBase {
                 }
             } else if (this.actionController.getAction(ACT_PLACE).isInAction()) {
                 if (this.actionController.getAction(ACT_PLACE).isOnStart()) {
-                    event.getController().forceAnimationReset();
+                    PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
 
                 if (!this.actionController.getAction(ACT_PLACE).isInFire()) {
@@ -688,7 +689,7 @@ public class Pmv02Entity extends PomkotsVehicleBase {
                 }
             }  else if (this.actionController.getAction(ACT_BLOCKINJECT).isInAction()) {
                 if (this.actionController.getAction(ACT_BLOCKINJECT).isOnStart()) {
-                    event.getController().forceAnimationReset();
+                    PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
 
                 if (!this.actionController.getAction(ACT_BLOCKINJECT).isInFire()) {
@@ -698,7 +699,7 @@ public class Pmv02Entity extends PomkotsVehicleBase {
                 }
             } else if (this.actionController.getAction(ACT_VACUME).isInAction()) {
                 if (this.actionController.getAction(ACT_VACUME).isOnStart()) {
-                    event.getController().forceAnimationReset();
+                    PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
 
                 if (!this.actionController.getAction(ACT_VACUME).isInFire()) {
@@ -716,34 +717,34 @@ public class Pmv02Entity extends PomkotsVehicleBase {
     }
 
     @Override
-    protected void registerAnimationSoundHandlers(SoundKeyframeEvent event) {
-        if ("se_jump".equals(event.getKeyframeData().getSound())) {
+    protected void registerAnimationSoundHandlers(KeyFrameEvent<?, SoundKeyframeData> event) {
+        if ("se_jump".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_JUMP_EVENT.get());
-        } else if ("se_booster".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_booster".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_BOOSTER_EVENT.get());
-        } else if ("se_onground".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_onground".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_JUMP_EVENT.get());
-        } else if ("se_drill1".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_drill1".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_DRILL1.get());
-        } else if ("se_drill2".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_drill2".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_DRILL2.get());
-        } else if ("se_hummer1".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_hummer1".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_HUMMER1.get());
-        } else if ("se_hummer2".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_hummer2".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_HUMMER2.get());
-        } else if ("se_lift".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_lift".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_LIFT.get());
-        } else if ("se_needle".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_needle".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_NEEDLE.get());
-        } else if ("se_roller1".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_roller1".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_ROLLER1.get());
-        } else if ("se_roller2".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_roller2".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_ROLLER2.get());
-        } else if ("se_step".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_step".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_STEP.get());
-        } else if ("se_throw".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_throw".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_THROW.get());
-        } else if ("se_water".equals(event.getKeyframeData().getSound())) {
+        } else if ("se_water".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_WATER.get());
         }
     }

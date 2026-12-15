@@ -1,5 +1,13 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.event;
 
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.nbt.IntArrayTag;
+import net.minecraft.util.Mth;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.world.level.storage.ValueOutput;
+import grcmcs.minecraft.mods.pomkotsmechs.port.NbtBridge;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.Explosion;
 import grcmcs.minecraft.mods.pomkotsmechs.platform.RegistrySupplier;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.config.datapack.PomkotsDataPackManager;
@@ -16,7 +24,6 @@ import grcmcs.minecraft.mods.pomkotsmechs.sounds.bgm.ServerBGMTracker;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.*;
 import net.minecraft.network.chat.Component;
@@ -82,7 +89,7 @@ public class RaidControllerEntityBack extends LivingEntity {
     public static @NotNull CompoundTag buildCompoundTag(String startTargetRaidName, UUID raidOwnerUUID, String raidFinalizeCommandSuccess, String raidFinalizeCommandFail) {
         CompoundTag tag = new CompoundTag();
         tag.putString(PomkotsMechs.nbtName("StartTargetRaidName"), startTargetRaidName);
-        if (raidOwnerUUID != null) tag.putUUID(PomkotsMechs.nbtName("RaidOwnerUUID"), raidOwnerUUID);
+        if (raidOwnerUUID != null) tag.store(PomkotsMechs.nbtName("RaidOwnerUUID"), UUIDUtil.CODEC, raidOwnerUUID);
         if (raidFinalizeCommandSuccess != null) tag.putString(PomkotsMechs.nbtName("RaidFinalizeCommandSuccess"), raidFinalizeCommandSuccess);
         if (raidFinalizeCommandFail != null) tag.putString(PomkotsMechs.nbtName("RaidFinalizeCommandFail"), raidFinalizeCommandFail);
         return tag;
@@ -108,11 +115,13 @@ public class RaidControllerEntityBack extends LivingEntity {
         this.raidDefinition = null;
         this.raidTargetEntity = null;
         this.timeBar = new ServerBossEvent(
+                Mth.createInsecureUUID(this.random),
                 Component.literal("Raid Time"),
                 BossEvent.BossBarColor.BLUE,
                 BossEvent.BossBarOverlay.PROGRESS
         );
         this.baseHpBar = new ServerBossEvent(
+                Mth.createInsecureUUID(this.random),
                 Component.literal("Target HP"),
                 BossEvent.BossBarColor.GREEN,
                 BossEvent.BossBarOverlay.PROGRESS
@@ -134,57 +143,67 @@ public class RaidControllerEntityBack extends LivingEntity {
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
-        super.readAdditionalSaveData(tag);
+    public void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        readLegacy(NbtBridge.toTag(input));
+    }
+
+    private void readLegacy(CompoundTag tag) {
 
         // スタート時に設定する必要があるタグ
         if (tag.contains(PomkotsMechs.nbtName("StartTargetRaidName"))) {
-            startTargetRaidName = tag.getString(PomkotsMechs.nbtName("StartTargetRaidName"));
+            startTargetRaidName = tag.getStringOr(PomkotsMechs.nbtName("StartTargetRaidName"), "");
         }
 
         if (tag.contains(PomkotsMechs.nbtName("RaidOwnerUUID"))) {
-            raidOwnerUUID = tag.getUUID(PomkotsMechs.nbtName("RaidOwnerUUID"));
+            raidOwnerUUID = tag.read(PomkotsMechs.nbtName("RaidOwnerUUID"), UUIDUtil.CODEC).orElse(null);
         }
 
         if (tag.contains(PomkotsMechs.nbtName("RaidFinalizeCommandSuccess"))) {
-            raidFinalizeCommandSuccess = tag.getString(PomkotsMechs.nbtName("RaidFinalizeCommandSuccess"));
+            raidFinalizeCommandSuccess = tag.getStringOr(PomkotsMechs.nbtName("RaidFinalizeCommandSuccess"), "");
         }
 
         if (tag.contains(PomkotsMechs.nbtName("RaidFinalizeCommandFail"))) {
-            raidFinalizeCommandFail = tag.getString(PomkotsMechs.nbtName("RaidFinalizeCommandFail"));
+            raidFinalizeCommandFail = tag.getStringOr(PomkotsMechs.nbtName("RaidFinalizeCommandFail"), "");
         }
 
         // 開始後に実行状況を保存しておくためのタグ（外から設定することはない）
         if (tag.contains(PomkotsMechs.nbtName("CurrentRaidName"))) {
-            currentRaidName = tag.getString(PomkotsMechs.nbtName("CurrentRaidName"));
+            currentRaidName = tag.getStringOr(PomkotsMechs.nbtName("CurrentRaidName"), "");
         }
 
         if (tag.contains(PomkotsMechs.nbtName("RaidTargetEntityUUID"))) {
-            raidTargetEntityUUID = tag.getUUID(PomkotsMechs.nbtName("RaidTargetEntityUUID"));
+            raidTargetEntityUUID = tag.read(PomkotsMechs.nbtName("RaidTargetEntityUUID"), UUIDUtil.CODEC).orElse(null);
         }
 
         if (tag.contains(PomkotsMechs.nbtName("CurrentWaveIndex"))) {
-            currentWaveIndex = tag.getInt(PomkotsMechs.nbtName("CurrentWaveIndex"));
+            currentWaveIndex = tag.getIntOr(PomkotsMechs.nbtName("CurrentWaveIndex"), 0);
         }
 
         if (tag.contains(PomkotsMechs.nbtName("TickCounter"))) {
-            tickCounter = tag.getInt(PomkotsMechs.nbtName("TickCounter"));
+            tickCounter = tag.getIntOr(PomkotsMechs.nbtName("TickCounter"), 0);
         }
 
         if (tag.contains(PomkotsMechs.nbtName("EndEventWhenKilledAllMobs"))) {
-            endEventWhenKilledAllMobs = tag.getBoolean(PomkotsMechs.nbtName("EndEventWhenKilledAllMobs"));
+            endEventWhenKilledAllMobs = tag.getBooleanOr(PomkotsMechs.nbtName("EndEventWhenKilledAllMobs"), false);
         }
 
         if (tag.contains(PomkotsMechs.nbtName("SpawnedMobsNum"))) {
-            spawnedMobsNum = tag.getInt(PomkotsMechs.nbtName("SpawnedMobsNum"));
+            spawnedMobsNum = tag.getIntOr(PomkotsMechs.nbtName("SpawnedMobsNum"), 0);
         }
 
         this.spawnedMobsTag = (ListTag) tag.get(PomkotsMechs.nbtName("SpawnedMobs"));
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
-        super.addAdditionalSaveData(tag);
+    public void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        CompoundTag tag = new CompoundTag();
+        writeLegacy(tag);
+        NbtBridge.putAll(output, tag);
+    }
+
+    private void writeLegacy(CompoundTag tag) {
 
         // スタート時に設定する必要があるタグ
         if (this.startTargetRaidName != null) {
@@ -194,7 +213,7 @@ public class RaidControllerEntityBack extends LivingEntity {
         }
 
         if (this.raidOwnerUUID != null) {
-            tag.putUUID(PomkotsMechs.nbtName("RaidOwnerUUID"), raidOwnerUUID);
+            tag.store(PomkotsMechs.nbtName("RaidOwnerUUID"), UUIDUtil.CODEC, raidOwnerUUID);
         } else {
             tag.remove(PomkotsMechs.nbtName("RaidOwnerUUID"));
         }
@@ -219,7 +238,7 @@ public class RaidControllerEntityBack extends LivingEntity {
         }
 
         if (this.raidTargetEntityUUID != null) {
-            tag.putUUID(PomkotsMechs.nbtName("RaidTargetEntityUUID"), raidTargetEntityUUID);
+            tag.store(PomkotsMechs.nbtName("RaidTargetEntityUUID"), UUIDUtil.CODEC, raidTargetEntityUUID);
         } else {
             tag.remove(PomkotsMechs.nbtName("RaidTargetEntityUUID"));
         }
@@ -244,7 +263,7 @@ public class RaidControllerEntityBack extends LivingEntity {
 
         ListTag list = new ListTag();
         for (Entity ent : spawnedMobs) {
-            list.add(NbtUtils.createUUID(ent.getUUID()));
+            list.add(new IntArrayTag(UUIDUtil.uuidToIntArray(ent.getUUID())));
         }
         tag.put(PomkotsMechs.nbtName("SpawnedMobs"), list);
 
@@ -262,7 +281,7 @@ public class RaidControllerEntityBack extends LivingEntity {
 
             if (spawnedMobsTag != null) {
                 for (Tag t : spawnedMobsTag) {
-                    UUID uuid = NbtUtils.loadUUID(t);
+                    UUID uuid = UUIDUtil.uuidFromIntArray(((IntArrayTag) t).getAsIntArray());
                     var ent = ((ServerLevel)this.level()).getEntity(uuid);
 
                     if (ent != null) {
@@ -312,7 +331,7 @@ public class RaidControllerEntityBack extends LivingEntity {
                 }
 
                 if ("defense".equals(this.raidDefinition.type)) {
-                    RaidObjectiveEntity roe = PomkotsMechs.RAID_OBJECTIVE.get().create(serverLevel);
+                    RaidObjectiveEntity roe = PomkotsMechs.RAID_OBJECTIVE.get().create(serverLevel, EntitySpawnReason.EVENT);
                     if (roe != null) {
                         var pos = this.blockPosition();
                         roe.setPos(pos.getX(), pos.getY(), pos.getZ());
@@ -511,7 +530,7 @@ public class RaidControllerEntityBack extends LivingEntity {
         if (this.level() instanceof ServerLevel sl) {
             for (Entity ent: spawnedMobs) {
                 if (ent != null && ent.isAlive()) {
-                    ent.kill();
+                    ent.kill(sl);
                 }
             }
             spawnedMobs.clear();
@@ -647,7 +666,7 @@ public class RaidControllerEntityBack extends LivingEntity {
                     var pos = parseBlockPos(st.position);
 
                     if (pos != null && this.level() != null) {
-                        Entity entity = type.get().create(this.level());
+                        Entity entity = type.get().create(this.level(), EntitySpawnReason.EVENT);
                         if (entity != null) {
                             var offset = this.blockPosition();
                             entity.setPos(
@@ -658,7 +677,7 @@ public class RaidControllerEntityBack extends LivingEntity {
 
                             if (st.snbt != null && entity instanceof LivingEntity le) {
                                 try {
-                                    le.readAdditionalSaveData(TagParser.parseTag(st.snbt));
+                                    RaidControllerEntity.applyAdditionalSaveData(le, TagParser.parseCompoundFully(st.snbt));
                                 } catch (Exception e) {
                                     PomkotsMechs.LOGGER.error("failed to parse snbt.", e);
                                 }
@@ -723,9 +742,9 @@ public class RaidControllerEntityBack extends LivingEntity {
 //                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                 int y = findSpawnY(level, x, centerPos.getY(), z, new AABB(0,0,0,10,10,10));
 
-                Entity mob = getRandomMobType(rand, mobTypeList).create(level);
+                Entity mob = getRandomMobType(rand, mobTypeList).create(level, EntitySpawnReason.EVENT);
                 if (mob != null) {
-                    mob.moveTo(x + 0.5, y, z + 0.5, rand.nextFloat() * 360F, 0);
+                    mob.snapTo(x + 0.5, y, z + 0.5, rand.nextFloat() * 360F, 0);
 
                     if (mob instanceof Mob m) {
                         if (opener != null) {
@@ -907,9 +926,9 @@ public class RaidControllerEntityBack extends LivingEntity {
     // そのほか
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (Utils.isSystemicDamage(source)) {
-            return super.hurt(source, amount);
+            return super.hurtServer(level, source, amount);
         } else {
             return false;
         }
@@ -920,10 +939,6 @@ public class RaidControllerEntityBack extends LivingEntity {
         return false;
     }
 
-    @Override
-    public Iterable<ItemStack> getArmorSlots() {
-        return NonNullList.withSize(4, ItemStack.EMPTY);
-    }
 
     @Override
     public ItemStack getItemBySlot(EquipmentSlot equipmentSlot) {
@@ -936,7 +951,7 @@ public class RaidControllerEntityBack extends LivingEntity {
     }
 
     @Override
-    public boolean ignoreExplosion() {
+    public boolean ignoreExplosion(Explosion explosion) {
         return true;
     }
 

@@ -3,10 +3,8 @@ package grcmcs.minecraft.mods.pomkotsmechs.entity.projectile;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.util.FireworkUtils;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -28,13 +26,13 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.GeoAnimatable;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.util.GeckoLibUtil;
 
 public class PresentBoxEntity extends LivingEntity implements GeoEntity, GeoAnimatable {
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
@@ -68,7 +66,7 @@ public class PresentBoxEntity extends LivingEntity implements GeoEntity, GeoAnim
 //            this.move(MoverType.SELF, this.getDeltaMovement());
 //            this.setDeltaMovement(this.getDeltaMovement().multiply(0.98, 0.98, 0.98));
 //        }
-        this.hasImpulse = true;
+        this.needsSync = true;
         if (this.onGround() && openCount == 0) {
             openCount = 1;
         }
@@ -93,14 +91,14 @@ public class PresentBoxEntity extends LivingEntity implements GeoEntity, GeoAnim
     }
 
     @Override
-    public InteractionResult interact(Player p, InteractionHand h) {
+    public InteractionResult interact(Player p, InteractionHand h, Vec3 location) {
         openCount = 1;
         return InteractionResult.SUCCESS;
     }
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "rotation", 0, event -> {
+        controllers.add(new AnimationController<>("rotation", 0, event -> {
             if (openCount > 0) {
                 return event.setAndContinue(RawAnimation.begin().thenLoop("animation.presentbox.open1"));
             } else if (openCount < 0) {
@@ -131,14 +129,10 @@ public class PresentBoxEntity extends LivingEntity implements GeoEntity, GeoAnim
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
     }
 
-    @Override
-    public Iterable<ItemStack> getArmorSlots() {
-        return NonNullList.withSize(4, ItemStack.EMPTY);
-    }
 
     @Override
     public ItemStack getItemBySlot(EquipmentSlot equipmentSlot) {
@@ -151,7 +145,7 @@ public class PresentBoxEntity extends LivingEntity implements GeoEntity, GeoAnim
     }
 
     @Override
-    public boolean causeFallDamage(float f1, float f2, DamageSource damageSource) {
+    public boolean causeFallDamage(double f1, float f2, DamageSource damageSource) {
         return false;
     }
 

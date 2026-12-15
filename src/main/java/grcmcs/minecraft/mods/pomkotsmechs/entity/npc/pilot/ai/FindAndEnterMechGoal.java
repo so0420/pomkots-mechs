@@ -99,7 +99,7 @@ public class FindAndEnterMechGoal extends Goal {
                 pilot.distanceToSqr(targetMech);
 
         if (distanceSq <= ENTER_DISTANCE * ENTER_DISTANCE) {
-            pilot.startRiding(targetMech, true);
+            pilot.startRiding(targetMech, true, true);
 
             return;
         }

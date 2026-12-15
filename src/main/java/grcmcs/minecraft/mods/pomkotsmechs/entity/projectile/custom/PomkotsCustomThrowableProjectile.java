@@ -1,5 +1,9 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom;
 
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+import net.minecraft.world.entity.PositionPath;
+import net.minecraft.world.entity.InterpolationHandler;
 import grcmcs.minecraft.mods.pomkotsmechs.client.particles.ParticleUtil;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.BaseBossEntity;
@@ -114,7 +118,8 @@ public abstract class PomkotsCustomThrowableProjectile extends PomkotsThrowableP
             return;
         }
 
-        this.checkInsideBlocks();
+        // PORT-NOTE(26.3): checkInsideBlocks() is gone; apply block effects for the current bounding box.
+        this.applyEffectsFromBlocks(this.position(), this.position());
 
         if (!performSubStepMovement()) {
             return;
@@ -126,10 +131,10 @@ public abstract class PomkotsCustomThrowableProjectile extends PomkotsThrowableP
         return false;
     }
 
-    protected final void defineLinearPredictionData() {
-        this.entityData.define(PREDICTION_VELOCITY_X, 0.0F);
-        this.entityData.define(PREDICTION_VELOCITY_Y, 0.0F);
-        this.entityData.define(PREDICTION_VELOCITY_Z, 0.0F);
+    protected final void defineLinearPredictionData(SynchedEntityData.Builder builder) {
+        builder.define(PREDICTION_VELOCITY_X, 0.0F);
+        builder.define(PREDICTION_VELOCITY_Y, 0.0F);
+        builder.define(PREDICTION_VELOCITY_Z, 0.0F);
     }
 
     private Vec3 getPredictionVelocity() {
@@ -164,7 +169,36 @@ public abstract class PomkotsCustomThrowableProjectile extends PomkotsThrowableP
         }
     }
 
+    // PORT-NOTE(26.3): Entity.lerpTo was removed. Client position updates now reach the entity
+    // through its InterpolationHandler; LegacyLerpHandler forwards them to this method with the
+    // 1.20.1 default of 3 lerp steps, and the Entity.lerpTo default (snap) is inlined below.
+    protected static final int LEGACY_LERP_STEPS = 3;
+
     @Override
+    protected InterpolationHandler createInterpolationHandler() {
+        return new LegacyLerpHandler(this);
+    }
+
+    private static final class LegacyLerpHandler extends InterpolationHandler.NoOpInterpolationHandler {
+        private final PomkotsCustomThrowableProjectile entity;
+
+        private LegacyLerpHandler(PomkotsCustomThrowableProjectile entity) {
+            this.entity = entity;
+        }
+
+        @Override
+        public boolean interpolateTo(@Nullable PositionPath position, float yRot, float xRot, boolean hasRotation) {
+            if (position == null) {
+                return false;
+            }
+            Vec3 p = position.endPosition();
+            float y = hasRotation ? yRot : entity.getYRot();
+            float x = hasRotation ? xRot : entity.getXRot();
+            entity.lerpTo(p.x, p.y, p.z, y, x, LEGACY_LERP_STEPS, false);
+            return true;
+        }
+    }
+
     public void lerpTo(double x, double y, double z, float yRot, float xRot,
                        int lerpSteps, boolean teleport) {
         if (this.level().isClientSide() && this.tickCount > 0 && usesClientLinearPrediction()
@@ -175,7 +209,8 @@ public abstract class PomkotsCustomThrowableProjectile extends PomkotsThrowableP
             this.setXRot(xRot);
             return;
         }
-        super.lerpTo(x, y, z, yRot, xRot, lerpSteps, teleport);
+        this.setPos(x, y, z);
+        this.setRot(yRot, xRot);
     }
 
     protected boolean performSubStepMovement() {
@@ -274,7 +309,7 @@ public abstract class PomkotsCustomThrowableProjectile extends PomkotsThrowableP
             serverLevel.sendParticles(
                     player,
                     PomkotsMechs.WATER_SPLASH.get(),
-                    true,
+                    true, false,
                     position.x, position.y + 0.12D, position.z,
                     particleCount,
                     horizontalSpread, verticalSpread, horizontalSpread,
@@ -374,7 +409,7 @@ public abstract class PomkotsCustomThrowableProjectile extends PomkotsThrowableP
 
         // ダメージ付与
         ProjectileUtil.hurt(entity, this, this.getOwner(), finalDamage);
-        entity.invulnerableTime = 0;
+        entity.setInvulnerableTime(0);
 
         toDiscard = true;
 //        this.discard();
@@ -452,7 +487,7 @@ public abstract class PomkotsCustomThrowableProjectile extends PomkotsThrowableP
 
     // 重力を無効化（ThrowableProjectileの挙動を上書き）
     @Override
-    protected float getGravity() {
-        return 0.0F;
+    protected double getDefaultGravity() {
+        return 0.0D;
     }
 }

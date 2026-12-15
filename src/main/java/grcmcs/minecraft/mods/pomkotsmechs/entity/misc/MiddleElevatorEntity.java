@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.misc;
 
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -17,13 +18,13 @@ public final class MiddleElevatorEntity extends GenericElevatorEntity {
     public double platformHorizontalCenterOffset() { return 0.0D; }
 
     @Override
-    public EntityDimensions getDimensions(Pose pose) {
+    protected EntityDimensions getDefaultDimensions(Pose pose) {
         return EntityDimensions.fixed(16.0F, 1.0F);
     }
 
     @Override
-    protected AABB makeBoundingBox() {
-        return new AABB(getX() - 8, getY(), getZ() - 8,
-                getX() + 8, getY() + 1, getZ() + 8);
+    protected AABB makeBoundingBox(Vec3 position) {
+        return new AABB(position.x - 8, position.y, position.z - 8,
+                position.x + 8, position.y + 1, position.z + 8);
     }
 }

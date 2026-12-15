@@ -1,7 +1,12 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.misc;
 
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.server.level.ServerLevel;
+import grcmcs.minecraft.mods.pomkotsmechs.port.PomkotsSerializers;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import grcmcs.minecraft.mods.pomkotsmechs.entity.PomkotsNoCulling;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -13,7 +18,7 @@ import net.minecraft.sounds.SoundSource;
 import java.util.Optional;
 import java.util.UUID;
 
-public final class MissionMarkerEntity extends Entity {
+public final class MissionMarkerEntity extends Entity implements PomkotsNoCulling {
     public static final int ITEM_ARROW = 0;
     public static final int REACHED_AREA = 1;
     public static final int POSITION = 2;
@@ -21,7 +26,7 @@ public final class MissionMarkerEntity extends Entity {
     private static final EntityDataAccessor<Integer> MODE =
             SynchedEntityData.defineId(MissionMarkerEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Optional<UUID>> TARGET =
-            SynchedEntityData.defineId(MissionMarkerEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+            SynchedEntityData.defineId(MissionMarkerEntity.class, PomkotsSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<Float> MIN_X =
             SynchedEntityData.defineId(MissionMarkerEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> MIN_Y =
@@ -43,7 +48,6 @@ public final class MissionMarkerEntity extends Entity {
     public MissionMarkerEntity(EntityType<?> type, Level level) {
         super(type, level);
         noPhysics = true;
-        noCulling = true;
     }
 
     public void configureItemArrow(UUID target) {
@@ -100,22 +104,28 @@ public final class MissionMarkerEntity extends Entity {
         if (isClosing() && ++closingTicks >= 12 && !level().isClientSide()) discard();
     }
 
-    @Override protected void defineSynchedData() {
-        entityData.define(MODE, ITEM_ARROW);
-        entityData.define(TARGET, Optional.empty());
-        entityData.define(MIN_X, -0.5F);
-        entityData.define(MIN_Y, 0.0F);
-        entityData.define(MIN_Z, -0.5F);
-        entityData.define(MAX_X, 0.5F);
-        entityData.define(MAX_Y, 1.0F);
-        entityData.define(MAX_Z, 0.5F);
-        entityData.define(CLOSING, false);
-        entityData.define(DISPLAY_HEIGHT, 0.0F);
+    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(MODE, ITEM_ARROW);
+        builder.define(TARGET, Optional.empty());
+        builder.define(MIN_X, -0.5F);
+        builder.define(MIN_Y, 0.0F);
+        builder.define(MIN_Z, -0.5F);
+        builder.define(MAX_X, 0.5F);
+        builder.define(MAX_Y, 1.0F);
+        builder.define(MAX_Z, 0.5F);
+        builder.define(CLOSING, false);
+        builder.define(DISPLAY_HEIGHT, 0.0F);
     }
 
-    @Override protected void readAdditionalSaveData(CompoundTag tag) { }
-    @Override protected void addAdditionalSaveData(CompoundTag tag) { }
+    @Override protected void readAdditionalSaveData(ValueInput tag) { }
+    @Override protected void addAdditionalSaveData(ValueOutput tag) { }
     @Override public boolean isPickable() { return false; }
     @Override public boolean shouldRender(double cameraX, double cameraY, double cameraZ) { return true; }
     @Override public boolean shouldRenderAtSqrDistance(double distance) { return distance < 512.0D * 512.0D; }
+
+    // PORT-NOTE(26.3): hurtServer is abstract on Entity; the 1.20.1 Entity.hurt default never applied damage.
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        return false;
+    }
 }

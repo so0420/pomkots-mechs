@@ -1,5 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom;
 
+import grcmcs.minecraft.mods.pomkotsmechs.entity.PomkotsNoCulling;
+import net.minecraft.network.syncher.SynchedEntityData;
 import grcmcs.minecraft.mods.pomkotsmechs.client.particles.ParticleUtil;
 import grcmcs.minecraft.mods.pomkotsmechs.config.BattleBalance;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.PomkotsThrowableProjectile;
@@ -12,7 +14,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
-public class BulletMachineEntity extends PomkotsCustomDecayedThrowableProjectile {
+public class BulletMachineEntity extends PomkotsCustomDecayedThrowableProjectile implements PomkotsNoCulling {
 
     public BulletMachineEntity(EntityType<? extends ThrowableProjectile> entityType, Level level) {
         this(entityType, level, null, 20, BattleBalance.MECH_MACHINEGUN_LARGE_DAMAGE, 2);
@@ -27,7 +29,6 @@ public class BulletMachineEntity extends PomkotsCustomDecayedThrowableProjectile
                 maxLifeTicks, damage,stun);
 
         this.setNoGravity(true);
-        this.noCulling = true;
         this.noPhysics = true;
         this.shooter = shooter;
         this.damage = damage;
@@ -36,7 +37,7 @@ public class BulletMachineEntity extends PomkotsCustomDecayedThrowableProjectile
     @Override
     public void tick() {
         super.tick();
-        this.hasImpulse = true;
+        this.needsSync = true;
     }
 
     @Override
@@ -46,8 +47,8 @@ public class BulletMachineEntity extends PomkotsCustomDecayedThrowableProjectile
     }
 
     @Override
-    protected void defineSynchedData() {
-        defineLinearPredictionData();
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        defineLinearPredictionData(builder);
     }
 
     @Override

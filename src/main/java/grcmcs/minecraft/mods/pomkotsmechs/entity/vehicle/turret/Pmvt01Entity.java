@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.turret;
 
+import grcmcs.minecraft.mods.pomkotsmechs.geo.PomkotsAnimationController;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.input.DriverInput;
 import grcmcs.minecraft.mods.pomkotsmechs.config.BattleBalance;
@@ -12,12 +13,13 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.keyframe.event.SoundKeyframeEvent;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.state.KeyFrameEvent;
+import com.geckolib.cache.animation.keyframeevent.SoundKeyframeData;
 
 public class Pmvt01Entity extends PomkotsVehicleBase {
 
@@ -127,7 +129,7 @@ public class Pmvt01Entity extends PomkotsVehicleBase {
             this.setYHeadRot(this.getYRot());
 
             super.travelBypass(pos);
-            this.hasImpulse = true;
+            this.needsSync = true;
         } else {
             super.travel(pos);
         }
@@ -135,10 +137,10 @@ public class Pmvt01Entity extends PomkotsVehicleBase {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<PomkotsVehicleBase>(this, "controller", 0, event -> {
+        controllers.add(new PomkotsAnimationController<PomkotsVehicleBase>("controller", 0, event -> {
             if (this.actionController.getAction(ACT_MAIN_WEAPON).isInAction()) {
                 if (this.actionController.getAction(ACT_MAIN_WEAPON).isOnStart()) {
-                    event.getController().forceAnimationReset();
+                    PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
                 return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmt01.attack"));
             }
@@ -149,8 +151,8 @@ public class Pmvt01Entity extends PomkotsVehicleBase {
         }));
     }
 
-    protected void registerAnimationSoundHandlers(SoundKeyframeEvent event) {
-        if ("small_canon".equals(event.getKeyframeData().getSound())) {
+    protected void registerAnimationSoundHandlers(KeyFrameEvent<?, SoundKeyframeData> event) {
+        if ("small_canon".equals(event.keyframeData().getSound())) {
             this.playSoundEffect(PomkotsMechs.SE_SHOTGUN.get());
         }
     }
@@ -161,12 +163,12 @@ public class Pmvt01Entity extends PomkotsVehicleBase {
     }
 
     @Override
-    public boolean ignoreExplosion() {
+    public boolean ignoreExplosion(Explosion explosion) {
         return true;
     }
 
     @Override
-    public boolean causeFallDamage(float f1, float f2, DamageSource damageSource) {
+    public boolean causeFallDamage(double f1, float f2, DamageSource damageSource) {
         return false;
     }
     @Override

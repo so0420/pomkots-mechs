@@ -16,10 +16,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.PlayState;
 
 public class Pmb08Entity extends BaseBossEntity {
     @Override
@@ -439,7 +439,7 @@ public class Pmb08Entity extends BaseBossEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "basic_move", 0, event -> {
+        controllers.add(new AnimationController<>("basic_move", 0, event -> {
             if (this.getAiMode() == AI_MODE_INACTIVE && !this.isInactiveStanding()) {
                 return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb03.inactive"));
 
@@ -453,7 +453,7 @@ public class Pmb08Entity extends BaseBossEntity {
         }));
 
 
-        controllers.add(new AnimationController<>(this, "rotor", 1, event -> {
+        controllers.add(new AnimationController<>("rotor", 1, event -> {
             if (this.getAiMode() == AI_MODE_INACTIVE) {
                 return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb03.idle"));
 
@@ -464,7 +464,7 @@ public class Pmb08Entity extends BaseBossEntity {
         }).setSoundKeyframeHandler(this::playSounds)
         );
 
-        controllers.add(new AnimationController<>(this, "action_controller", state -> PlayState.STOP)
+        controllers.add(new AnimationController<>("action_controller", state -> PlayState.STOP)
                 .triggerableAnim("dash", RawAnimation.begin().thenPlay("animation.pmb03.boost1").thenLoop("animation.pmb03.boost2"))
                 .triggerableAnim("gatling", RawAnimation.begin().thenPlayXTimes("animation.pmb03.gatling", 5))
                 .triggerableAnim("missile", RawAnimation.begin().thenPlay("animation.pmb03.missilepod"))
