@@ -3,7 +3,8 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.model;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.PlateEntity;
 import net.minecraft.resources.Identifier;
-import software.bernie.geckolib.model.GeoModel;
+import com.geckolib.model.GeoModel;
+import com.geckolib.renderer.base.GeoRenderState;
 
 public class PlateEntityModel extends GeoModel<PlateEntity> {
     @Override
@@ -12,12 +13,12 @@ public class PlateEntityModel extends GeoModel<PlateEntity> {
     }
 
     @Override
-    public Identifier getModelResource(PlateEntity animatable) {
+    public Identifier getModelResource(GeoRenderState renderState) {
         return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "plate");
     }
 
     @Override
-    public Identifier getTextureResource(PlateEntity animatable) {
+    public Identifier getTextureResource(GeoRenderState renderState) {
         return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/bossbox.png");
     }
 }

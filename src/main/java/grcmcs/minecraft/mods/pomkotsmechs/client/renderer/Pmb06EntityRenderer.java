@@ -1,51 +1,55 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.renderer;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.geckolib.animation.state.BoneSnapshot;
+import com.geckolib.renderer.base.BoneSnapshots;
+import com.geckolib.renderer.base.RenderPassInfo;
+import grcmcs.minecraft.mods.pomkotsmechs.client.geo.Bones;
 import grcmcs.minecraft.mods.pomkotsmechs.client.model.Pmb06EntityModel;
-import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.Pmb04Entity;
+import grcmcs.minecraft.mods.pomkotsmechs.client.model.PomkotsCustomAnimations;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.Pmb06Entity;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.cache.object.GeoBone;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.world.phys.AABB;
 
-public class Pmb06EntityRenderer extends GeoEntityRenderer<Pmb06Entity> {
+public class Pmb06EntityRenderer extends PomkotsGeoEntityRenderer<Pmb06Entity, LivingEntityRenderState> {
     public Pmb06EntityRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new Pmb06EntityModel());
+        // PORT-NOTE(26.3): 4.x assigned this constant scale in preApplyRenderLayers every frame.
+        withScale(Pmb06Entity.DEFAULT_SCALE, Pmb06Entity.DEFAULT_SCALE);
     }
 
     @Override
-    public void preApplyRenderLayers(PoseStack poseStack, Pmb06Entity animatable, BakedGeoModel model, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
-        super.preApplyRenderLayers(poseStack, animatable, model, renderType, bufferSource, buffer, partialTick, packedLight, packedOverlay);
-
-        this.scaleHeight = Pmb06Entity.DEFAULT_SCALE;
-        this.scaleWidth = Pmb06Entity.DEFAULT_SCALE;
-
+    public void addRenderData(Pmb06Entity entity, Void relatedObject, LivingEntityRenderState renderState, float partialTick) {
+        super.addRenderData(entity, relatedObject, renderState, partialTick);
+        RenderUtils.putBars(renderState, RenderUtils.captureBossBars(entity, 30));
     }
 
-    private void updateLaserBones(Pmb06Entity entity) {
-        GeoBone laserBeamBone = getGeoModel().getBone("beam").orElse(null);
+    @Override
+    public void adjustModelBonesForRender(RenderPassInfo<LivingEntityRenderState> renderPassInfo, BoneSnapshots snapshots) {
+        super.adjustModelBonesForRender(renderPassInfo, snapshots);
+        updateLaserBones(snapshots);
+        PomkotsCustomAnimations.apply(getGeoModel(), renderPassInfo, snapshots);
+    }
+
+    @Override
+    public void postRenderPass(RenderPassInfo<LivingEntityRenderState> renderPassInfo, SubmitNodeCollector renderTasks) {
+        super.postRenderPass(renderPassInfo, renderTasks);
+        RenderUtils.submitBars(renderPassInfo, renderTasks);
+    }
+
+    private void updateLaserBones(BoneSnapshots snapshots) {
+        BoneSnapshot laserBeamBone = snapshots.get("beam").orElse(null);
         if (laserBeamBone == null) {
             return;
         }
-        laserBeamBone.setHidden(true);
+
+        Bones.setHidden(laserBeamBone, true);
     }
 
+    // PORT-NOTE(26.3): Entity#getBoundingBoxForCulling() is now a renderer hook; the boss keeps its own box.
     @Override
-    public void actuallyRender(PoseStack poseStack, Pmb06Entity animatable, BakedGeoModel model, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
-        updateLaserBones(animatable);
-        super.actuallyRender(poseStack, animatable, model, renderType, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
-    }
-
-    @Override
-    public void render(Pmb06Entity entity, float entityYaw, float partialTick,
-                       PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
-
-        super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
-        RenderUtils.renderBossBars(entity, poseStack, bufferSource, this.entityRenderDispatcher, 30);
+    protected AABB getBoundingBoxForCulling(Pmb06Entity entity, float partialTick) {
+        return entity.getBoundingBoxForCulling();
     }
 }

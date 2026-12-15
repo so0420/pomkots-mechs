@@ -4,7 +4,8 @@ import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.carrier.Pmc02Entity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom.BossBoxEntity;
 import net.minecraft.resources.Identifier;
-import software.bernie.geckolib.model.GeoModel;
+import com.geckolib.model.GeoModel;
+import com.geckolib.renderer.base.GeoRenderState;
 
 public class Pmc02EntityModel extends GeoModel<Pmc02Entity> {
     @Override
@@ -13,12 +14,12 @@ public class Pmc02EntityModel extends GeoModel<Pmc02Entity> {
     }
 
     @Override
-    public Identifier getModelResource(Pmc02Entity animatable) {
+    public Identifier getModelResource(GeoRenderState renderState) {
         return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "bossbox");
     }
 
     @Override
-    public Identifier getTextureResource(Pmc02Entity animatable) {
+    public Identifier getTextureResource(GeoRenderState renderState) {
         return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/bossbox.png");
     }
 }

@@ -1,56 +1,72 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.renderer;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.geckolib.constant.dataticket.DataTicket;
+import com.geckolib.renderer.base.BoneSnapshots;
+import com.geckolib.renderer.base.RenderPassInfo;
 import grcmcs.minecraft.mods.pomkotsmechs.client.model.Pmb01EntityModel;
+import grcmcs.minecraft.mods.pomkotsmechs.client.model.PomkotsCustomAnimations;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.legacy.Pmb01Entity;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import java.util.function.Consumer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3d;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.cache.object.GeoBone;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
-public class Pmb01EntityRenderer extends GeoEntityRenderer<Pmb01Entity> {
+public class Pmb01EntityRenderer extends PomkotsGeoEntityRenderer<Pmb01Entity, LivingEntityRenderState> {
+    /** PORT-NOTE(26.3): seat write-back target, captured during extraction (null when nobody controls the entity). */
+    private static final DataTicket<SeatSink> SEAT_SINK = DataTicket.create("pomkotsmechs_pmb01_seat_sink", SeatSink.class);
+
+    private interface SeatSink extends Consumer<Vec3> {}
+
     public Pmb01EntityRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new Pmb01EntityModel());
+        // PORT-NOTE(26.3): 4.x assigned this constant scale in preApplyRenderLayers every frame.
+        withScale(Pmb01Entity.DEFAULT_SCALE, Pmb01Entity.DEFAULT_SCALE);
     }
 
     @Override
-    public void preApplyRenderLayers(PoseStack poseStack, Pmb01Entity animatable, BakedGeoModel model, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
-        this.scaleHeight = Pmb01Entity.DEFAULT_SCALE;
-        this.scaleWidth = Pmb01Entity.DEFAULT_SCALE;
-
-        super.preApplyRenderLayers(poseStack, animatable, model, renderType, bufferSource, buffer, partialTick, packedLight, packedOverlay);
-    }
-
-    @Override
-    public void actuallyRender(PoseStack poseStack, Pmb01Entity animatable, BakedGeoModel model, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
-        super.actuallyRender(poseStack, animatable, model, renderType, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
-//        RenderUtils.renderAdditionalHud(poseStack, animatable, this.entityRenderDispatcher.cameraOrientation(), bufferSource);
-
+    public void addRenderData(Pmb01Entity animatable, Void relatedObject, LivingEntityRenderState renderState, float partialTick) {
+        super.addRenderData(animatable, relatedObject, renderState, partialTick);
         if (animatable.getControllingPassenger() != null) {
-            animatable.setClientSeatPos(getSeatPosition(model));
+            renderState.addGeckolibData(SEAT_SINK, animatable::setClientSeatPos);
         }
     }
 
-    private Vec3 getSeatPosition(BakedGeoModel model) {
-        if (model != null) {
-            GeoBone vcSeat = model.getBone("seet").get();
-            GeoBone vcRoot = model.getBone("root").get();
+    @Override
+    public void adjustModelBonesForRender(RenderPassInfo<LivingEntityRenderState> renderPassInfo, BoneSnapshots snapshots) {
+        super.adjustModelBonesForRender(renderPassInfo, snapshots);
+        PomkotsCustomAnimations.apply(getGeoModel(), renderPassInfo, snapshots);
+    }
 
-            Vector3d seatPos = vcSeat.getLocalPosition();
-            Vector3d rootPos = vcRoot.getLocalPosition();
-
-            return new Vec3(
-                    seatPos.x * Pmb01Entity.DEFAULT_SCALE - rootPos.x * Pmb01Entity.DEFAULT_SCALE,
-                    seatPos.y * Pmb01Entity.DEFAULT_SCALE - rootPos.y * Pmb01Entity.DEFAULT_SCALE - 19F,
-                    seatPos.z * Pmb01Entity.DEFAULT_SCALE - rootPos.z * Pmb01Entity.DEFAULT_SCALE);
-        } else {
-            return Vec3.ZERO;
+    @Override
+    public void adjustRenderPose(RenderPassInfo<LivingEntityRenderState> renderPassInfo) {
+        super.adjustRenderPose(renderPassInfo);
+//        RenderUtils.renderAdditionalHud(poseStack, animatable, this.entityRenderDispatcher.cameraOrientation(), bufferSource);
+        SeatSink seatSink = renderPassInfo.getGeckolibData(SEAT_SINK);
+        if (seatSink != null) {
+            // PORT-NOTE(26.3): 4.x read getLocalPosition() after super.actuallyRender; the same positions now come from
+            // bone position listeners while the model is drawn.
+            Vec3[] seatAndRoot = new Vec3[2];
+            renderPassInfo.addBonePositionListener("seet", (worldPos, modelPos, localPos) -> {
+                seatAndRoot[0] = localPos;
+                publishSeatPosition(seatAndRoot, seatSink);
+            });
+            renderPassInfo.addBonePositionListener("root", (worldPos, modelPos, localPos) -> {
+                seatAndRoot[1] = localPos;
+                publishSeatPosition(seatAndRoot, seatSink);
+            });
         }
+    }
+
+    private static void publishSeatPosition(Vec3[] seatAndRoot, SeatSink seatSink) {
+        if (seatAndRoot[0] != null && seatAndRoot[1] != null) {
+            seatSink.accept(getSeatPosition(seatAndRoot[0], seatAndRoot[1]));
+        }
+    }
+
+    private static Vec3 getSeatPosition(Vec3 seatPos, Vec3 rootPos) {
+        return new Vec3(
+                seatPos.x * Pmb01Entity.DEFAULT_SCALE - rootPos.x * Pmb01Entity.DEFAULT_SCALE,
+                seatPos.y * Pmb01Entity.DEFAULT_SCALE - rootPos.y * Pmb01Entity.DEFAULT_SCALE - 19F,
+                seatPos.z * Pmb01Entity.DEFAULT_SCALE - rootPos.z * Pmb01Entity.DEFAULT_SCALE);
     }
 }

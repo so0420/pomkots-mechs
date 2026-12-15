@@ -1,16 +1,19 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.renderer;
 
+import com.geckolib.cache.model.GeoBone;
+import com.geckolib.constant.dataticket.DataTicket;
+import com.geckolib.renderer.base.RenderPassInfo;
+import com.geckolib.util.RenderUtil;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.cache.object.GeoBone;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -30,34 +33,61 @@ final class Pmvc01FlightTrailRenderer {
     private static final int MAX_SAMPLES = 24;
     private static final double TRAIL_HALF_WIDTH = 0.12D;
     private static final float TRAIL_ALPHA = 0.25F;
-    private static final RenderType TRAIL_RENDER_TYPE = RenderType.debugQuads();
+    private static final RenderType TRAIL_RENDER_TYPE = RenderTypes.debugQuads();
     private static final Map<Pmvc01Entity, TrailState> TRAILS = new WeakHashMap<>();
+
+    /**
+     * PORT-NOTE(26.3): the 4.x code read the entity directly while rendering. 26.3 splits extraction from submission,
+     * so the per-frame entity values are captured here during extraction. The entity reference is only kept as the
+     * key of the (render-thread only) trail map, as in 4.x.
+     */
+    record Frame(Pmvc01Entity mech, boolean emitting, boolean removed, Vec3 renderedOrigin, float now,
+                 Vec3 camera, double distanceToCameraSqr) {}
+
+    static final DataTicket<Frame> FRAME = DataTicket.create("pomkotsmechs_pmvc01_flight_trail", Frame.class);
 
     private Pmvc01FlightTrailRenderer() {}
 
-    static void enableBoneTracking(BakedGeoModel model, boolean enabled) {
-        if (!enabled) return;
-        for (String name : BONES) {
-            model.getBone(name).ifPresent(GeoBone::getWorldSpaceMatrix);
-        }
+    static Frame captureFrame(Pmvc01Entity mech, float partialTick) {
+        Vec3 renderedOrigin = new Vec3(
+                Mth.lerp(partialTick, mech.xo, mech.getX()),
+                Mth.lerp(partialTick, mech.yo, mech.getY()),
+                Mth.lerp(partialTick, mech.zo, mech.getZ()));
+        Vec3 camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
+        return new Frame(mech, mech.isFlightMode() && mech.hasFlightUnit(), mech.isRemoved(), renderedOrigin,
+                mech.level().getGameTime() + partialTick, camera, mech.distanceToSqr(camera));
     }
 
-    static void captureBone(Pmvc01Entity mech, GeoBone bone, float partialTick) {
-        if (!mech.isFlightMode() || !mech.hasFlightUnit()) return;
+    static boolean isTrailBone(String name) {
+        for (String bone : BONES) {
+            if (bone.equals(name)) return true;
+        }
+        return false;
+    }
+
+    // PORT-NOTE(26.3): enableBoneTracking(model, enabled) is gone: GeckoLib 5 has no lazily enabled bone matrix
+    // tracking, the bone position is computed from the posed bone in captureBone instead.
+
+    /**
+     * Must be called while the mech's bones are posed (inside a GeckoLib per-bone render task), with the pose stack
+     * at the bone pivot, which is where 4.x sampled the bone world matrix.
+     */
+    static void captureBone(Frame frame, RenderPassInfo<?> renderPassInfo, GeoBone bone, PoseStack poseStack) {
+        if (!frame.emitting()) return;
         for (int index = 0; index < BONES.length; index++) {
-            if (!BONES[index].equals(bone.getName())) continue;
+            if (!BONES[index].equals(bone.name())) continue;
             // This callback runs after GeckoLib applies the complete animated
             // parent chain and updates the bone's world-space matrix. Subtract
             // the root from the same render pass: GeckoLib's absolute matrix
             // can include camera/render translations that vary while turning.
             GeoBone root = bone;
-            while (root.getParent() != null) root = root.getParent();
-            var world = bone.getWorldPosition();
-            var rootWorld = root.getWorldPosition();
-            Vec3 renderedOrigin = new Vec3(
-                    Mth.lerp(partialTick, mech.xo, mech.getX()),
-                    Mth.lerp(partialTick, mech.yo, mech.getY()),
-                    Mth.lerp(partialTick, mech.zo, mech.getZ()));
+            while (root.parent() != null) root = root.parent();
+            var world = localPosition(renderPassInfo, poseStack.last().pose());
+            PoseStack rootPose = new PoseStack();
+            rootPose.last().set(renderPassInfo.getModelRenderMatrixPose());
+            RenderUtil.transformToBone(rootPose, root);
+            var rootWorld = localPosition(renderPassInfo, rootPose.last().pose());
+            Vec3 renderedOrigin = frame.renderedOrigin();
             Vec3 tip = renderedOrigin.add(
                     world.x - rootWorld.x,
                     world.y - rootWorld.y,
@@ -65,39 +95,43 @@ final class Pmvc01FlightTrailRenderer {
             if (!Double.isFinite(tip.x) || !Double.isFinite(tip.y)
                     || !Double.isFinite(tip.z)
                     || tip.distanceToSqr(renderedOrigin) > 20.0D * 20.0D) return;
-            TrailState state = TRAILS.computeIfAbsent(mech, ignored -> new TrailState());
+            TrailState state = TRAILS.computeIfAbsent(frame.mech(), ignored -> new TrailState());
             state.captured[index] = tip;
-            state.captureTime[index] = mech.level().getGameTime() + partialTick;
+            state.captureTime[index] = frame.now();
             return;
         }
     }
 
-    static void render(PoseStack poseStack, Pmvc01Entity mech,
-                       MultiBufferSource buffers, float partialTick) {
-        if (mech.isRemoved()) {
+    /** Bone pivot relative to the pre-render pose (4.x world position minus the entity position). */
+    private static Vec3 localPosition(RenderPassInfo<?> renderPassInfo, Matrix4f bonePose) {
+        return RenderUtil.renderPoseToPosition(
+                RenderUtil.extractPoseFromRoot(bonePose, renderPassInfo.getPreRenderMatrixState()), 1, 1, 1);
+    }
+
+    static void render(PoseStack poseStack, Frame frame, SubmitNodeCollector collector) {
+        Pmvc01Entity mech = frame.mech();
+        if (frame.removed()) {
             TRAILS.remove(mech);
             return;
         }
 
-        boolean emitting = mech.isFlightMode() && mech.hasFlightUnit();
+        boolean emitting = frame.emitting();
 
-        Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        if (mech.distanceToSqr(camera) > MAX_VIEW_DISTANCE_SQR) {
+        Vec3 camera = frame.camera();
+        if (frame.distanceToCameraSqr() > MAX_VIEW_DISTANCE_SQR) {
             TRAILS.remove(mech);
             return;
         }
 
-        float now = mech.level().getGameTime() + partialTick;
-        Vec3 renderedOrigin = new Vec3(
-                Mth.lerp(partialTick, mech.xo, mech.getX()),
-                Mth.lerp(partialTick, mech.yo, mech.getY()),
-                Mth.lerp(partialTick, mech.zo, mech.getZ()));
+        float now = frame.now();
+        Vec3 renderedOrigin = frame.renderedOrigin();
         TrailState state = emitting ? TRAILS.computeIfAbsent(mech, ignored -> new TrailState())
                 : TRAILS.get(mech);
         if (state == null) return;
-        VertexConsumer vertices = buffers.getBuffer(TRAIL_RENDER_TYPE);
-        Matrix4f matrix = poseStack.last().pose();
         boolean anySamplesLeft = false;
+        // PORT-NOTE(26.3): the sample bookkeeping still runs now; only the vertex emission is deferred
+        // (submitCustomGeometry), so the samples are copied for it.
+        Sample[][] ribbons = new Sample[BONES.length][];
 
         for (int index = 0; index < BONES.length; index++) {
             Deque<Sample> samples = state.trails.get(index);
@@ -111,8 +145,13 @@ final class Pmvc01FlightTrailRenderer {
                 samples.removeFirst();
             }
             anySamplesLeft |= !samples.isEmpty();
-            renderRibbon(vertices, matrix, samples, camera, renderedOrigin, now);
+            ribbons[index] = samples.toArray(new Sample[0]);
         }
+        collector.submitCustomGeometry(poseStack, TRAIL_RENDER_TYPE, (pose, vertices) -> {
+            for (Sample[] points : ribbons) {
+                renderRibbon(vertices, pose, points, camera, renderedOrigin, now);
+            }
+        });
         if (!emitting && !anySamplesLeft) TRAILS.remove(mech);
     }
 
@@ -134,10 +173,9 @@ final class Pmvc01FlightTrailRenderer {
         while (samples.size() > MAX_SAMPLES) samples.removeFirst();
     }
 
-    private static void renderRibbon(VertexConsumer vertices, Matrix4f matrix,
-                                     Deque<Sample> samples, Vec3 camera,
+    private static void renderRibbon(VertexConsumer vertices, PoseStack.Pose matrix,
+                                     Sample[] points, Vec3 camera,
                                      Vec3 renderedOrigin, float now) {
-        Sample[] points = samples.toArray(new Sample[0]);
         if (points.length < 2) return;
         Vec3[] sides = new Vec3[points.length];
         for (int i = 0; i < points.length; i++) {
@@ -163,7 +201,7 @@ final class Pmvc01FlightTrailRenderer {
         }
     }
 
-    private static void emitSegment(VertexConsumer vertices, Matrix4f matrix,
+    private static void emitSegment(VertexConsumer vertices, PoseStack.Pose matrix,
                                     Vec3 from, Vec3 to, Vec3 fromAcross, Vec3 toAcross, double halfWidth,
                                     int red, int green, int blue, float fromAlpha, float toAlpha) {
         Vec3 fromSide = fromAcross.scale(halfWidth);
@@ -174,11 +212,10 @@ final class Pmvc01FlightTrailRenderer {
         vertex(vertices, matrix, to.subtract(toSide), red, green, blue, toAlpha);
     }
 
-    private static void vertex(VertexConsumer vertices, Matrix4f matrix, Vec3 position,
+    private static void vertex(VertexConsumer vertices, PoseStack.Pose matrix, Vec3 position,
                                int red, int green, int blue, float alpha) {
-        vertices.vertex(matrix, (float)position.x, (float)position.y, (float)position.z)
-                .color(red, green, blue, Mth.clamp((int)(alpha * 255.0F), 0, 255))
-                .endVertex();
+        vertices.addVertex(matrix, (float)position.x, (float)position.y, (float)position.z)
+                .setColor(red, green, blue, Mth.clamp((int)(alpha * 255.0F), 0, 255));
     }
 
     private record Sample(Vec3 position, float time) {}

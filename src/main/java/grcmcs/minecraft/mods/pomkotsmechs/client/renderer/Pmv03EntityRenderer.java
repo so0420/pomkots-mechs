@@ -1,29 +1,30 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.renderer;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.geckolib.constant.dataticket.DataTicket;
+import com.geckolib.renderer.base.BoneSnapshots;
+import com.geckolib.renderer.base.RenderPassInfo;
+import com.geckolib.renderer.layer.builtin.AutoGlowingGeoLayer;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
-import grcmcs.minecraft.mods.pomkotsmechs.client.model.Pmv01EntityModel;
+import grcmcs.minecraft.mods.pomkotsmechs.client.geo.Bones;
 import grcmcs.minecraft.mods.pomkotsmechs.client.model.Pmv03EntityModel;
-import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.Pmv01Entity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.Pmv03Entity;
-import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
-import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import java.util.function.Consumer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3d;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.cache.object.GeoBone;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
-public class Pmv03EntityRenderer extends GeoEntityRenderer<Pmv03Entity> {
-
+public class Pmv03EntityRenderer extends PomkotsGeoEntityRenderer<Pmv03Entity, LivingEntityRenderState> {
     private static final Logger LOGGER = LoggerFactory.getLogger(PomkotsMechs.MODID);
+
+    /** PORT-NOTE(26.3): entity values the 4.x renderer read while rendering, captured during extraction. */
+    private record Visuals(Vec3 velocity, boolean jumpPressed,
+                           @Nullable Consumer<Vec3> seatSink, @Nullable Consumer<Vec3> mainCameraSink, RenderUtils.@Nullable BarData hud) {}
+
+    private static final DataTicket<Visuals> VISUALS = DataTicket.create("pomkotsmechs_pmv03_visuals", Visuals.class);
 
     public Pmv03EntityRenderer(EntityRendererProvider.Context renderManager) {
         this(renderManager, new Pmv03EntityModel());
@@ -31,102 +32,115 @@ public class Pmv03EntityRenderer extends GeoEntityRenderer<Pmv03Entity> {
 
     public Pmv03EntityRenderer(EntityRendererProvider.Context renderManager, Pmv03EntityModel model) {
         super(renderManager, model);
-        addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        // PORT-NOTE(26.3): 4.x assigned this constant scale in preApplyRenderLayers every frame.
+        withScale(Pmv03Entity.DEFAULT_SCALE, Pmv03Entity.DEFAULT_SCALE);
+        withRenderLayer(new AutoGlowingGeoLayer<>(this));
     }
 
     @Override
-    public void actuallyRender(PoseStack poseStack, Pmv03Entity animatable, BakedGeoModel model, RenderType renderType,
-                               MultiBufferSource bufferSource, VertexConsumer buffer, boolean isReRender, float partialTick,
-                               int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
-        super.actuallyRender(poseStack, animatable, model, renderType,
-                bufferSource, buffer, isReRender, partialTick,
-        packedLight, packedOverlay, red, green, blue, alpha);
-
-        if (animatable.getDrivingPassenger() != null) {
-            animatable.setClientSeatPos(getSeatPosition(model));
-            animatable.setMainCameraPosition(getMainCameraPosition(model, animatable, partialTick, Pmv03Entity.DEFAULT_SCALE));
-        }
-
-        RenderUtils.renderAdditionalHud(poseStack, animatable, this.entityRenderDispatcher.cameraOrientation(), bufferSource);
-    }
-
-    private Vec3 getSeatPosition(BakedGeoModel model) {
-        if (model != null) {
-            GeoBone vcSeat = model.getBone("head").get();
-            GeoBone vcRoot = model.getBone("root").get();
-
-            Vector3d seatPos = vcSeat.getLocalPosition();
-            Vector3d rootPos = vcRoot.getLocalPosition();
-
-            return new Vec3(
-                    seatPos.x * Pmv03Entity.DEFAULT_SCALE - rootPos.x * Pmv03Entity.DEFAULT_SCALE,
-                    seatPos.y * Pmv03Entity.DEFAULT_SCALE - rootPos.y * Pmv03Entity.DEFAULT_SCALE - 6F,
-                    seatPos.z * Pmv03Entity.DEFAULT_SCALE - rootPos.z * Pmv03Entity.DEFAULT_SCALE);
-        } else {
-            return Vec3.ZERO;
-        }
-    }
-
-    private Vec3 getMainCameraPosition(BakedGeoModel model, Pmv03Entity entity, float partialTick, float scale) {
-        if (model != null) {
-            GeoBone vcSeat = model.getBone("maincam").get();
-
-            Vector3d seatPos = vcSeat.getLocalPosition();
-
-            return new Vec3(
-                    seatPos.x * scale,
-                    seatPos.y * scale,
-                    seatPos.z * scale
-            );
-
-        } else {
-            return Vec3.ZERO;
-        }
+    public void addRenderData(Pmv03Entity animatable, Void relatedObject, LivingEntityRenderState renderState, float partialTick) {
+        super.addRenderData(animatable, relatedObject, renderState, partialTick);
+        var vel = animatable.getDeltaMovement();
+        vel = vel.yRot((float) Math.toRadians(animatable.getYRot()));
+        renderState.addGeckolibData(VISUALS, new Visuals(vel,
+                animatable.getDriverInput() != null && animatable.getDriverInput().isJumpPressed(),
+                animatable.getDrivingPassenger() != null ? animatable::setClientSeatPos : null,
+                animatable.getDrivingPassenger() != null ? animatable::setMainCameraPosition : null,
+                RenderUtils.captureAdditionalHud(animatable)));
     }
 
     @Override
-    public void preApplyRenderLayers(PoseStack poseStack, Pmv03Entity animatable, BakedGeoModel model, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
-        this.scaleHeight = Pmv03Entity.DEFAULT_SCALE;
-        this.scaleWidth = Pmv03Entity.DEFAULT_SCALE;
-
-        setBoosterVisibilitty(model, animatable);
-
-        super.preApplyRenderLayers(poseStack, animatable, model, renderType, bufferSource, buffer, partialTick, packedLight, packedOverlay);
+    public void adjustRenderPose(RenderPassInfo<LivingEntityRenderState> renderPassInfo) {
+        super.adjustRenderPose(renderPassInfo);
+        Visuals d = renderPassInfo.getGeckolibData(VISUALS);
+        if (d == null || d.seatSink() == null) return;
+        // PORT-NOTE(26.3): 4.x read getLocalPosition() after super.actuallyRender; the same positions now come from
+        // bone position listeners while the model is drawn.
+        Vec3[] positions = new Vec3[2];
+        renderPassInfo.addBonePositionListener("maincam", (worldPos, modelPos, localPos) ->
+                d.mainCameraSink().accept(getMainCameraPosition(localPos, Pmv03Entity.DEFAULT_SCALE)));
+        renderPassInfo.addBonePositionListener("head", (worldPos, modelPos, localPos) -> {
+            positions[0] = localPos;
+            publishSeatPosition(positions, d.seatSink());
+        });
+        renderPassInfo.addBonePositionListener("root", (worldPos, modelPos, localPos) -> {
+            positions[1] = localPos;
+            publishSeatPosition(positions, d.seatSink());
+        });
     }
 
-    private void setBoosterVisibilitty(BakedGeoModel model, Pmv03Entity ent) {
-        var vel = ent.getDeltaMovement();
-        vel = vel.yRot((float) Math.toRadians(ent.getYRot()));
+    private static void publishSeatPosition(Vec3[] positions, Consumer<Vec3> seatSink) {
+        if (positions[0] != null && positions[1] != null) {
+            seatSink.accept(getSeatPosition(positions[0], positions[1]));
+        }
+    }
+
+    private static Vec3 getSeatPosition(Vec3 seatPos, Vec3 rootPos) {
+        return new Vec3(
+                seatPos.x * Pmv03Entity.DEFAULT_SCALE - rootPos.x * Pmv03Entity.DEFAULT_SCALE,
+                seatPos.y * Pmv03Entity.DEFAULT_SCALE - rootPos.y * Pmv03Entity.DEFAULT_SCALE - 6F,
+                seatPos.z * Pmv03Entity.DEFAULT_SCALE - rootPos.z * Pmv03Entity.DEFAULT_SCALE);
+    }
+
+    private static Vec3 getMainCameraPosition(Vec3 seatPos, float scale) {
+        return new Vec3(
+                seatPos.x * scale,
+                seatPos.y * scale,
+                seatPos.z * scale
+        );
+    }
+
+    @Override
+    public void adjustModelBonesForRender(RenderPassInfo<LivingEntityRenderState> renderPassInfo, BoneSnapshots snapshots) {
+        super.adjustModelBonesForRender(renderPassInfo, snapshots);
+        Visuals d = renderPassInfo.getGeckolibData(VISUALS);
+        if (d == null) return;
+        setBoosterVisibilitty(snapshots, d);
+    }
+
+    private void setBoosterVisibilitty(BoneSnapshots snapshots, Visuals d) {
+        var vel = d.velocity();
 
         if (vel.x > 1) {
-            model.getBone("fire_r1").get().setHidden(false);
-            model.getBone("fire_l1").get().setHidden(true);
+            Bones.setHidden(snapshots.get("fire_r1").get(), false);
+            Bones.setHidden(snapshots.get("fire_l1").get(), true);
         } else if (vel.x < -1) {
-            model.getBone("fire_r1").get().setHidden(true);
-            model.getBone("fire_l1").get().setHidden(false);
+            Bones.setHidden(snapshots.get("fire_r1").get(), true);
+            Bones.setHidden(snapshots.get("fire_l1").get(), false);
         } else {
-            model.getBone("fire_r1").get().setHidden(true);
-            model.getBone("fire_l1").get().setHidden(true);
+            Bones.setHidden(snapshots.get("fire_r1").get(), true);
+            Bones.setHidden(snapshots.get("fire_l1").get(), true);
         }
 
         if (vel.z > 1) {
-            model.getBone("fire_r3").get().setHidden(false);
-            model.getBone("fire_l3").get().setHidden(false);
-
+            Bones.setHidden(snapshots.get("fire_r3").get(), false);
+            Bones.setHidden(snapshots.get("fire_l3").get(), false);
         } else {
-            model.getBone("fire_r3").get().setHidden(true);
-            model.getBone("fire_l3").get().setHidden(true);
-
+            Bones.setHidden(snapshots.get("fire_r3").get(), true);
+            Bones.setHidden(snapshots.get("fire_l3").get(), true);
         }
 
-        if (ent.getDriverInput() != null && ent.getDriverInput().isJumpPressed()) {
-            model.getBone("fire_r2").get().setHidden(false);
-            model.getBone("fire_l2").get().setHidden(false);
-
+        if (d.jumpPressed()) {
+            Bones.setHidden(snapshots.get("fire_r2").get(), false);
+            Bones.setHidden(snapshots.get("fire_l2").get(), false);
         } else {
-            model.getBone("fire_r2").get().setHidden(true);
-            model.getBone("fire_l2").get().setHidden(true);
-
+            Bones.setHidden(snapshots.get("fire_r2").get(), true);
+            Bones.setHidden(snapshots.get("fire_l2").get(), true);
         }
+    }
+
+    @Override
+    public void postRenderPass(RenderPassInfo<LivingEntityRenderState> renderPassInfo, SubmitNodeCollector renderTasks) {
+        super.postRenderPass(renderPassInfo, renderTasks);
+        // PORT-NOTE(26.3): 4.x drew this HUD at the end of actuallyRender (model scale applied), and the
+        // AutoGlowingGeoLayer re-render ran actuallyRender a second time, so the HUD was drawn twice; both draws are kept.
+        RenderUtils.submitBarsScaled(renderPassInfo, renderTasks, Pmv03Entity.DEFAULT_SCALE, Pmv03Entity.DEFAULT_SCALE);
+        RenderUtils.submitBarsScaled(renderPassInfo, renderTasks, Pmv03Entity.DEFAULT_SCALE, Pmv03Entity.DEFAULT_SCALE);
+    }
+
+    // PORT-NOTE(26.3): Entity.noCulling was removed; this vehicle was never culled in 1.20.1.
+    @Override
+    protected boolean affectedByCulling(Pmv03Entity entity) {
+        return false;
     }
 }

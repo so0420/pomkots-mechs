@@ -3,7 +3,8 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.model;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.GrenadeLargeEntity;
 import net.minecraft.resources.Identifier;
-import software.bernie.geckolib.model.GeoModel;
+import com.geckolib.model.GeoModel;
+import com.geckolib.renderer.base.GeoRenderState;
 
 public class GrenadeLargeEntityModel extends GeoModel<GrenadeLargeEntity> {
     @Override
@@ -12,12 +13,12 @@ public class GrenadeLargeEntityModel extends GeoModel<GrenadeLargeEntity> {
     }
 
     @Override
-    public Identifier getModelResource(GrenadeLargeEntity animatable) {
+    public Identifier getModelResource(GeoRenderState renderState) {
         return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "grenade");
     }
 
     @Override
-    public Identifier getTextureResource(GrenadeLargeEntity animatable) {
+    public Identifier getTextureResource(GeoRenderState renderState) {
         return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/grenade.png");
     }
 }

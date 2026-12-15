@@ -2,14 +2,20 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.legacy.HitBoxEntity;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.Identifier;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 
-public class HitBoxEntityRenderer extends EntityRenderer<HitBoxEntity> {
+public class HitBoxEntityRenderer extends EntityRenderer<HitBoxEntity, EntityRenderState> {
     public HitBoxEntityRenderer(EntityRendererProvider.Context context) {
         super(context);
+    }
+
+    @Override
+    public EntityRenderState createRenderState() {
+        return new EntityRenderState();
     }
 
 //    @Override
@@ -19,7 +25,7 @@ public class HitBoxEntityRenderer extends EntityRenderer<HitBoxEntity> {
 //    }
 
     @Override
-    public void render(HitBoxEntity entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+    public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
 //        poseStack.pushPose();
 //
 //        // ブロックの大きさや位置の調整
@@ -30,12 +36,6 @@ public class HitBoxEntityRenderer extends EntityRenderer<HitBoxEntity> {
 //        Minecraft.getInstance().getBlockRenderer().renderSingleBlock(blockState, poseStack, bufferSource, packedLight, OverlayTexture.NO_OVERLAY);
 //
 //        poseStack.popPose();
-        super.render(entity, entityYaw, partialTicks, poseStack, bufferSource, packedLight);
-    }
-
-    @Override
-    public Identifier getTextureLocation(HitBoxEntity entity) {
-        // テクスチャは必要ないのでnullを返す
-        return null;
+        super.submit(state, poseStack, submitNodeCollector, camera);
     }
 }

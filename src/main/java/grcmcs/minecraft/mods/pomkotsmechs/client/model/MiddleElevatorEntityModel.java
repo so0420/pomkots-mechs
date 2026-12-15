@@ -3,7 +3,8 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.model;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.misc.MiddleElevatorEntity;
 import net.minecraft.resources.Identifier;
-import software.bernie.geckolib.model.GeoModel;
+import com.geckolib.model.GeoModel;
+import com.geckolib.renderer.base.GeoRenderState;
 
 public final class MiddleElevatorEntityModel extends GeoModel<MiddleElevatorEntity> {
     @Override
@@ -11,11 +12,11 @@ public final class MiddleElevatorEntityModel extends GeoModel<MiddleElevatorEnti
         return PomkotsMechs.id("elevator_middle");
     }
     @Override
-    public Identifier getModelResource(MiddleElevatorEntity entity) {
+    public Identifier getModelResource(GeoRenderState renderState) {
         return PomkotsMechs.id("elevator_middle");
     }
     @Override
-    public Identifier getTextureResource(MiddleElevatorEntity entity) {
+    public Identifier getTextureResource(GeoRenderState renderState) {
         return PomkotsMechs.id("textures/entity/elevator_large.png");
     }
 }

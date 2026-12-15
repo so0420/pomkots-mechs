@@ -3,7 +3,8 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.model;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.SlashEntity;
 import net.minecraft.resources.Identifier;
-import software.bernie.geckolib.model.GeoModel;
+import com.geckolib.model.GeoModel;
+import com.geckolib.renderer.base.GeoRenderState;
 
 public class SlashEntityModel extends GeoModel<SlashEntity> {
     @Override
@@ -12,12 +13,12 @@ public class SlashEntityModel extends GeoModel<SlashEntity> {
     }
 
     @Override
-    public Identifier getModelResource(SlashEntity animatable) {
+    public Identifier getModelResource(GeoRenderState renderState) {
         return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "slash");
     }
 
     @Override
-    public Identifier getTextureResource(SlashEntity animatable) {
+    public Identifier getTextureResource(GeoRenderState renderState) {
         return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/slash.png");
     }
 }

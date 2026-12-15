@@ -1,28 +1,22 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.renderer;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.geckolib.renderer.base.BoneSnapshots;
+import com.geckolib.renderer.base.RenderPassInfo;
 import grcmcs.minecraft.mods.pomkotsmechs.client.model.PlayerDummyEntityModel;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.PlayerDummyEntity;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
-public class PlayerDummyEntityRenderer extends GeoEntityRenderer<PlayerDummyEntity> {
+public class PlayerDummyEntityRenderer extends PomkotsGeoEntityRenderer<PlayerDummyEntity, LivingEntityRenderState> {
     public PlayerDummyEntityRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new PlayerDummyEntityModel());
-
+        // PORT-NOTE(26.3): 4.x assigned this constant scale in preApplyRenderLayers every frame.
+        withScale(PlayerDummyEntity.DEFAULT_SCALE, PlayerDummyEntity.DEFAULT_SCALE);
     }
 
     @Override
-    public void preApplyRenderLayers(PoseStack poseStack, PlayerDummyEntity animatable, BakedGeoModel model, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
-        super.preApplyRenderLayers(poseStack, animatable, model, renderType, bufferSource, buffer, partialTick, packedLight, packedOverlay);
-
-        this.scaleHeight = PlayerDummyEntity.DEFAULT_SCALE;
-        this.scaleWidth = PlayerDummyEntity.DEFAULT_SCALE;
-
+    public void adjustModelBonesForRender(RenderPassInfo<LivingEntityRenderState> renderPassInfo, BoneSnapshots snapshots) {
+        super.adjustModelBonesForRender(renderPassInfo, snapshots);
 //        if (animatable.getVehicle() != null) {
 //            BakedGeoModel vehicleModel = ((ProtoBotEntity) (animatable.getVehicle())).getBakedGeoModel();
 //

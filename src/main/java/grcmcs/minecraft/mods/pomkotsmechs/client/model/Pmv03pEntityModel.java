@@ -4,7 +4,8 @@ import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.Pmv02Entity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.Pmv03pEntity;
 import net.minecraft.resources.Identifier;
-import software.bernie.geckolib.model.GeoModel;
+import com.geckolib.model.GeoModel;
+import com.geckolib.renderer.base.GeoRenderState;
 
 public class Pmv03pEntityModel extends GeoModel<Pmv03pEntity> {
 
@@ -14,12 +15,12 @@ public class Pmv03pEntityModel extends GeoModel<Pmv03pEntity> {
     }
 
     @Override
-    public Identifier getModelResource(Pmv03pEntity animatable) {
+    public Identifier getModelResource(GeoRenderState renderState) {
         return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "pmv03p");
     }
 
     @Override
-    public Identifier getTextureResource(Pmv03pEntity animatable) {
+    public Identifier getTextureResource(GeoRenderState renderState) {
         return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/pmv03p.png");
     }
 }

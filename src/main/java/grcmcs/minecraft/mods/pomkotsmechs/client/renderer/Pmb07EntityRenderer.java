@@ -1,41 +1,35 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.renderer;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import grcmcs.minecraft.mods.pomkotsmechs.client.model.Pmb04EntityModel;
+import com.geckolib.renderer.base.RenderPassInfo;
 import grcmcs.minecraft.mods.pomkotsmechs.client.model.Pmb07EntityModel;
-import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.Pmb04Entity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.Pmb07Entity;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.world.phys.AABB;
 
-public class Pmb07EntityRenderer extends GeoEntityRenderer<Pmb07Entity> {
+public class Pmb07EntityRenderer extends PomkotsGeoEntityRenderer<Pmb07Entity, LivingEntityRenderState> {
     public Pmb07EntityRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new Pmb07EntityModel());
+        // PORT-NOTE(26.3): 4.x assigned this constant scale in preApplyRenderLayers every frame.
+        withScale(Pmb07Entity.DEFAULT_SCALE, Pmb07Entity.DEFAULT_SCALE);
     }
 
     @Override
-    public void preApplyRenderLayers(PoseStack poseStack, Pmb07Entity animatable, BakedGeoModel model, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
-        super.preApplyRenderLayers(poseStack, animatable, model, renderType, bufferSource, buffer, partialTick, packedLight, packedOverlay);
-
-        this.scaleHeight = Pmb07Entity.DEFAULT_SCALE;
-        this.scaleWidth = Pmb07Entity.DEFAULT_SCALE;
+    public void addRenderData(Pmb07Entity entity, Void relatedObject, LivingEntityRenderState renderState, float partialTick) {
+        super.addRenderData(entity, relatedObject, renderState, partialTick);
+        RenderUtils.putBars(renderState, RenderUtils.captureBossBars(entity, 7));
     }
 
     @Override
-    public void actuallyRender(PoseStack poseStack, Pmb07Entity animatable, BakedGeoModel model, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
-        super.actuallyRender(poseStack, animatable, model, renderType, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
-
+    public void postRenderPass(RenderPassInfo<LivingEntityRenderState> renderPassInfo, SubmitNodeCollector renderTasks) {
+        super.postRenderPass(renderPassInfo, renderTasks);
+        RenderUtils.submitBars(renderPassInfo, renderTasks);
     }
 
+    // PORT-NOTE(26.3): Entity#getBoundingBoxForCulling() is now a renderer hook; the boss keeps its own box.
     @Override
-    public void render(Pmb07Entity entity, float entityYaw, float partialTick,
-                       PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
-
-        super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
-        RenderUtils.renderBossBars(entity, poseStack, bufferSource, this.entityRenderDispatcher, 7);
+    protected AABB getBoundingBoxForCulling(Pmb07Entity entity, float partialTick) {
+        return entity.getBoundingBoxForCulling();
     }
 }

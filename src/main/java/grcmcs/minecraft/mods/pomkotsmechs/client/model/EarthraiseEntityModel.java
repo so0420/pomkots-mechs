@@ -3,7 +3,8 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.model;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.EarthraiseEntity;
 import net.minecraft.resources.Identifier;
-import software.bernie.geckolib.model.GeoModel;
+import com.geckolib.model.GeoModel;
+import com.geckolib.renderer.base.GeoRenderState;
 
 public class EarthraiseEntityModel extends GeoModel<EarthraiseEntity> {
     @Override
@@ -12,12 +13,12 @@ public class EarthraiseEntityModel extends GeoModel<EarthraiseEntity> {
     }
 
     @Override
-    public Identifier getModelResource(EarthraiseEntity animatable) {
+    public Identifier getModelResource(GeoRenderState renderState) {
         return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "earthraise");
     }
 
     @Override
-    public Identifier getTextureResource(EarthraiseEntity animatable) {
+    public Identifier getTextureResource(GeoRenderState renderState) {
         return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/earthraise.png");
     }
 }

@@ -4,7 +4,10 @@ import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.BaseBossEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.Pmb03Entity;
 import net.minecraft.resources.Identifier;
-import software.bernie.geckolib.model.GeoModel;
+import com.geckolib.model.GeoModel;
+import grcmcs.minecraft.mods.pomkotsmechs.client.geo.PomkotsGeoTickets;
+import org.jspecify.annotations.Nullable;
+import com.geckolib.renderer.base.GeoRenderState;
 
 public class Pmb03EntityModel extends GeoModel<Pmb03Entity> {
     @Override
@@ -13,12 +16,22 @@ public class Pmb03EntityModel extends GeoModel<Pmb03Entity> {
     }
 
     @Override
-    public Identifier getModelResource(Pmb03Entity animatable) {
+    public Identifier getModelResource(GeoRenderState renderState) {
         return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "pmb03");
     }
 
     @Override
-    public Identifier getTextureResource(Pmb03Entity animatable) {
+    public void addAdditionalStateData(Pmb03Entity animatable, @Nullable Object relatedObject, GeoRenderState renderState) {
+        // 26.3 port: the texture is chosen from entity state at extraction (GeckoLib 5 getters only see the render state)
+        renderState.addGeckolibData(PomkotsGeoTickets.TEXTURE, chooseTexture(animatable));
+    }
+
+    @Override
+    public Identifier getTextureResource(GeoRenderState renderState) {
+        return renderState.getGeckolibData(PomkotsGeoTickets.TEXTURE);
+    }
+
+    private Identifier chooseTexture(Pmb03Entity animatable) {
         if (animatable.getAiMode() == BaseBossEntity.AI_MODE_INACTIVE) {
             return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/pmb01inactive.png");
 

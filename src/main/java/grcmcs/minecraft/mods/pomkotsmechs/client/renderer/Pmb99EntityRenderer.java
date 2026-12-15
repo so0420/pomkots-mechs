@@ -1,97 +1,108 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.renderer;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import grcmcs.minecraft.mods.pomkotsmechs.client.model.Pmb07EntityModel;
+import com.geckolib.animation.state.BoneSnapshot;
+import com.geckolib.constant.dataticket.DataTicket;
+import com.geckolib.renderer.base.BoneSnapshots;
+import com.geckolib.renderer.base.RenderPassInfo;
+import grcmcs.minecraft.mods.pomkotsmechs.client.geo.Bones;
 import grcmcs.minecraft.mods.pomkotsmechs.client.model.Pmb99EntityModel;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.Pmb07Entity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.Pmb99Entity;
-import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import java.util.function.Consumer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3d;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.cache.object.GeoBone;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
-public class Pmb99EntityRenderer extends GeoEntityRenderer<Pmb99Entity> {
+public class Pmb99EntityRenderer extends PomkotsGeoEntityRenderer<Pmb99Entity, LivingEntityRenderState> {
+    /**
+     * PORT-NOTE(26.3): seat write-back (animatable.seatPos / seatRots[0]), captured during extraction; null when nobody
+     * controls the entity.
+     */
+    private record SeatSink(Consumer<Vec3> seatPos, Consumer<Float> seatPitch, double passengersRidingOffset) {}
+
+    private static final DataTicket<SeatSink> SEAT_SINK = DataTicket.create("pomkotsmechs_pmb99_seat_sink", SeatSink.class);
+
     public Pmb99EntityRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new Pmb99EntityModel());
+        // PORT-NOTE(26.3): 4.x assigned this constant scale in preApplyRenderLayers every frame.
+        withScale(Pmb07Entity.DEFAULT_SCALE, Pmb07Entity.DEFAULT_SCALE);
     }
 
     @Override
-    public void preApplyRenderLayers(PoseStack poseStack, Pmb99Entity animatable, BakedGeoModel model, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
-        super.preApplyRenderLayers(poseStack, animatable, model, renderType, bufferSource, buffer, partialTick, packedLight, packedOverlay);
-
-        this.scaleHeight = Pmb07Entity.DEFAULT_SCALE;
-        this.scaleWidth = Pmb07Entity.DEFAULT_SCALE;
-    }
-
-    @Override
-    public void actuallyRender(PoseStack poseStack, Pmb99Entity animatable, BakedGeoModel model, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
-        super.actuallyRender(poseStack, animatable, model, renderType, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
-
+    public void addRenderData(Pmb99Entity animatable, Void relatedObject, LivingEntityRenderState renderState, float partialTick) {
+        super.addRenderData(animatable, relatedObject, renderState, partialTick);
         if (animatable.getControllingPassenger() != null) {
-            animatable.seatPos = getSeatPosition(model);
-            animatable.seatRots[0] = getSeatPitch(model);
+            renderState.addGeckolibData(SEAT_SINK, new SeatSink(
+                    pos -> animatable.seatPos = pos,
+                    pitch -> animatable.seatRots[0] = pitch,
+                    animatable.getPassengersRidingOffset()));
+        }
+        RenderUtils.putBars(renderState, RenderUtils.captureBossBars(animatable, 7));
+    }
+
+    @Override
+    public void adjustModelBonesForRender(RenderPassInfo<LivingEntityRenderState> renderPassInfo, BoneSnapshots snapshots) {
+        super.adjustModelBonesForRender(renderPassInfo, snapshots);
+        SeatSink seatSink = renderPassInfo.getGeckolibData(SEAT_SINK);
+        if (seatSink != null) {
+            seatSink.seatPitch().accept(getSeatPitch(snapshots));
         }
     }
 
-    private Vec3 getSeatPosition(BakedGeoModel model) {
-        if (model != null) {
-            GeoBone vcSeat = model.getBone("seet").get();
-            GeoBone vcRoot = model.getBone("root").get();
-
-            Vector3d seatPos = vcSeat.getLocalPosition();
-            Vector3d rootPos = vcRoot.getLocalPosition();
-
-            return new Vec3(
-                    seatPos.x * 1 - rootPos.x * 1,
-                    seatPos.y * 1 - rootPos.y * 1 - animatable.getPassengersRidingOffset(),
-                    seatPos.z * 1 - rootPos.z * 1);
-        } else {
-            return Vec3.ZERO;
+    @Override
+    public void adjustRenderPose(RenderPassInfo<LivingEntityRenderState> renderPassInfo) {
+        super.adjustRenderPose(renderPassInfo);
+        SeatSink seatSink = renderPassInfo.getGeckolibData(SEAT_SINK);
+        if (seatSink != null) {
+            // PORT-NOTE(26.3): 4.x read getLocalPosition() after super.actuallyRender; the same positions now come from
+            // bone position listeners while the model is drawn.
+            Vec3[] seatAndRoot = new Vec3[2];
+            renderPassInfo.addBonePositionListener("seet", (worldPos, modelPos, localPos) -> {
+                seatAndRoot[0] = localPos;
+                publishSeatPosition(seatAndRoot, seatSink);
+            });
+            renderPassInfo.addBonePositionListener("root", (worldPos, modelPos, localPos) -> {
+                seatAndRoot[1] = localPos;
+                publishSeatPosition(seatAndRoot, seatSink);
+            });
         }
     }
 
-    private float getSeatPitch(BakedGeoModel model) {
-        if (model != null) {
-            GeoBone vcSeat = model.getBone("seet").get();
+    private static void publishSeatPosition(Vec3[] seatAndRoot, SeatSink seatSink) {
+        if (seatAndRoot[0] != null && seatAndRoot[1] != null) {
+            seatSink.seatPos().accept(getSeatPosition(seatAndRoot[0], seatAndRoot[1], seatSink.passengersRidingOffset()));
+        }
+    }
 
-            if (vcSeat != null) {
-                return vcSeat.getRotX();
-            } else {
-                return 0;
-            }
+    private static Vec3 getSeatPosition(Vec3 seatPos, Vec3 rootPos, double passengersRidingOffset) {
+        return new Vec3(
+                seatPos.x * 1 - rootPos.x * 1,
+                seatPos.y * 1 - rootPos.y * 1 - passengersRidingOffset,
+                seatPos.z * 1 - rootPos.z * 1);
+    }
+
+    private static float getSeatPitch(BoneSnapshots snapshots) {
+        BoneSnapshot vcSeat = snapshots.get("seet").orElse(null);
+        if (vcSeat != null) {
+            return Bones.getRotX(vcSeat);
         } else {
             return 0;
         }
     }
 
-    private void seatInfo(BakedGeoModel model, Pmb99Entity animatable) {
-        if (model != null) {
-            GeoBone vcSeat = model.getBone("seet").get();
-
-            Vector3d seatPos = vcSeat.getWorldPosition();
-
-            animatable.seatPos = new Vec3(seatPos.x, seatPos.y, seatPos.z);
-            animatable.seatRots[0] = vcSeat.getRotX();
-            animatable.seatRots[1] = vcSeat.getRotY();
-
-        } else {
-            animatable.seatPos = Vec3.ZERO;
-            animatable.seatRots[0] = 0;
-            animatable.seatRots[1] = 0;
-        }
-    }
+    // PORT-NOTE(26.3): the unused private seatInfo(model, animatable) helper (world position of "seet") was not ported.
 
     @Override
-    public void render(Pmb99Entity entity, float entityYaw, float partialTick,
-                       PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+    public void postRenderPass(RenderPassInfo<LivingEntityRenderState> renderPassInfo, SubmitNodeCollector renderTasks) {
+        super.postRenderPass(renderPassInfo, renderTasks);
+        RenderUtils.submitBars(renderPassInfo, renderTasks);
+    }
 
-        super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
-        RenderUtils.renderBossBars(entity, poseStack, bufferSource, this.entityRenderDispatcher, 7);
+    // PORT-NOTE(26.3): Entity#getBoundingBoxForCulling() is now a renderer hook; the boss keeps its own box.
+    @Override
+    protected AABB getBoundingBoxForCulling(Pmb99Entity entity, float partialTick) {
+        return entity.getBoundingBoxForCulling();
     }
 }

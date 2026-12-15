@@ -1,26 +1,19 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.renderer;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.RenderStateShard;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.Identifier;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
 public class ModRenderTypes {
+    // 26.3 port: RenderType.create(name, format, mode, ..., CompositeState) -> RenderType.create(name, RenderSetup).
+    // The entity cutout shader with back-face culling, lightmap and overlay is the vanilla ENTITY_CUTOUT_CULL pipeline.
+    // PORT-NOTE(26.3): like 1.20.1 (texture state commented out) no texture is bound; this type is unused in the mod.
     public static final RenderType ENTITY_CULL = RenderType.create(
             "entity_cull",
-            DefaultVertexFormat.NEW_ENTITY,
-            VertexFormat.Mode.QUADS,
-            256,
-            true,   // useDelegate
-            false,  // needsSorting
-            RenderType.CompositeState.builder()
-                    .setShaderState(new RenderStateShard.ShaderStateShard(GameRenderer::getRendertypeEntityCutoutNoCullShader))
-//                    .setTextureState(new RenderStateShard.TextureStateShard(Identifier.fromNamespaceAndPath("modid", "textures/entity/robot.png"), false, false))
-                    .setCullState(RenderStateShard.CULL) // ← 裏面カリング有効化！
-                    .setLightmapState(RenderStateShard.LIGHTMAP)
-                    .setOverlayState(RenderStateShard.OVERLAY)
-                    .createCompositeState(true)
+            RenderSetup.builder(RenderPipelines.ENTITY_CUTOUT_CULL)
+//                    .withTexture("Sampler0", Identifier.fromNamespaceAndPath("modid", "textures/entity/robot.png"))
+                    .useLightmap() // ← 裏面カリング有効化！ (pipeline ENTITY_CUTOUT_CULL)
+                    .useOverlay()
+                    .createRenderSetup()
     );
 }

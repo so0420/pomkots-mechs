@@ -4,7 +4,8 @@ import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.KujiraEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.PresentBoxEntity;
 import net.minecraft.resources.Identifier;
-import software.bernie.geckolib.model.GeoModel;
+import com.geckolib.model.GeoModel;
+import com.geckolib.renderer.base.GeoRenderState;
 
 public class PresentBoxEntityModel extends GeoModel<PresentBoxEntity> {
     @Override
@@ -13,12 +14,12 @@ public class PresentBoxEntityModel extends GeoModel<PresentBoxEntity> {
     }
 
     @Override
-    public Identifier getModelResource(PresentBoxEntity animatable) {
+    public Identifier getModelResource(GeoRenderState renderState) {
         return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "presentbox");
     }
 
     @Override
-    public Identifier getTextureResource(PresentBoxEntity animatable) {
+    public Identifier getTextureResource(GeoRenderState renderState) {
         return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/presentbox.png");
     }
 }

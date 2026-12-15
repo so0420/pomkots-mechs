@@ -5,16 +5,29 @@ import grcmcs.minecraft.mods.pomkotsmechs.block.PomkotsCubeBlockEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.block.PomkotsCubeBlockRedEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.block.PomkotsCubeBlockYellowEntity;
 import net.minecraft.resources.Identifier;
-import software.bernie.geckolib.model.GeoModel;
+import com.geckolib.model.GeoModel;
+import grcmcs.minecraft.mods.pomkotsmechs.client.geo.PomkotsGeoTickets;
+import org.jspecify.annotations.Nullable;
+import com.geckolib.renderer.base.GeoRenderState;
 
 public class PomkotsCubeRedModel extends GeoModel<PomkotsCubeBlockRedEntity>  {
     @Override
-    public Identifier getModelResource(PomkotsCubeBlockRedEntity animatable) {
+    public Identifier getModelResource(GeoRenderState renderState) {
         return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "pomkotscube_red");
     }
 
     @Override
-    public Identifier getTextureResource(PomkotsCubeBlockRedEntity animatable) {
+    public void addAdditionalStateData(PomkotsCubeBlockRedEntity animatable, @Nullable Object relatedObject, GeoRenderState renderState) {
+        // 26.3 port: the texture is chosen from entity state at extraction (GeckoLib 5 getters only see the render state)
+        renderState.addGeckolibData(PomkotsGeoTickets.TEXTURE, chooseTexture(animatable));
+    }
+
+    @Override
+    public Identifier getTextureResource(GeoRenderState renderState) {
+        return renderState.getGeckolibData(PomkotsGeoTickets.TEXTURE);
+    }
+
+    private Identifier chooseTexture(PomkotsCubeBlockRedEntity animatable) {
         switch (animatable.getMode()) {
             case PomkotsCubeBlockEntity.MODE_BLUE:
                 return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/block/pomkotscube.png");

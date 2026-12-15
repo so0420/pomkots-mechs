@@ -4,12 +4,9 @@ import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.carrier.Pmc01Entity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.mob.Pms01Entity;
 import net.minecraft.resources.Identifier;
+import com.geckolib.model.GeoModel;
 import net.minecraft.util.Mth;
-import software.bernie.geckolib.constant.DataTickets;
-import software.bernie.geckolib.core.animatable.model.CoreGeoBone;
-import software.bernie.geckolib.core.animation.AnimationState;
-import software.bernie.geckolib.model.GeoModel;
-import software.bernie.geckolib.model.data.EntityModelData;
+import com.geckolib.renderer.base.GeoRenderState;
 
 public class Pmc01EntityModel extends GeoModel<Pmc01Entity> {
     @Override
@@ -18,12 +15,12 @@ public class Pmc01EntityModel extends GeoModel<Pmc01Entity> {
     }
 
     @Override
-    public Identifier getModelResource(Pmc01Entity animatable) {
+    public Identifier getModelResource(GeoRenderState renderState) {
         return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "pmc01");
     }
 
     @Override
-    public Identifier getTextureResource(Pmc01Entity animatable) {
+    public Identifier getTextureResource(GeoRenderState renderState) {
         return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/pmc01.png");
     }
 }

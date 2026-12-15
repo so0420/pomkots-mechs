@@ -1,30 +1,51 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.renderer;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import grcmcs.minecraft.mods.pomkotsmechs.client.model.BossBoxEntityModel;
+import com.geckolib.animation.state.BoneSnapshot;
+import com.geckolib.constant.dataticket.DataTicket;
+import com.geckolib.renderer.base.BoneSnapshots;
+import com.geckolib.renderer.base.RenderPassInfo;
+import com.geckolib.renderer.layer.builtin.AutoGlowingGeoLayer;
+import grcmcs.minecraft.mods.pomkotsmechs.client.geo.Bones;
 import grcmcs.minecraft.mods.pomkotsmechs.client.model.Pmc02EntityModel;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.carrier.Pmc02Entity;
-import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom.BossBoxEntity;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
-public class Pmc02EntityRenderer extends GeoEntityRenderer<Pmc02Entity> {
+public class Pmc02EntityRenderer extends PomkotsGeoEntityRenderer<Pmc02Entity, LivingEntityRenderState> {
+    /** PORT-NOTE(26.3): 4.x assigned the shared renderer scale from the entity in preApplyRenderLayers (applied from the next render); the scale is now per entity. */
+    private static final DataTicket<Float> SCALE_WIDTH = DataTicket.create("pomkotsmechs_pmc02_scale_width", Float.class);
+    private static final DataTicket<Float> SCALE_HEIGHT = DataTicket.create("pomkotsmechs_pmc02_scale_height", Float.class);
+
+    /** PORT-NOTE(26.3): entity rotation (degrees) captured during extraction for the bone rotation below. */
+    private static final DataTicket<Float> Y_ROT = DataTicket.create("pomkotsmechs_pmc02_y_rot", Float.class);
+
     public Pmc02EntityRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new Pmc02EntityModel());
-        addRenderLayer(new AutoGlowingGeoLayer<>(this));
+        withRenderLayer(new AutoGlowingGeoLayer<>(this));
     }
 
     @Override
-    public void preApplyRenderLayers(PoseStack poseStack, Pmc02Entity animatable, BakedGeoModel model, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
-        this.scaleHeight = animatable.scale;
-        this.scaleWidth = animatable.scale;
-        super.preApplyRenderLayers(poseStack, animatable, model, renderType, bufferSource, buffer, partialTick, packedLight, packedOverlay);
+    public void addRenderData(Pmc02Entity animatable, Void relatedObject, LivingEntityRenderState renderState, float partialTick) {
+        super.addRenderData(animatable, relatedObject, renderState, partialTick);
+        renderState.addGeckolibData(SCALE_HEIGHT, animatable.scale);
+        renderState.addGeckolibData(SCALE_WIDTH, animatable.scale);
+        renderState.addGeckolibData(Y_ROT, animatable.getYRot());
+    }
 
-        model.getBone("root").get().setRotY((float)Math.toRadians(animatable.getYRot()));
+    @Override
+    public void scaleModelForRender(RenderPassInfo<LivingEntityRenderState> renderPassInfo, float widthScale, float heightScale) {
+        super.scaleModelForRender(renderPassInfo,
+                widthScale * renderPassInfo.getOrDefaultGeckolibData(SCALE_WIDTH, 1f),
+                heightScale * renderPassInfo.getOrDefaultGeckolibData(SCALE_HEIGHT, 1f));
+    }
+
+    @Override
+    public void adjustModelBonesForRender(RenderPassInfo<LivingEntityRenderState> renderPassInfo, BoneSnapshots snapshots) {
+        super.adjustModelBonesForRender(renderPassInfo, snapshots);
+        // PORT-NOTE(26.3): 4.x wrote the rotation before the animations ran, so a keyframed rotation replaced it.
+        BoneSnapshot root = snapshots.get("root").get();
+        if (!root.hasRotation()) {
+            Bones.setRotY(root, (float)Math.toRadians(renderPassInfo.getOrDefaultGeckolibData(Y_ROT, 0f)));
+        }
     }
 }

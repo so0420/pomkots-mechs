@@ -1,6 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.renderer;
 
 import grcmcs.minecraft.mods.pomkotsmechs.client.geo.PomkotsGeoTickets;
+import grcmcs.minecraft.mods.pomkotsmechs.entity.PomkotsNoCulling;
 import com.geckolib.animatable.GeoAnimatable;
 import com.geckolib.constant.DataTickets;
 import com.geckolib.model.GeoModel;
@@ -34,5 +35,12 @@ public class PomkotsGeoEntityRenderer<T extends Entity & GeoAnimatable, R extend
         if (!(e instanceof LivingEntity)) s.addGeckolibData(DataTickets.ENTITY_BODY_YAW, 0f);
         // legacy head data (EntityModelData netHeadYaw/headPitch)
         PomkotsGeoTickets.captureLegacyHeadData(e, s, pt);
+    }
+
+    // PORT-NOTE(26.3): replaces the removed Entity.noCulling flag (see PomkotsNoCulling)
+    @Override
+    protected boolean affectedByCulling(T entity) {
+        if (entity instanceof PomkotsNoCulling n && n.isNoCulling()) return false;
+        return super.affectedByCulling(entity);
     }
 }

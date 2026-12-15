@@ -4,7 +4,8 @@ import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.MineEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.RockLargeEntity;
 import net.minecraft.resources.Identifier;
-import software.bernie.geckolib.model.GeoModel;
+import com.geckolib.model.GeoModel;
+import com.geckolib.renderer.base.GeoRenderState;
 
 public class MineEntityModel extends GeoModel<MineEntity> {
     @Override
@@ -13,12 +14,12 @@ public class MineEntityModel extends GeoModel<MineEntity> {
     }
 
     @Override
-    public Identifier getModelResource(MineEntity animatable) {
+    public Identifier getModelResource(GeoRenderState renderState) {
         return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "mine");
     }
 
     @Override
-    public Identifier getTextureResource(MineEntity animatable) {
+    public Identifier getTextureResource(GeoRenderState renderState) {
         return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/pms01.png");
     }
 }

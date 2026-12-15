@@ -2,14 +2,14 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import grcmcs.minecraft.mods.pomkotsmechs.misc.arena.core.ArenaCameraEntity;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.resources.Identifier;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 
 public class ArenaCameraRenderer
-        extends EntityRenderer<ArenaCameraEntity> {
+        extends EntityRenderer<ArenaCameraEntity, EntityRenderState> {
 
     public ArenaCameraRenderer(
             EntityRendererProvider.Context context
@@ -18,20 +18,16 @@ public class ArenaCameraRenderer
     }
 
     @Override
-    public Identifier getTextureLocation(
-            ArenaCameraEntity entity
-    ) {
-        return TextureAtlas.LOCATION_BLOCKS;
+    public EntityRenderState createRenderState() {
+        return new EntityRenderState();
     }
 
     @Override
-    public void render(
-            ArenaCameraEntity entity,
-            float entityYaw,
-            float partialTicks,
+    public void submit(
+            EntityRenderState state,
             PoseStack poseStack,
-            MultiBufferSource buffer,
-            int packedLight
+            SubmitNodeCollector submitNodeCollector,
+            CameraRenderState camera
     ) {
         // 描画しない
     }

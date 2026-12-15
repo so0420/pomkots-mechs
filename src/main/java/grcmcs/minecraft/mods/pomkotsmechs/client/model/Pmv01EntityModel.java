@@ -3,7 +3,8 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.model;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.Pmv01Entity;
 import net.minecraft.resources.Identifier;
-import software.bernie.geckolib.model.GeoModel;
+import com.geckolib.model.GeoModel;
+import com.geckolib.renderer.base.GeoRenderState;
 
 public class Pmv01EntityModel extends GeoModel<Pmv01Entity> {
 
@@ -13,12 +14,12 @@ public class Pmv01EntityModel extends GeoModel<Pmv01Entity> {
     }
 
     @Override
-    public Identifier getModelResource(Pmv01Entity animatable) {
+    public Identifier getModelResource(GeoRenderState renderState) {
         return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "pmv01");
     }
 
     @Override
-    public Identifier getTextureResource(Pmv01Entity animatable) {
+    public Identifier getTextureResource(GeoRenderState renderState) {
         return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/pmv01.png");
     }
 }

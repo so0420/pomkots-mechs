@@ -1,27 +1,26 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.renderer;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.geckolib.model.DefaultedItemGeoModel;
+import com.geckolib.renderer.GeoArmorRenderer;
+import com.geckolib.renderer.base.BoneSnapshots;
+import com.geckolib.renderer.base.RenderPassInfo;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.items.PomkotsArmorItem;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.resources.Identifier;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.model.DefaultedItemGeoModel;
-import software.bernie.geckolib.renderer.GeoArmorRenderer;
 
-public class PomkotsArmorItemRenderer extends GeoArmorRenderer<PomkotsArmorItem> {
+public class PomkotsArmorItemRenderer extends GeoArmorRenderer<PomkotsArmorItem, HumanoidRenderState> {
     public PomkotsArmorItemRenderer() {
         super(new DefaultedItemGeoModel<>(Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "pomkotsarmor")));
         // Using DefaultedItemGeoModel like this puts our 'location' as item/armor/example armor in the assets folders.
     }
 
     @Override
-    public void preRender(PoseStack poseStack, PomkotsArmorItem animatable, BakedGeoModel model, MultiBufferSource bufferSource, VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
-        super.preRender(poseStack, animatable, model, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
+    public void adjustModelBonesForRender(RenderPassInfo<HumanoidRenderState> renderPassInfo, BoneSnapshots snapshots) {
+        super.adjustModelBonesForRender(renderPassInfo, snapshots);
 
-        if (this.crouching) {
-            var body = this.getBodyBone();
+        if (renderPassInfo.renderState().isCrouching) {
+            var body = snapshots.get("armorBody").orElse(null);
             if (body != null) {
                 body.setRotX(body.getRotX() + 0.5F);
                 body.setScaleY(2);
