@@ -10,12 +10,12 @@ import software.bernie.geckolib.model.GeoModel;
 public class BossBoxEntityModel extends GeoModel<BossBoxEntity> {
     @Override
     public Identifier getAnimationResource(BossBoxEntity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/bossbox.animation.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "bossbox");
     }
 
     @Override
     public Identifier getModelResource(BossBoxEntity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/bossbox.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "bossbox");
     }
 
     @Override

@@ -9,6 +9,6 @@ import net.minecraft.resources.Identifier;
 public class NosuriItemModel extends BasePartsItemModel<NosuriItem> {
     @Override
     public Identifier getModelResource(NosuriItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/nosuri.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "nosuri");
     }
 }

@@ -8,6 +8,6 @@ import net.minecraft.resources.Identifier;
 public class BoosterItemModel extends BasePartsItemModel<BasePartsItem.Booster> {
     @Override
     public Identifier getModelResource(BasePartsItem.Booster animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/" + animatable.getPartsSeriesName() + ".geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, animatable.getPartsSeriesName());
     }
 }

@@ -8,11 +8,11 @@ import net.minecraft.resources.Identifier;
 public class JinbaItemModel extends BasePartsItemModel<JinbaItem> {
     @Override
     public Identifier getModelResource(JinbaItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/jinba.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "jinba");
     }
 
     @Override
     public Identifier getAnimationResource(JinbaItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/jinba.animation.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "jinba");
     }
 }

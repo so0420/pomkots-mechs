@@ -8,12 +8,12 @@ import software.bernie.geckolib.model.GeoModel;
 public class MissileBaseEntityModel extends GeoModel<MissileBaseEntity> {
     @Override
     public Identifier getAnimationResource(MissileBaseEntity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/missile.animation.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "missile");
     }
 
     @Override
     public Identifier getModelResource(MissileBaseEntity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/missile.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "missile");
     }
 
     @Override

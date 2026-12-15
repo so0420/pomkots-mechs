@@ -172,7 +172,7 @@ public class MechPilotEntity extends PathfinderMob implements GeoEntity, GeoAnim
         }
 
         if (!compound.contains(PomkotsMechs.nbtName("PilotModel")) || compound.getString(PomkotsMechs.nbtName("PilotModel")).isEmpty()) {
-            setModelLocation(PomkotsMechs.id("geo/mech_pilot_wide.geo.json").toString());
+            setModelLocation(PomkotsMechs.id("mech_pilot_wide").toString());
         } else {
             setModelLocation(compound.getString(PomkotsMechs.nbtName("PilotModel")));
         }
@@ -201,7 +201,7 @@ public class MechPilotEntity extends PathfinderMob implements GeoEntity, GeoAnim
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        this.entityData.define(MODEL_LOCATION, PomkotsMechs.id("geo/mech_pilot_wide.geo.json").toString());
+        this.entityData.define(MODEL_LOCATION, PomkotsMechs.id("mech_pilot_wide").toString());
         this.entityData.define(TEXTURE_LOCATION, PomkotsMechs.id("textures/entity/pilot/mech_pilot_wide.png").toString());
     }
 

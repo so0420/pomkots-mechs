@@ -8,12 +8,12 @@ import software.bernie.geckolib.model.GeoModel;
 public class KujiraEntityModel extends GeoModel<KujiraEntity> {
     @Override
     public Identifier getAnimationResource(KujiraEntity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/kujira.animation.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "kujira");
     }
 
     @Override
     public Identifier getModelResource(KujiraEntity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/kujira.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "kujira");
     }
 
     @Override

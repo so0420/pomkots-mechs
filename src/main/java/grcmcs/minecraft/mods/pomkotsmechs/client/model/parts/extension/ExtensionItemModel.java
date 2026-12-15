@@ -8,6 +8,6 @@ import net.minecraft.resources.Identifier;
 public class ExtensionItemModel extends BasePartsItemModel<BasePartsItem.Extension> {
     @Override
     public Identifier getModelResource(BasePartsItem.Extension animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/circuit.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "circuit");
     }
 }

@@ -9,6 +9,6 @@ import net.minecraft.resources.Identifier;
 public class MitakeItemModel extends BasePartsItemModel<MitakeItem> {
     @Override
     public Identifier getModelResource(MitakeItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/mitake.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "mitake");
     }
 }

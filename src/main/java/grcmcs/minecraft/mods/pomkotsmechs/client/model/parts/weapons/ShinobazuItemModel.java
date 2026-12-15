@@ -9,6 +9,6 @@ import net.minecraft.resources.Identifier;
 public class ShinobazuItemModel extends BasePartsItemModel<ShinobazuItem> {
     @Override
     public Identifier getModelResource(ShinobazuItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/shinobazu.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "shinobazu");
     }
 }

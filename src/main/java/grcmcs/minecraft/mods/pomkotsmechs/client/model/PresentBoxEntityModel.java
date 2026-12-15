@@ -9,12 +9,12 @@ import software.bernie.geckolib.model.GeoModel;
 public class PresentBoxEntityModel extends GeoModel<PresentBoxEntity> {
     @Override
     public Identifier getAnimationResource(PresentBoxEntity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/presentbox.animation.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "presentbox");
     }
 
     @Override
     public Identifier getModelResource(PresentBoxEntity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/presentbox.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "presentbox");
     }
 
     @Override

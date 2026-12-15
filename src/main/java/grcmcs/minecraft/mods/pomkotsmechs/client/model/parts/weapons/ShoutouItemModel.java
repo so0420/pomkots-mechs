@@ -9,6 +9,6 @@ import net.minecraft.resources.Identifier;
 public class ShoutouItemModel extends BasePartsItemModel<ShoutouItem> {
     @Override
     public Identifier getModelResource(ShoutouItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/shoutou.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "shoutou");
     }
 }

@@ -8,12 +8,12 @@ import software.bernie.geckolib.model.GeoModel;
 public class BulletMiddleEntityModel extends GeoModel<BulletMiddleEntity> {
     @Override
     public Identifier getAnimationResource(BulletMiddleEntity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/bulletmiddle.animation.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "bulletmiddle");
     }
 
     @Override
     public Identifier getModelResource(BulletMiddleEntity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/bulletmiddle.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "bulletmiddle");
     }
 
     @Override

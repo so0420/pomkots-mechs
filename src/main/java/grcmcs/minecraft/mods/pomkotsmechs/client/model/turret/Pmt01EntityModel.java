@@ -14,12 +14,12 @@ import software.bernie.geckolib.model.data.EntityModelData;
 public class Pmt01EntityModel extends GeoModel<Pmt01Entity> {
     @Override
     public Identifier getAnimationResource(Pmt01Entity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/pmt01.animation.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "pmt01");
     }
 
     @Override
     public Identifier getModelResource(Pmt01Entity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/pmt01.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "pmt01");
     }
 
     @Override

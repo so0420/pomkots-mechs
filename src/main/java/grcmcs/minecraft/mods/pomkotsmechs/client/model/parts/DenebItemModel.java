@@ -10,28 +10,28 @@ public class DenebItemModel {
     public static class Head extends BasePartsItemModel<DenebItem.Head> {
         @Override
         public Identifier getModelResource(DenebItem.Head animatable) {
-            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/" + name + "head.geo.json");
+            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, name + "head");
         }
     }
 
     public static class Body extends BasePartsItemModel<DenebItem.Body> {
         @Override
         public Identifier getModelResource(DenebItem.Body animatable) {
-            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/" + name + "body.geo.json");
+            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, name + "body");
         }
     }
 
     public static class Arm extends BasePartsItemModel<DenebItem.Arm> {
         @Override
         public Identifier getModelResource(DenebItem.Arm animatable) {
-            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/" + name + "arm.geo.json");
+            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, name + "arm");
         }
     }
 
     public static class Legs extends BasePartsItemModel<DenebItem.Legs> {
         @Override
         public Identifier getModelResource(DenebItem.Legs animatable) {
-            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/" + name + "legs.geo.json");
+            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, name + "legs");
         }
     }
 }

@@ -9,7 +9,7 @@ import software.bernie.geckolib.model.GeoModel;
 public class PomkotsCubeYellowModel extends GeoModel<PomkotsCubeBlockYellowEntity>  {
     @Override
     public Identifier getModelResource(PomkotsCubeBlockYellowEntity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/pomkotscube_yellow.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "pomkotscube_yellow");
     }
 
     @Override
@@ -30,6 +30,6 @@ public class PomkotsCubeYellowModel extends GeoModel<PomkotsCubeBlockYellowEntit
 
     @Override
     public Identifier getAnimationResource(PomkotsCubeBlockYellowEntity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/pomkotscube.animation.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "pomkotscube");
     }
 }

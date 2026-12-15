@@ -13,7 +13,7 @@ import software.bernie.geckolib.model.data.EntityModelData;
 public class KaranEntityModel extends GeoModel<KaranEntity> {
     @Override
     public Identifier getModelResource(KaranEntity animatable) {
-        return PomkotsMechs.id("geo/karan.geo.json");
+        return PomkotsMechs.id("karan");
     }
 
     @Override
@@ -23,7 +23,7 @@ public class KaranEntityModel extends GeoModel<KaranEntity> {
 
     @Override
     public Identifier getAnimationResource(KaranEntity animatable) {
-        return PomkotsMechs.id("animations/mech_pilot.animation.json");
+        return PomkotsMechs.id("mech_pilot");
     }
 
     @Override

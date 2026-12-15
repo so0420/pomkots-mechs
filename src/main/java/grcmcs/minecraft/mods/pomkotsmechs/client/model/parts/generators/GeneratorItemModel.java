@@ -9,6 +9,6 @@ import net.minecraft.resources.Identifier;
 public class GeneratorItemModel extends BasePartsItemModel<BasePartsItem.Generator> {
     @Override
     public Identifier getModelResource(BasePartsItem.Generator animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/" + animatable.getPartsSeriesName() + ".geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, animatable.getPartsSeriesName());
     }
 }

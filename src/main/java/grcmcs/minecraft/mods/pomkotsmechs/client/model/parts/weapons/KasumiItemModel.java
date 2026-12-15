@@ -10,11 +10,11 @@ import net.minecraft.resources.Identifier;
 public class KasumiItemModel extends BasePartsItemModel<KasumiItem> {
     @Override
     public Identifier getModelResource(KasumiItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/kasumi.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "kasumi");
     }
 
     @Override
     public Identifier getAnimationResource(KasumiItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/kasumi.animation.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "kasumi");
     }
 }

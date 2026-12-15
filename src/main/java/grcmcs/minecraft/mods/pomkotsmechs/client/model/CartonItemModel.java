@@ -8,7 +8,7 @@ import software.bernie.geckolib.model.GeoModel;
 public class CartonItemModel extends GeoModel<CartonItem> {
     @Override
     public Identifier getAnimationResource(CartonItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/carton.animation.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "carton");
     }
 
     @Override
@@ -19,6 +19,6 @@ public class CartonItemModel extends GeoModel<CartonItem> {
 
     @Override
     public Identifier getModelResource(CartonItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/carton.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "carton");
     }
 }

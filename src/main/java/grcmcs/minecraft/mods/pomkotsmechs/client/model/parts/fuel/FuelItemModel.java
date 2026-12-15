@@ -8,6 +8,6 @@ import net.minecraft.resources.Identifier;
 public class FuelItemModel extends BasePartsItemModel<BasePartsItem.Fuel> {
     @Override
     public Identifier getModelResource(BasePartsItem.Fuel animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/pellet.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "pellet");
     }
 }

@@ -8,6 +8,6 @@ import net.minecraft.resources.Identifier;
 public class CoreDrillItemModel extends BasePartsItemModel<BasePartsItem.Extension> {
     @Override
     public Identifier getModelResource(BasePartsItem.Extension animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/coredrill.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "coredrill");
     }
 }

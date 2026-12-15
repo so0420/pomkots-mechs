@@ -7,10 +7,10 @@ import software.bernie.geckolib.model.GeoModel;
 
 public final class HorizontalGateEntityModel extends GeoModel<HorizontalGateEntity> {
     @Override public Identifier getAnimationResource(HorizontalGateEntity entity) {
-        return PomkotsMechs.id("animations/gate_horizontal.animation.json");
+        return PomkotsMechs.id("gate_horizontal");
     }
     @Override public Identifier getModelResource(HorizontalGateEntity entity) {
-        return PomkotsMechs.id("geo/gate_horizontal.geo.json");
+        return PomkotsMechs.id("gate_horizontal");
     }
     @Override public Identifier getTextureResource(HorizontalGateEntity entity) {
         return PomkotsMechs.id("textures/entity/elevator_large.png");

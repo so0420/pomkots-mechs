@@ -9,6 +9,6 @@ import net.minecraft.resources.Identifier;
 public class MukudoriItemModel extends BasePartsItemModel<MukudoriItem> {
     @Override
     public Identifier getModelResource(MukudoriItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/mukudori.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "mukudori");
     }
 }

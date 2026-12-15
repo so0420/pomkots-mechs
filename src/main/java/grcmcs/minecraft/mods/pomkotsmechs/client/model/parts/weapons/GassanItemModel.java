@@ -9,6 +9,6 @@ import net.minecraft.resources.Identifier;
 public class GassanItemModel extends BasePartsItemModel<GassanItem> {
     @Override
     public Identifier getModelResource(GassanItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/gassan.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "gassan");
     }
 }

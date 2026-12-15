@@ -9,6 +9,6 @@ import net.minecraft.resources.Identifier;
 public class DaigomaruItemModel extends BasePartsItemModel<DaigomaruItem> {
     @Override
     public Identifier getModelResource(DaigomaruItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/daigomaru.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "daigomaru");
     }
 }

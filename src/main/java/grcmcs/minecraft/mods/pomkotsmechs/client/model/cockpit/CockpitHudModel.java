@@ -7,12 +7,12 @@ import software.bernie.geckolib.model.GeoModel;
 public class CockpitHudModel extends GeoModel<CockpitHudAnimatable> {
     @Override
     public Identifier getAnimationResource(CockpitHudAnimatable animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/cockpit.animation.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "cockpit");
     }
 
     @Override
     public Identifier getModelResource(CockpitHudAnimatable animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/cockpit.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "cockpit");
     }
 
     @Override

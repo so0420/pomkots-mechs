@@ -10,7 +10,7 @@ import net.minecraft.resources.Identifier;
 public class MagazineItemModel extends BasePartsItemModel<BasePartsItem.Magazine> {
     @Override
     public Identifier getModelResource(BasePartsItem.Magazine animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/magazine.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "magazine");
     }
 
     @Override

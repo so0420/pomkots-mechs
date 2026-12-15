@@ -9,6 +9,6 @@ import net.minecraft.resources.Identifier;
 public class SenzokuItemModel extends BasePartsItemModel<SenzokuItem> {
     @Override
     public Identifier getModelResource(SenzokuItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/senzoku.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "senzoku");
     }
 }

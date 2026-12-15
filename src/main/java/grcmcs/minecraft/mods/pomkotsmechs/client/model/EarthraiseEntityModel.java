@@ -8,12 +8,12 @@ import software.bernie.geckolib.model.GeoModel;
 public class EarthraiseEntityModel extends GeoModel<EarthraiseEntity> {
     @Override
     public Identifier getAnimationResource(EarthraiseEntity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/earthraise.animation.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "earthraise");
     }
 
     @Override
     public Identifier getModelResource(EarthraiseEntity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/earthraise.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "earthraise");
     }
 
     @Override

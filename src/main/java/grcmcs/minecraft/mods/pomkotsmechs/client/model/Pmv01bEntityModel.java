@@ -8,12 +8,12 @@ import net.minecraft.resources.Identifier;
 public class Pmv01bEntityModel extends Pmv01EntityModel {
     @Override
     public Identifier getAnimationResource(Pmv01Entity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/pmv01b.animation.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "pmv01b");
     }
 
     @Override
     public Identifier getModelResource(Pmv01Entity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/pmv01b.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "pmv01b");
     }
 
     @Override

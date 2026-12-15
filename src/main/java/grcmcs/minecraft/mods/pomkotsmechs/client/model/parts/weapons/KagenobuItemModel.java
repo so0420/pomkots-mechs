@@ -9,11 +9,11 @@ import net.minecraft.resources.Identifier;
 public class KagenobuItemModel extends BasePartsItemModel<KagenobuItem> {
     @Override
     public Identifier getModelResource(KagenobuItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/kagenobu.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "kagenobu");
     }
 
     @Override
     public Identifier getAnimationResource(KagenobuItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/kagenobu.animation.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "kagenobu");
     }
 }

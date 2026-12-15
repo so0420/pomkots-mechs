@@ -8,11 +8,11 @@ import net.minecraft.resources.Identifier;
 public class KutaraItemModel extends BasePartsItemModel<KutaraItem> {
     @Override
     public Identifier getModelResource(KutaraItem animatable) {
-        return PomkotsMechs.id("geo/kutara.geo.json");
+        return PomkotsMechs.id("kutara");
     }
 
     @Override
     public Identifier getAnimationResource(KutaraItem animatable) {
-        return PomkotsMechs.id("animations/kutara.animation.json");
+        return PomkotsMechs.id("kutara");
     }
 }

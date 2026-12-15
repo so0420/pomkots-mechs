@@ -9,6 +9,6 @@ import net.minecraft.resources.Identifier;
 public class KagamiItemModel extends BasePartsItemModel<KagamiItem> {
     @Override
     public Identifier getModelResource(KagamiItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/kagami.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "kagami");
     }
 }

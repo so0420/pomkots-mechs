@@ -9,6 +9,6 @@ import net.minecraft.resources.Identifier;
 public class MashuItemModel extends BasePartsItemModel<MashuItem> {
     @Override
     public Identifier getModelResource(MashuItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/mashu.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "mashu");
     }
 }

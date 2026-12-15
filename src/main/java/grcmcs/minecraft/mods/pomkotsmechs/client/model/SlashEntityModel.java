@@ -8,12 +8,12 @@ import software.bernie.geckolib.model.GeoModel;
 public class SlashEntityModel extends GeoModel<SlashEntity> {
     @Override
     public Identifier getAnimationResource(SlashEntity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/slash.animation.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "slash");
     }
 
     @Override
     public Identifier getModelResource(SlashEntity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/slash.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "slash");
     }
 
     @Override

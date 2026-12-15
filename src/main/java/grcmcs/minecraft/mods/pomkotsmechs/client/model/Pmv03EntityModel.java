@@ -10,12 +10,12 @@ public class Pmv03EntityModel extends GeoModel<Pmv03Entity> {
 
     @Override
     public Identifier getAnimationResource(Pmv03Entity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/pmv03.animation.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "pmv03");
     }
 
     @Override
     public Identifier getModelResource(Pmv03Entity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/pmv03.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "pmv03");
     }
 
     @Override

@@ -10,11 +10,11 @@ import net.minecraft.resources.Identifier;
 public class BiwaItemModel extends BasePartsItemModel<BiwaItem> {
     @Override
     public Identifier getModelResource(BiwaItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/biwa.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "biwa");
     }
 
     @Override
     public Identifier getAnimationResource(BiwaItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/biwa.animation.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "biwa");
     }
 }

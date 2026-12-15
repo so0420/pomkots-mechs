@@ -10,11 +10,11 @@ import net.minecraft.resources.Identifier;
 public class TsurugiItemModel extends BasePartsItemModel<TsurugiItem> {
     @Override
     public Identifier getModelResource(TsurugiItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/tsurugi.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "tsurugi");
     }
 
     @Override
     public Identifier getAnimationResource(TsurugiItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/tsurugi.animation.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "tsurugi");
     }
 }

@@ -14,7 +14,7 @@ import software.bernie.geckolib.model.data.EntityModelData;
 public class MechPilotEntityModel extends GeoModel<MechPilotEntity> {
     @Override
     public Identifier getAnimationResource(MechPilotEntity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/mech_pilot.animation.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "mech_pilot");
     }
 
     @Override

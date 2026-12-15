@@ -9,6 +9,6 @@ import net.minecraft.resources.Identifier;
 public class KawasemiItemModel extends BasePartsItemModel<KawasemiItem> {
     @Override
     public Identifier getModelResource(KawasemiItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/kawasemi.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "kawasemi");
     }
 }

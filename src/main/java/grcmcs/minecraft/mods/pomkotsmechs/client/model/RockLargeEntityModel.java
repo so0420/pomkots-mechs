@@ -9,12 +9,12 @@ import software.bernie.geckolib.model.GeoModel;
 public class RockLargeEntityModel extends GeoModel<RockLargeEntity> {
     @Override
     public Identifier getAnimationResource(RockLargeEntity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/rocklarge.animation.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "rocklarge");
     }
 
     @Override
     public Identifier getModelResource(RockLargeEntity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/rocklarge.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "rocklarge");
     }
 
     @Override

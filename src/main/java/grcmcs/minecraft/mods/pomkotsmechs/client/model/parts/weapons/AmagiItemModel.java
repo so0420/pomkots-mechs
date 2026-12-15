@@ -9,11 +9,11 @@ import net.minecraft.resources.Identifier;
 public class AmagiItemModel extends BasePartsItemModel<AmagiItem> {
     @Override
     public Identifier getModelResource(AmagiItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/amagi.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "amagi");
     }
 
     @Override
     public Identifier getAnimationResource(AmagiItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/amagi.animation.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "amagi");
     }
 }

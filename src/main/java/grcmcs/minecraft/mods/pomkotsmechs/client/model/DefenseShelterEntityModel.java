@@ -8,7 +8,7 @@ import software.bernie.geckolib.model.GeoModel;
 public class DefenseShelterEntityModel extends GeoModel<DefenseShelterEntity> {
     @Override
     public Identifier getModelResource(DefenseShelterEntity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/defense_shelter.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "defense_shelter");
     }
 
     @Override
@@ -18,6 +18,6 @@ public class DefenseShelterEntityModel extends GeoModel<DefenseShelterEntity> {
 
     @Override
     public Identifier getAnimationResource(DefenseShelterEntity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/defense_shelter.animation.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "defense_shelter");
     }
 }

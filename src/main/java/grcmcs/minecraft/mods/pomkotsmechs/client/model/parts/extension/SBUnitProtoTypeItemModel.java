@@ -8,6 +8,6 @@ import net.minecraft.resources.Identifier;
 public class SBUnitProtoTypeItemModel extends BasePartsItemModel<BasePartsItem.Extension> {
     @Override
     public Identifier getModelResource(BasePartsItem.Extension animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/protosbunit.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "protosbunit");
     }
 }

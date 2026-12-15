@@ -9,12 +9,12 @@ import software.bernie.geckolib.model.GeoModel;
 public class WaveHorizontalEntityModel extends GeoModel<WaveHorizontalEntity> {
     @Override
     public Identifier getAnimationResource(WaveHorizontalEntity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/wave_h.animation.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "wave_h");
     }
 
     @Override
     public Identifier getModelResource(WaveHorizontalEntity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/wave_h.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "wave_h");
     }
 
     @Override

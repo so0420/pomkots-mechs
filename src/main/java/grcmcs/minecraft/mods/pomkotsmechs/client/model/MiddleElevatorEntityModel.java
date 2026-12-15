@@ -8,11 +8,11 @@ import software.bernie.geckolib.model.GeoModel;
 public final class MiddleElevatorEntityModel extends GeoModel<MiddleElevatorEntity> {
     @Override
     public Identifier getAnimationResource(MiddleElevatorEntity entity) {
-        return PomkotsMechs.id("animations/elevator_middle.animation.json");
+        return PomkotsMechs.id("elevator_middle");
     }
     @Override
     public Identifier getModelResource(MiddleElevatorEntity entity) {
-        return PomkotsMechs.id("geo/elevator_middle.geo.json");
+        return PomkotsMechs.id("elevator_middle");
     }
     @Override
     public Identifier getTextureResource(MiddleElevatorEntity entity) {

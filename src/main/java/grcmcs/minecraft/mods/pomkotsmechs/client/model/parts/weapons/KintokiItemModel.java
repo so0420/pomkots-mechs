@@ -8,6 +8,6 @@ import net.minecraft.resources.Identifier;
 public class KintokiItemModel extends BasePartsItemModel<KintokiItem> {
     @Override
     public Identifier getModelResource(KintokiItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/kintoki.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "kintoki");
     }
 }

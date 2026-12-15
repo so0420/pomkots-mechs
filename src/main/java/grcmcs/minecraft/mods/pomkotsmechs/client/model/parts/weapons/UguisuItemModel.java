@@ -9,6 +9,6 @@ import net.minecraft.resources.Identifier;
 public class UguisuItemModel extends BasePartsItemModel<UguisuItem> {
     @Override
     public Identifier getModelResource(UguisuItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/uguisu.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "uguisu");
     }
 }

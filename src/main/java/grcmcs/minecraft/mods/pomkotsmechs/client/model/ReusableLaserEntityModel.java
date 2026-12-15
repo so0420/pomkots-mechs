@@ -7,7 +7,7 @@ import software.bernie.geckolib.model.GeoModel;
 
 public final class ReusableLaserEntityModel extends GeoModel<ReusableLaserEntity> {
     @Override public Identifier getModelResource(ReusableLaserEntity entity) {
-        return PomkotsMechs.id("geo/reusable_laser.geo.json");
+        return PomkotsMechs.id("reusable_laser");
     }
 
     @Override public Identifier getTextureResource(ReusableLaserEntity entity) {
@@ -15,6 +15,6 @@ public final class ReusableLaserEntityModel extends GeoModel<ReusableLaserEntity
     }
 
     @Override public Identifier getAnimationResource(ReusableLaserEntity entity) {
-        return PomkotsMechs.id("animations/reusable_laser.animation.json");
+        return PomkotsMechs.id("reusable_laser");
     }
 }

@@ -34,7 +34,7 @@ public class ArenaFighterData {
 
     private Identifier texture = PomkotsMechs.id("textures/entity/pilot/mech_pilot_wide.png");
 
-    private Identifier model = PomkotsMechs.id("geo/mech_pilot_wide.geo.json");
+    private Identifier model = PomkotsMechs.id("mech_pilot_wide");
 
     private ArenaRank rank = ArenaRank.E;
 

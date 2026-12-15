@@ -11,28 +11,28 @@ public class VegaItemModel {
     public static class Head extends BasePartsItemModel<VegaItem.Head> {
         @Override
         public Identifier getModelResource(VegaItem.Head animatable) {
-            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/" + name + "head.geo.json");
+            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, name + "head");
         }
     }
 
     public static class Body extends BasePartsItemModel<VegaItem.Body> {
         @Override
         public Identifier getModelResource(VegaItem.Body animatable) {
-            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/" + name + "body.geo.json");
+            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, name + "body");
         }
     }
 
     public static class Arm extends BasePartsItemModel<VegaItem.Arm> {
         @Override
         public Identifier getModelResource(VegaItem.Arm animatable) {
-            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/" + name + "arm.geo.json");
+            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, name + "arm");
         }
     }
 
     public static class Legs extends BasePartsItemModel<VegaItem.Legs> {
         @Override
         public Identifier getModelResource(VegaItem.Legs animatable) {
-            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/" + name + "legs.geo.json");
+            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, name + "legs");
         }
     }
 }

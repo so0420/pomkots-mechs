@@ -9,6 +9,6 @@ import net.minecraft.resources.Identifier;
 public class TsubameItemModel extends BasePartsItemModel<TsubameItem> {
     @Override
     public Identifier getModelResource(TsubameItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/tsubame.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "tsubame");
     }
 }

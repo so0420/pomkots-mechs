@@ -9,11 +9,11 @@ import net.minecraft.resources.Identifier;
 public class DodoItemModel extends BasePartsItemModel<DodoItem> {
     @Override
     public Identifier getModelResource(DodoItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/dodo.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "dodo");
     }
 
     @Override
     public Identifier getAnimationResource(DodoItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/dodo.animation.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "dodo");
     }
 }

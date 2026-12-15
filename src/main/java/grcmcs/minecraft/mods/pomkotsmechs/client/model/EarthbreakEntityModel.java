@@ -8,12 +8,12 @@ import software.bernie.geckolib.model.GeoModel;
 public class EarthbreakEntityModel extends GeoModel<EarthbreakEntity> {
     @Override
     public Identifier getAnimationResource(EarthbreakEntity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/earthbreak.animation.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "earthbreak");
     }
 
     @Override
     public Identifier getModelResource(EarthbreakEntity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/earthbreak.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "earthbreak");
     }
 
     @Override

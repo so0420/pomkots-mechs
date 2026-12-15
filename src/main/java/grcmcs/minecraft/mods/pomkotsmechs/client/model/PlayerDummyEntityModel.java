@@ -8,12 +8,12 @@ import software.bernie.geckolib.model.GeoModel;
 public class PlayerDummyEntityModel extends GeoModel<PlayerDummyEntity> {
     @Override
     public Identifier getAnimationResource(PlayerDummyEntity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/ossan.animation.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "ossan");
     }
 
     @Override
     public Identifier getModelResource(PlayerDummyEntity animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/ossan.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "ossan");
     }
 
     @Override

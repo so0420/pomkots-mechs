@@ -8,7 +8,7 @@ import software.bernie.geckolib.model.GeoModel;
 public class TransportShipEntityModel extends GeoModel<TransportShipEntity> {
     @Override
     public Identifier getModelResource(TransportShipEntity animatable) {
-        return PomkotsMechs.id("geo/transport_ship.geo.json");
+        return PomkotsMechs.id("transport_ship");
     }
 
     @Override
@@ -18,6 +18,6 @@ public class TransportShipEntityModel extends GeoModel<TransportShipEntity> {
 
     @Override
     public Identifier getAnimationResource(TransportShipEntity animatable) {
-        return PomkotsMechs.id("animations/transport_ship.animation.json");
+        return PomkotsMechs.id("transport_ship");
     }
 }

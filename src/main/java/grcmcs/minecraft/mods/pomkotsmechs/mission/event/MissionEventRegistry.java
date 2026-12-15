@@ -553,7 +553,7 @@ public final class MissionEventRegistry {
         ItemStack role = pilotRole(roleName);
         UUID masterId = resolveWingmanMaster(context, resolved, pilotData, roleName);
         String model = GsonHelper.getAsString(
-                pilotData, "model", PomkotsMechs.id("geo/mech_pilot_wide.geo.json").toString());
+                pilotData, "model", PomkotsMechs.id("mech_pilot_wide").toString());
         String texture = GsonHelper.getAsString(
                 pilotData, "texture", PomkotsMechs.id("textures/entity/pilot/mech_pilot_wide.png").toString());
 

@@ -9,11 +9,11 @@ import net.minecraft.resources.Identifier;
 public class SuwaItemModel extends BasePartsItemModel<SuwaItem> {
     @Override
     public Identifier getModelResource(SuwaItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/suwa.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "suwa");
     }
 
     @Override
     public Identifier getAnimationResource(SuwaItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/suwa.animation.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "suwa");
     }
 }

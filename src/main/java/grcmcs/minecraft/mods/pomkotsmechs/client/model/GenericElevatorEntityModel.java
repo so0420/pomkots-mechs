@@ -8,12 +8,12 @@ import software.bernie.geckolib.model.GeoModel;
 public final class GenericElevatorEntityModel extends GeoModel<GenericElevatorEntity> {
     @Override
     public Identifier getAnimationResource(GenericElevatorEntity animatable) {
-        return PomkotsMechs.id("animations/elevator.animation.json");
+        return PomkotsMechs.id("elevator");
     }
 
     @Override
     public Identifier getModelResource(GenericElevatorEntity animatable) {
-        return PomkotsMechs.id("geo/elevator.geo.json");
+        return PomkotsMechs.id("elevator");
     }
 
     @Override

@@ -26,7 +26,7 @@ public abstract class BasePartsItemModel<T extends BasePartsItem> extends GeoMod
 
     @Override
     public Identifier getAnimationResource(T animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/weapon.animation.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "weapon");
     }
 
     @Override

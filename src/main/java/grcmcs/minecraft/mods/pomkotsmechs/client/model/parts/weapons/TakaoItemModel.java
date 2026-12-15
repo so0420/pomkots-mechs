@@ -9,6 +9,6 @@ import net.minecraft.resources.Identifier;
 public class TakaoItemModel extends BasePartsItemModel<TakaoItem> {
     @Override
     public Identifier getModelResource(TakaoItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/takao.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "takao");
     }
 }

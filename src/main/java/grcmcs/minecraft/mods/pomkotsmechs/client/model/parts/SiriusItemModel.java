@@ -11,28 +11,28 @@ public class SiriusItemModel {
     public static class Head extends BasePartsItemModel<SiriusItem.Head> {
         @Override
         public Identifier getModelResource(SiriusItem.Head animatable) {
-            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/" + name + "head.geo.json");
+            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, name + "head");
         }
     }
 
     public static class Body extends BasePartsItemModel<SiriusItem.Body> {
         @Override
         public Identifier getModelResource(SiriusItem.Body animatable) {
-            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/" + name + "body.geo.json");
+            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, name + "body");
         }
     }
 
     public static class Arm extends BasePartsItemModel<SiriusItem.Arm> {
         @Override
         public Identifier getModelResource(SiriusItem.Arm animatable) {
-            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/" + name + "arm.geo.json");
+            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, name + "arm");
         }
     }
 
     public static class Legs extends BasePartsItemModel<SiriusItem.Legs> {
         @Override
         public Identifier getModelResource(SiriusItem.Legs animatable) {
-            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/" + name + "legs.geo.json");
+            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, name + "legs");
         }
     }
 }

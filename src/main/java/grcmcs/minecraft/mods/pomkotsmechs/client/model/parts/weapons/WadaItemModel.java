@@ -9,6 +9,6 @@ import net.minecraft.resources.Identifier;
 public class WadaItemModel extends BasePartsItemModel<WadaItem> {
     @Override
     public Identifier getModelResource(WadaItem animatable) {
-        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/wada.geo.json");
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "wada");
     }
 }
