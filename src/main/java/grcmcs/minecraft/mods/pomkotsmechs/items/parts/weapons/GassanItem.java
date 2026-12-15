@@ -34,7 +34,7 @@ public class GassanItem extends BasePartsItem.WeaponArm {
 
                 if (ent instanceof LivingEntity le) {
                     if (!world.isClientSide()) {
-                        le.knockback(2, kbVel.x, kbVel.z);
+                        le.knockback(2, kbVel.x, kbVel.z, le.damageSources().generic(), 0.0F); // PORT-NOTE(26.3): knockback() now also takes a DamageSource and damage; vanilla does not use them for the push itself.
 
                         DamageSource ds;
                         if (driver instanceof Player p) {

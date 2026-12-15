@@ -1,5 +1,11 @@
 package grcmcs.minecraft.mods.pomkotsmechs.block;
 
+import grcmcs.minecraft.mods.pomkotsmechs.geo.PomkotsAnimationController;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
+import grcmcs.minecraft.mods.pomkotsmechs.port.NbtBridge;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.particles.ParticleUtil;
 import grcmcs.minecraft.mods.pomkotsmechs.config.datapack.PomkotsDataPackManager;
@@ -29,13 +35,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
-import software.bernie.geckolib.animatable.GeoBlockEntity;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoBlockEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.util.GeckoLibUtil;
 
 import java.util.*;
 
@@ -49,8 +55,9 @@ public class PomkotsLeverBlockEntity extends BlockEntity implements GeoBlockEnti
     private int pendingCommandTicks = -1;
 
     @Override
-    public void saveAdditional(@NotNull CompoundTag tag) {
-        super.saveAdditional(tag);
+    public void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        CompoundTag tag = new CompoundTag();
         tag.putString(PomkotsMechs.nbtName("Command"), command);
         CompoundTag cutscene = new CompoundTag();
         if (!cutsceneId.isEmpty()) cutscene.putString("id", cutsceneId);
@@ -64,28 +71,30 @@ public class PomkotsLeverBlockEntity extends BlockEntity implements GeoBlockEnti
         if (pendingCommandTicks >= 0) {
             tag.putInt(PomkotsMechs.nbtName("PendingCommandTicks"), pendingCommandTicks);
         }
+        NbtBridge.putAll(output, tag);
     }
 
     @Override
-    public void load(@NotNull CompoundTag tag) {
-        super.load(tag);
-        this.command = tag.getString(PomkotsMechs.nbtName("Command"));
-        CompoundTag cutscene = tag.getCompound(PomkotsMechs.nbtName("Cutscene"));
-        cutsceneId = cutscene.getString("id");
-        CompoundTag targetOffset = cutscene.getCompound("target_offset");
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        CompoundTag tag = NbtBridge.toTag(input);
+        this.command = tag.getStringOr(PomkotsMechs.nbtName("Command"), "");
+        CompoundTag cutscene = tag.getCompoundOrEmpty(PomkotsMechs.nbtName("Cutscene"));
+        cutsceneId = cutscene.getStringOr("id", "");
+        CompoundTag targetOffset = cutscene.getCompoundOrEmpty("target_offset");
         cutsceneTargetOffset = new Vec3(
-                targetOffset.getDouble("x"),
-                targetOffset.getDouble("y"),
-                targetOffset.getDouble("z"));
-        commandDelayTicks = Math.max(0, cutscene.getInt("command_delay_ticks"));
+                targetOffset.getDoubleOr("x", 0.0D),
+                targetOffset.getDoubleOr("y", 0.0D),
+                targetOffset.getDoubleOr("z", 0.0D));
+        commandDelayTicks = Math.max(0, cutscene.getIntOr("command_delay_ticks", 0));
         pendingCommandTicks = tag.contains(PomkotsMechs.nbtName("PendingCommandTicks"))
-                ? Math.max(0, tag.getInt(PomkotsMechs.nbtName("PendingCommandTicks")))
+                ? Math.max(0, tag.getIntOr(PomkotsMechs.nbtName("PendingCommandTicks"), 0))
                 : -1;
     }
 
     @Override
-    public @NotNull CompoundTag getUpdateTag() {
-        return this.saveWithoutMetadata();
+    public @NotNull CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return this.saveWithoutMetadata(registries);
     }
 
     // ====================== コンストラクタ ======================
@@ -151,11 +160,9 @@ public class PomkotsLeverBlockEntity extends BlockEntity implements GeoBlockEnti
                 Vec3.atCenterOf(pos),
                 Vec2.ZERO,
                 level,
-                2, // 権限レベル
-                "command_block_once",
+                LevelBasedPermissionSet.GAMEMASTER, // 権限レベル
                 Component.literal("command_block_once"),
-                level.getServer(),
-                null
+                level.getServer()
         );
 
         try {
@@ -177,16 +184,16 @@ public class PomkotsLeverBlockEntity extends BlockEntity implements GeoBlockEnti
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, event -> {
+        controllers.add(new PomkotsAnimationController<>("base_controller", 0, event -> {
             if (playAnimation) {
                 this.playAnimation = false;
-                event.getController().forceAnimationReset();
+                PomkotsAnimationController.forceAnimationReset(event.controller());
                 return event.setAndContinue(RawAnimation.begin().thenPlay("animation.pomkotscube.use"));
             } else {
                 return PlayState.CONTINUE;
             }
         }).setSoundKeyframeHandler(soundKeyframeEvent -> {
-            var sound = soundKeyframeEvent.getKeyframeData().getSound();
+            var sound = soundKeyframeEvent.keyframeData().getSound();
 
             if ("lever".equals(sound)) {
                 var pos = this.getBlockPos();
@@ -200,11 +207,6 @@ public class PomkotsLeverBlockEntity extends BlockEntity implements GeoBlockEnti
     @Override
     public AnimatableInstanceCache getAnimatableInstanceCache() {
         return cache;
-    }
-
-    @Override
-    public double getTick(Object blockEntity) {
-        return level != null ? level.getGameTime() : 0;
     }
 
 }

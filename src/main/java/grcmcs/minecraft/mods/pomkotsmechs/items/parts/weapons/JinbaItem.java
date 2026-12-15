@@ -11,18 +11,20 @@ import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoItem;
-import software.bernie.geckolib.animatable.SingletonGeoAnimatable;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
+import org.jspecify.annotations.Nullable;
+import com.geckolib.animatable.GeoItem;
+import com.geckolib.animatable.SingletonGeoAnimatable;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.PlayState;
 
 public class JinbaItem extends BasePartsItem.WeaponArm {
     public JinbaItem(Properties properties) {
@@ -48,7 +50,7 @@ public class JinbaItem extends BasePartsItem.WeaponArm {
 
                 if (ent instanceof LivingEntity le) {
                     if (!world.isClientSide()) {
-                        le.knockback(2, kbVel.x, kbVel.z);
+                        le.knockback(2, kbVel.x, kbVel.z, le.damageSources().generic(), 0.0F); // PORT-NOTE(26.3): knockback() now also takes a DamageSource and damage; vanilla does not use them for the push itself.
 
                         DamageSource ds;
                         if (driver instanceof Player p) {
@@ -61,7 +63,7 @@ public class JinbaItem extends BasePartsItem.WeaponArm {
                             hit.addStunPoint(10);
                         }
 
-                        le.invulnerableTime = 0;
+                        le.setInvulnerableTime(0);
                         le.hurt(ds, damage);
                     } else {
                         mechInterface.addHitParticles(le);
@@ -96,8 +98,8 @@ public class JinbaItem extends BasePartsItem.WeaponArm {
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level level, Entity ent, int slotIndex, boolean bl) {
-        super.inventoryTick(stack, level, ent, slotIndex, bl);
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity ent, @Nullable EquipmentSlot slot) {
+        super.inventoryTick(stack, level, ent, slot);
 
         if (!level.isClientSide() && level instanceof ServerLevel serverLevel) {
             GeoItem.getOrAssignId(stack, serverLevel);
@@ -106,7 +108,7 @@ public class JinbaItem extends BasePartsItem.WeaponArm {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "Activation", 0, state -> PlayState.STOP)
+        controllers.add(new AnimationController<>("Activation", 0, state -> PlayState.STOP)
                 .triggerableAnim("use", RawAnimation.begin().thenPlay("animation.weapon.use"))
                 .triggerableAnim("stop", RawAnimation.begin().thenPlay("animation.weapon.idle"))
         );

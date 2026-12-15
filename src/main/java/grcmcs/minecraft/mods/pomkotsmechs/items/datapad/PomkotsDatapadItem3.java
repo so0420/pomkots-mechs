@@ -2,7 +2,9 @@ package grcmcs.minecraft.mods.pomkotsmechs.items.datapad;
 
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.gui.datapad.DataPadMenu;
+import grcmcs.minecraft.mods.pomkotsmechs.port.ItemNbt;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -39,7 +41,7 @@ public class PomkotsDatapadItem3 extends Item {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (!level.isClientSide()) {
             player.openMenu(
                     new SimpleMenuProvider(
@@ -53,7 +55,7 @@ public class PomkotsDatapadItem3 extends Item {
                     )
             );
         }
-        return InteractionResultHolder.success(player.getItemInHand(hand));
+        return InteractionResult.SUCCESS;
     }
 
     public static SimpleContainer createKeyCardContainer(
@@ -63,24 +65,23 @@ public class PomkotsDatapadItem3 extends Item {
                 new SimpleContainer(MAX_KEYCARD_SLOTS);
 
         CompoundTag tag =
-                datapad.getTag();
+                ItemNbt.getOrNull(datapad);
 
         if (tag == null) {
             return container;
         }
 
         ListTag list =
-                tag.getList(
-                        TAG_KEY_CARDS,
-                        Tag.TAG_COMPOUND
+                tag.getListOrEmpty(
+                        TAG_KEY_CARDS
                 );
 
         for (int i = 0; i < list.size() && i < MAX_KEYCARD_SLOTS; i++) {
 
             container.setItem(
                     i,
-                    ItemStack.of(
-                            list.getCompound(i)
+                    PomkotsDatapadItem.loadStack(
+                            list.getCompoundOrEmpty(i)
                     )
             );
         }
@@ -105,18 +106,16 @@ public class PomkotsDatapadItem3 extends Item {
             }
 
             CompoundTag itemTag =
-                    new CompoundTag();
-
-            stack.save(itemTag);
+                    PomkotsDatapadItem.saveStack(stack);
 
             list.add(itemTag);
         }
 
-        datapad.getOrCreateTag()
+        ItemNbt.edit(datapad, tag -> tag
                 .put(
                         TAG_KEY_CARDS,
                         list
-                );
+                ));
     }
 
     public static boolean isMatchApplied(ItemStack stack) {
@@ -139,10 +138,11 @@ public class PomkotsDatapadItem3 extends Item {
             String arenaId
     ) {
         CompoundTag tag =
-                datapad.getOrCreateTag();
+                ItemNbt.get(datapad);
 
-        tag.putUUID(
+        tag.store(
                 TAG_ARENA_REQUEST_UUID,
+                UUIDUtil.CODEC,
                 requestUuid
         );
 
@@ -150,6 +150,8 @@ public class PomkotsDatapadItem3 extends Item {
                 TAG_ARENA_ID,
                 arenaId
         );
+
+        ItemNbt.set(datapad, tag);
     }
 
     @Nullable
@@ -157,12 +159,13 @@ public class PomkotsDatapadItem3 extends Item {
             ItemStack datapad
     ) {
         CompoundTag tag =
-                datapad.getTag();
+                ItemNbt.getOrNull(datapad);
 
         if (tag == null
-                || !tag.hasUUID(
-                TAG_ARENA_REQUEST_UUID
-        )
+                || tag.read(
+                TAG_ARENA_REQUEST_UUID,
+                UUIDUtil.CODEC
+        ).isEmpty()
                 || !tag.contains(
                 TAG_ARENA_ID
         )) {
@@ -171,11 +174,13 @@ public class PomkotsDatapadItem3 extends Item {
         }
 
         return new ArenaRequestInfo(
-                tag.getUUID(
-                        TAG_ARENA_REQUEST_UUID
-                ),
-                tag.getString(
-                        TAG_ARENA_ID
+                tag.read(
+                        TAG_ARENA_REQUEST_UUID,
+                        UUIDUtil.CODEC
+                ).orElseThrow(),
+                tag.getStringOr(
+                        TAG_ARENA_ID,
+                        ""
                 )
         );
     }
@@ -192,7 +197,7 @@ public class PomkotsDatapadItem3 extends Item {
             ItemStack datapad
     ) {
         CompoundTag tag =
-                datapad.getTag();
+                ItemNbt.getOrNull(datapad);
 
         if (tag == null) {
             return;
@@ -205,6 +210,8 @@ public class PomkotsDatapadItem3 extends Item {
         tag.remove(
                 TAG_ARENA_ID
         );
+
+        ItemNbt.set(datapad, tag);
     }
 
     public record ReturnLocation(
@@ -219,11 +226,11 @@ public class PomkotsDatapadItem3 extends Item {
             BlockPos pos
     ) {
         CompoundTag tag =
-                datapad.getOrCreateTag();
+                ItemNbt.get(datapad);
 
         tag.putString(
                 TAG_RETURN_DIMENSION,
-                dimension.location().toString()
+                dimension.identifier().toString()
         );
 
         tag.putInt(
@@ -240,6 +247,8 @@ public class PomkotsDatapadItem3 extends Item {
                 TAG_RETURN_Z,
                 pos.getZ()
         );
+
+        ItemNbt.set(datapad, tag);
     }
 
     @Nullable
@@ -247,7 +256,7 @@ public class PomkotsDatapadItem3 extends Item {
             ItemStack datapad
     ) {
         CompoundTag tag =
-                datapad.getTag();
+                ItemNbt.getOrNull(datapad);
 
         if (tag == null
                 || !tag.contains(TAG_RETURN_DIMENSION)) {
@@ -256,8 +265,9 @@ public class PomkotsDatapadItem3 extends Item {
 
         Identifier dimensionId =
                 Identifier.parse(
-                        tag.getString(
-                                TAG_RETURN_DIMENSION
+                        tag.getStringOr(
+                                TAG_RETURN_DIMENSION,
+                                ""
                         )
                 );
 
@@ -269,9 +279,9 @@ public class PomkotsDatapadItem3 extends Item {
 
         BlockPos pos =
                 new BlockPos(
-                        tag.getInt(TAG_RETURN_X),
-                        tag.getInt(TAG_RETURN_Y),
-                        tag.getInt(TAG_RETURN_Z)
+                        tag.getIntOr(TAG_RETURN_X, 0),
+                        tag.getIntOr(TAG_RETURN_Y, 0),
+                        tag.getIntOr(TAG_RETURN_Z, 0)
                 );
 
         return new ReturnLocation(
@@ -284,7 +294,7 @@ public class PomkotsDatapadItem3 extends Item {
             ItemStack datapad
     ) {
         CompoundTag tag =
-                datapad.getTag();
+                ItemNbt.getOrNull(datapad);
 
         return tag != null
                 && tag.contains(
@@ -296,7 +306,7 @@ public class PomkotsDatapadItem3 extends Item {
             ItemStack datapad
     ) {
         CompoundTag tag =
-                datapad.getTag();
+                ItemNbt.getOrNull(datapad);
 
         if (tag == null) {
             return;
@@ -307,5 +317,7 @@ public class PomkotsDatapadItem3 extends Item {
         tag.remove(TAG_RETURN_X);
         tag.remove(TAG_RETURN_Y);
         tag.remove(TAG_RETURN_Z);
+
+        ItemNbt.set(datapad, tag);
     }
 }

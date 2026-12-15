@@ -11,7 +11,9 @@ import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.core.CircuitSkill;
 import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.core.SkillEffect;
 import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.core.mechstats.MechFeatureType;
 import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.core.mechstats.MechStatType;
+import com.mojang.serialization.JsonOps;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 
@@ -101,7 +103,7 @@ public final class CircuitSkillJsonParser {
     ) {
         if (json.has("name")) {
             Component component =
-                    Component.Serializer.fromJson(json.get("name"));
+                    ComponentSerialization.CODEC.parse(JsonOps.INSTANCE, json.get("name")).result().orElse(null);
 
             if (component != null) {
                 return component;

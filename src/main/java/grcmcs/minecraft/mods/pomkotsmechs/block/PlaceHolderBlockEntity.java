@@ -1,5 +1,8 @@
 package grcmcs.minecraft.mods.pomkotsmechs.block;
 
+import grcmcs.minecraft.mods.pomkotsmechs.port.NbtBridge;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -15,14 +18,17 @@ public class PlaceHolderBlockEntity extends BlockEntity {
     private boolean dummyFlag = false;
 
     @Override
-    public void saveAdditional(@NotNull CompoundTag tag) {
-        super.saveAdditional(tag);
+    public void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        CompoundTag tag = new CompoundTag();
         tag.putBoolean(PomkotsMechs.nbtName("PlaceHolderDummy"), true);
+        NbtBridge.putAll(output, tag);
     }
 
     @Override
-    public void load(@NotNull CompoundTag tag) {
-        super.load(tag);
-        this.dummyFlag = tag.getBoolean(PomkotsMechs.nbtName("PlaceHolderDummy"));
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        CompoundTag tag = NbtBridge.toTag(input);
+        this.dummyFlag = tag.getBooleanOr(PomkotsMechs.nbtName("PlaceHolderDummy"), false);
     }
 }

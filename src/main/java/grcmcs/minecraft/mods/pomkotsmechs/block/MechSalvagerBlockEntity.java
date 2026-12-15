@@ -1,5 +1,8 @@
 package grcmcs.minecraft.mods.pomkotsmechs.block;
 
+import grcmcs.minecraft.mods.pomkotsmechs.port.NbtBridge;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.gui.MechSalvagerMenu;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
@@ -71,15 +74,18 @@ public class MechSalvagerBlockEntity extends BlockEntity implements MenuProvider
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        ContainerHelper.saveAllItems(tag, this.items);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        CompoundTag tag = new CompoundTag();
+        ContainerHelper.saveAllItems(output, this.items);
+        NbtBridge.putAll(output, tag);
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
-        ContainerHelper.loadAllItems(tag, this.items);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        CompoundTag tag = NbtBridge.toTag(input);
+        ContainerHelper.loadAllItems(input, this.items);
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, MechSalvagerBlockEntity be) {
@@ -114,8 +120,8 @@ public class MechSalvagerBlockEntity extends BlockEntity implements MenuProvider
         }
 
         if (summonTick == 1) {
-            sourceLevel.getChunkSource().removeRegionTicket(
-                    ticket.ticketType, ticket.chunkPos, ticket.i, ticket.chunkPos
+            sourceLevel.getChunkSource().removeTicketWithRadius(
+                    ticket.ticketType, ticket.chunkPos, ticket.i
             );
             clearContext();
         }
@@ -135,7 +141,7 @@ public class MechSalvagerBlockEntity extends BlockEntity implements MenuProvider
         }
 
         // 引数展開
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         MinecraftServer server = level.getServer();
         Vec3 targetPos = getTargetPos();
 
@@ -170,8 +176,8 @@ public class MechSalvagerBlockEntity extends BlockEntity implements MenuProvider
 
         // 対象チャンクのロードを依頼
         this.ticket = createTicket(info.chunkPos());
-        sourceLevel.getChunkSource().addRegionTicket(
-                ticket.ticketType, ticket.chunkPos, ticket.i, ticket.chunkPos
+        sourceLevel.getChunkSource().addTicketWithRadius(
+                ticket.ticketType, ticket.chunkPos, ticket.i
         );
 
         sendMessage(player, "{text.pomkotsmechs.messages.mechsalvager.06}");
@@ -229,7 +235,7 @@ public class MechSalvagerBlockEntity extends BlockEntity implements MenuProvider
     }
 
     private static class LoadTicket {
-        TicketType<ChunkPos> ticketType;
+        TicketType ticketType;
         ChunkPos chunkPos;
         int i;
     }

@@ -1,11 +1,15 @@
 package grcmcs.minecraft.mods.pomkotsmechs.block.elevator;
 
+import net.minecraft.world.entity.EntitySpawnReason;
+import grcmcs.minecraft.mods.pomkotsmechs.port.NbtBridge;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.misc.HorizontalGateEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -74,7 +78,7 @@ public final class HorizontalGateControllerBlockEntity extends BlockEntity {
     private void ensureGate() {
         if (!(level instanceof ServerLevel serverLevel) || controllerId.isEmpty() || slideOffset.equals(BlockPos.ZERO)) return;
         if (findGate() != null) return;
-        HorizontalGateEntity gate = PomkotsMechs.GATE_HORIZONTAL.get().create(serverLevel);
+        HorizontalGateEntity gate = PomkotsMechs.GATE_HORIZONTAL.get().create(serverLevel, EntitySpawnReason.MOB_SUMMONED);
         if (gate == null) return;
         BlockPos closedBlock = worldPosition.offset(gateOffset);
         Vec3Pair positions = new Vec3Pair(
@@ -84,7 +88,7 @@ public final class HorizontalGateControllerBlockEntity extends BlockEntity {
                         closedBlock.getY() + slideOffset.getY(),
                         closedBlock.getZ() + slideOffset.getZ()));
         gate.configure(controllerId, positions.closed, positions.open, blockYaw());
-        gate.moveTo(positions.closed.x, positions.closed.y, positions.closed.z);
+        gate.snapTo(positions.closed.x, positions.closed.y, positions.closed.z);
         if (serverLevel.addFreshEntity(gate)) {
             gateUuid = gate.getUUID();
             setChanged();
@@ -136,25 +140,29 @@ public final class HorizontalGateControllerBlockEntity extends BlockEntity {
         super.setRemoved();
     }
 
-    @Override protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    @Override protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        CompoundTag tag = new CompoundTag();
         tag.putString(NBT_CONTROLLER_ID, controllerId);
-        tag.put(NBT_GATE_OFFSET, NbtUtils.writeBlockPos(gateOffset));
-        tag.put(NBT_SLIDE_OFFSET, NbtUtils.writeBlockPos(slideOffset));
-        if (gateUuid != null) tag.putUUID(PomkotsMechs.nbtName("GateUuid"), gateUuid);
+        tag.store(NBT_GATE_OFFSET, BlockPos.CODEC, gateOffset);
+        tag.store(NBT_SLIDE_OFFSET, BlockPos.CODEC, slideOffset);
+        if (gateUuid != null) tag.store(PomkotsMechs.nbtName("GateUuid"), UUIDUtil.CODEC, gateUuid);
         tag.putBoolean(PomkotsMechs.nbtName("GateWasPowered"), wasPowered);
+        NbtBridge.putAll(output, tag);
     }
 
-    @Override public void load(CompoundTag tag) {
-        super.load(tag);
-        controllerId = tag.getString(NBT_CONTROLLER_ID).trim();
-        gateOffset = tag.contains(NBT_GATE_OFFSET, Tag.TAG_COMPOUND)
-                ? NbtUtils.readBlockPos(tag.getCompound(NBT_GATE_OFFSET)) : new BlockPos(0, 1, 0);
-        slideOffset = tag.contains(NBT_SLIDE_OFFSET, Tag.TAG_COMPOUND)
-                ? NbtUtils.readBlockPos(tag.getCompound(NBT_SLIDE_OFFSET)) : BlockPos.ZERO;
+    @Override protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        CompoundTag tag = NbtBridge.toTag(input);
+        controllerId = tag.getStringOr(NBT_CONTROLLER_ID, "").trim();
+        // PORT-NOTE(26.3): NbtUtils.read/writeBlockPos are gone; offsets use BlockPos.CODEC (int array) instead of the old {X,Y,Z} compound.
+        gateOffset = tag.contains(NBT_GATE_OFFSET)
+                ? tag.read(NBT_GATE_OFFSET, BlockPos.CODEC).orElse(BlockPos.ZERO) : new BlockPos(0, 1, 0);
+        slideOffset = tag.contains(NBT_SLIDE_OFFSET)
+                ? tag.read(NBT_SLIDE_OFFSET, BlockPos.CODEC).orElse(BlockPos.ZERO) : BlockPos.ZERO;
         String uuidKey = PomkotsMechs.nbtName("GateUuid");
-        gateUuid = tag.hasUUID(uuidKey) ? tag.getUUID(uuidKey) : null;
-        wasPowered = tag.getBoolean(PomkotsMechs.nbtName("GateWasPowered"));
+        gateUuid = tag.read(uuidKey, UUIDUtil.CODEC).isPresent() ? tag.read(uuidKey, UUIDUtil.CODEC).orElseThrow() : null;
+        wasPowered = tag.getBooleanOr(PomkotsMechs.nbtName("GateWasPowered"), false);
     }
 
     private record Vec3Pair(net.minecraft.world.phys.Vec3 closed, net.minecraft.world.phys.Vec3 open) { }

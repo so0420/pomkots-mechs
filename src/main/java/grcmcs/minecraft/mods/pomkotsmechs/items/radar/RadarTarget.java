@@ -1,8 +1,8 @@
 package grcmcs.minecraft.mods.pomkotsmechs.items.radar;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.resources.Identifier;
 
 import java.util.UUID;
@@ -25,14 +25,14 @@ public sealed interface RadarTarget permits RadarTarget.EntityTarget, RadarTarge
     // --- NBT serialize/deserialize ---
 
     static RadarTarget fromNbt(CompoundTag tag) {
-        String type = tag.getString("type");
-        String selector = tag.getString("selector");
-        String label = tag.getString("label");
-        String level = tag.getString("level");
+        String type = tag.getStringOr("type", "");
+        String selector = tag.getStringOr("selector", "");
+        String label = tag.getStringOr("label", "");
+        String level = tag.getStringOr("level", "");
 
         return switch (type) {
-            case "entity" -> new EntityTarget(tag.getUUID("uuid"), selector, label, Identifier.parse(level));
-            case "coord"  -> new CoordTarget(NbtUtils.readBlockPos(tag.getCompound("pos")), label, Identifier.parse(level));
+            case "entity" -> new EntityTarget(tag.read("uuid", UUIDUtil.CODEC).orElseThrow(), selector, label, Identifier.parse(level));
+            case "coord"  -> new CoordTarget(tag.read("pos", BlockPos.CODEC).orElse(BlockPos.ZERO), label, Identifier.parse(level));
             default -> throw new IllegalArgumentException("Unknown target type: " + type);
         };
     }
@@ -44,11 +44,12 @@ public sealed interface RadarTarget permits RadarTarget.EntityTarget, RadarTarge
 
         if (target instanceof EntityTarget e){
             tag.putString("type", "entity");
-            tag.putUUID("uuid", e.uuid());
+            tag.store("uuid", UUIDUtil.CODEC, e.uuid());
             tag.putString("selector", e.selector);
         } else if (target instanceof CoordTarget c){
             tag.putString("type", "coord");
-            tag.put("pos", NbtUtils.writeBlockPos(c.pos()));
+            // PORT-NOTE(26.3): NbtUtils.writeBlockPos is gone; BlockPos.CODEC stores an int array instead of the old {X,Y,Z} compound.
+            tag.store("pos", BlockPos.CODEC, c.pos());
         }
 
         return tag;

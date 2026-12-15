@@ -12,7 +12,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.items.parts.BasePartsItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.magazine.MagazineRifleItem;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.core.animation.AnimatableManager;
+import com.geckolib.animatable.manager.AnimatableManager;
 
 public class ShakujiItem extends BasePartsItem.WeaponArm {
     @Override public boolean usesArmPitchAiming() { return true; }

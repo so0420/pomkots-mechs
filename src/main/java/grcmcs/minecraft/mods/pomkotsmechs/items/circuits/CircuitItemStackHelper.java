@@ -4,16 +4,16 @@ import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.core.*;
 import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.core.data.CircuitSkillSnapshot;
 import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.core.generator.CircuitGenerator;
 import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.core.registry.CircuitRegistries;
+import grcmcs.minecraft.mods.pomkotsmechs.port.ItemNbt;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 public final class CircuitItemStackHelper {
 
@@ -28,9 +28,9 @@ public final class CircuitItemStackHelper {
     }
 
     public static boolean hasCircuitTag(ItemStack stack) {
-        return stack.hasTag()
-                && stack.getTag() != null
-                && stack.getTag().contains(TAG_CIRCUIT, Tag.TAG_COMPOUND);
+        CompoundTag root = ItemNbt.getOrNull(stack);
+        return root != null
+                && root.getCompound(TAG_CIRCUIT).isPresent();
     }
 
     public static boolean isIdentified(ItemStack stack) {
@@ -41,8 +41,8 @@ public final class CircuitItemStackHelper {
             return false;
         }
 
-        return circuitTag.getBoolean(TAG_IDENTIFIED)
-                && circuitTag.contains(TAG_SKILLS, Tag.TAG_LIST);
+        return circuitTag.getBooleanOr(TAG_IDENTIFIED, false)
+                && circuitTag.getList(TAG_SKILLS).isPresent();
     }
 
     public static void setUnidentified(
@@ -50,39 +50,37 @@ public final class CircuitItemStackHelper {
             CircuitPrefix prefix,
             CircuitRarity rarity
     ) {
-        CompoundTag circuitTag =
-                getCircuitTag(stack, true);
-
-        circuitTag.putBoolean(TAG_IDENTIFIED, false);
-        circuitTag.putString(TAG_PREFIX, prefix.id().toString());
-        circuitTag.putString(TAG_RARITY, rarity.serializedName());
-        circuitTag.remove(TAG_SKILLS);
+        editCircuitTag(stack, circuitTag -> {
+            circuitTag.putBoolean(TAG_IDENTIFIED, false);
+            circuitTag.putString(TAG_PREFIX, prefix.id().toString());
+            circuitTag.putString(TAG_RARITY, rarity.serializedName());
+            circuitTag.remove(TAG_SKILLS);
+        });
     }
 
     public static void setIdentified(
             ItemStack stack,
             CircuitInstance instance
     ) {
-        CompoundTag circuitTag =
-                getCircuitTag(stack, true);
+        editCircuitTag(stack, circuitTag -> {
+            circuitTag.putBoolean(TAG_IDENTIFIED, true);
+            circuitTag.putString(TAG_PREFIX, instance.prefix().id().toString());
+            circuitTag.putString(TAG_RARITY, instance.rarity().serializedName());
 
-        circuitTag.putBoolean(TAG_IDENTIFIED, true);
-        circuitTag.putString(TAG_PREFIX, instance.prefix().id().toString());
-        circuitTag.putString(TAG_RARITY, instance.rarity().serializedName());
+            ListTag skillsTag =
+                    new ListTag();
 
-        ListTag skillsTag =
-                new ListTag();
+            for (CircuitModifier modifier : instance.modifiers()) {
+                CircuitSkillSnapshot snapshot =
+                        CircuitSkillSnapshot.fromSkill(
+                                modifier.skill()
+                        );
 
-        for (CircuitModifier modifier : instance.modifiers()) {
-            CircuitSkillSnapshot snapshot =
-                    CircuitSkillSnapshot.fromSkill(
-                            modifier.skill()
-                    );
+                skillsTag.add(snapshot.save());
+            }
 
-            skillsTag.add(snapshot.save());
-        }
-
-        circuitTag.put(TAG_SKILLS, skillsTag);
+            circuitTag.put(TAG_SKILLS, skillsTag);
+        });
     }
 
     /**
@@ -150,15 +148,15 @@ public final class CircuitItemStackHelper {
                 new ArrayList<>();
 
         ListTag skillsTag =
-                circuitTag.getList(TAG_SKILLS, Tag.TAG_COMPOUND);
+                circuitTag.getListOrEmpty(TAG_SKILLS);
 
         for (int i = 0; i < skillsTag.size(); i++) {
             CompoundTag skillTag =
-                    skillsTag.getCompound(i);
+                    skillsTag.getCompoundOrEmpty(i);
 
             Identifier skillId =
                     Identifier.tryParse(
-                            skillTag.getString("Id")
+                            skillTag.getStringOr("Id", "")
                     );
 
             if (skillId == null) {
@@ -204,7 +202,7 @@ public final class CircuitItemStackHelper {
         }
 
         ListTag skillsTag =
-                circuitTag.getList(TAG_SKILLS, Tag.TAG_COMPOUND);
+                circuitTag.getListOrEmpty(TAG_SKILLS);
 
         List<CircuitSkillSnapshot> snapshots =
                 new ArrayList<>();
@@ -212,7 +210,7 @@ public final class CircuitItemStackHelper {
         for (int i = 0; i < skillsTag.size(); i++) {
             CircuitSkillSnapshot snapshot =
                     CircuitSkillSnapshot.load(
-                            skillsTag.getCompound(i)
+                            skillsTag.getCompoundOrEmpty(i)
                     );
 
             if (snapshot != null) {
@@ -253,38 +251,48 @@ public final class CircuitItemStackHelper {
             ItemStack stack,
             boolean create
     ) {
+        // PORT-NOTE(26.3): item NBT is a copy now (custom_data); writers go through editCircuitTag.
         if (!create) {
-            if (!stack.hasTag() || stack.getTag() == null) {
-                return null;
-            }
-
             CompoundTag root =
-                    stack.getTag();
+                    ItemNbt.getOrNull(stack);
 
-            if (!root.contains(TAG_CIRCUIT, Tag.TAG_COMPOUND)) {
+            if (root == null) {
                 return null;
             }
 
-            return root.getCompound(TAG_CIRCUIT);
+            if (root.getCompound(TAG_CIRCUIT).isEmpty()) {
+                return null;
+            }
+
+            return root.getCompoundOrEmpty(TAG_CIRCUIT);
         }
 
         CompoundTag root =
-                stack.getOrCreateTag();
+                ItemNbt.get(stack);
 
-        if (!root.contains(TAG_CIRCUIT, Tag.TAG_COMPOUND)) {
-            root.put(TAG_CIRCUIT, new CompoundTag());
-        }
+        return root.getCompoundOrEmpty(TAG_CIRCUIT);
+    }
 
-        return root.getCompound(TAG_CIRCUIT);
+    private static void editCircuitTag(
+            ItemStack stack,
+            Consumer<CompoundTag> editor
+    ) {
+        ItemNbt.edit(stack, root -> {
+            CompoundTag circuitTag =
+                    root.getCompoundOrEmpty(TAG_CIRCUIT);
+
+            editor.accept(circuitTag);
+            root.put(TAG_CIRCUIT, circuitTag);
+        });
     }
 
     private static CircuitPrefix readPrefix(
             CompoundTag circuitTag
     ) {
-        if (circuitTag.contains(TAG_PREFIX, Tag.TAG_STRING)) {
+        if (circuitTag.getString(TAG_PREFIX).isPresent()) {
             Identifier id =
                     Identifier.tryParse(
-                            circuitTag.getString(TAG_PREFIX)
+                            circuitTag.getStringOr(TAG_PREFIX, "")
                     );
 
             if (id != null) {
@@ -303,9 +311,9 @@ public final class CircuitItemStackHelper {
     private static CircuitRarity readRarity(
             CompoundTag circuitTag
     ) {
-        if (circuitTag.contains(TAG_RARITY, Tag.TAG_STRING)) {
+        if (circuitTag.getString(TAG_RARITY).isPresent()) {
             return CircuitRarity.byName(
-                    circuitTag.getString(TAG_RARITY),
+                    circuitTag.getStringOr(TAG_RARITY, ""),
                     CircuitRarity.COMMON
             );
         }

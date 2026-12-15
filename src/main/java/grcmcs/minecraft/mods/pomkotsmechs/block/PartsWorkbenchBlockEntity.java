@@ -1,5 +1,8 @@
 package grcmcs.minecraft.mods.pomkotsmechs.block;
 
+import grcmcs.minecraft.mods.pomkotsmechs.port.NbtBridge;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.gui.PartsWorkbenchMenu;
 import net.minecraft.core.BlockPos;
@@ -35,15 +38,18 @@ public class PartsWorkbenchBlockEntity extends BlockEntity implements MenuProvid
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        ContainerHelper.saveAllItems(tag, this.items);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        CompoundTag tag = new CompoundTag();
+        ContainerHelper.saveAllItems(output, this.items);
+        NbtBridge.putAll(output, tag);
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
-        ContainerHelper.loadAllItems(tag, this.items);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        CompoundTag tag = NbtBridge.toTag(input);
+        ContainerHelper.loadAllItems(input, this.items);
     }
 
     @Override public int getContainerSize() { return items.size(); }

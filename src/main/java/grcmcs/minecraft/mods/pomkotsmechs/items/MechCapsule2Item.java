@@ -2,17 +2,21 @@ package grcmcs.minecraft.mods.pomkotsmechs.items;
 
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
+import grcmcs.minecraft.mods.pomkotsmechs.port.ItemNbt;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -59,10 +63,10 @@ public class MechCapsule2Item extends Item {
             ItemStack savedCloner = handStack.copy();
             savedCloner.setCount(1);
 
-            savedCloner.getOrCreateTag().put(
+            ItemNbt.edit(savedCloner, tag -> tag.put(
                     MechCapsuleData.TAG_STORED_MECH,
                     storedMech.copy()
-            );
+            ));
 
             if (handStack.getCount() > 1) {
                 /*
@@ -74,7 +78,8 @@ public class MechCapsule2Item extends Item {
                 player.setItemInHand(hand, remainingEmptyCloners);
 
                 if (!player.getInventory().add(savedCloner)) {
-                    player.drop(savedCloner, false);
+                    // PORT-NOTE(26.3): drop() now takes a Prediction (and swings the hand like vanilla extra-item drops).
+                    player.drop(savedCloner, false, Prediction.PREDICTED);
                 }
             } else {
                 /*
@@ -92,13 +97,11 @@ public class MechCapsule2Item extends Item {
             }
         }
 
-        return InteractionResult.sidedSuccess(
-                player.level().isClientSide()
-        );
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(
+    public InteractionResult use(
             Level level,
             Player player,
             InteractionHand hand
@@ -106,7 +109,7 @@ public class MechCapsule2Item extends Item {
         ItemStack stack = player.getItemInHand(hand);
 
         if (!hasStoredMech(stack)) {
-            return InteractionResultHolder.pass(stack);
+            return InteractionResult.PASS;
         }
 
         HitResult hitResult = player.pick(
@@ -116,25 +119,22 @@ public class MechCapsule2Item extends Item {
         );
 
         if (!(hitResult instanceof BlockHitResult blockHitResult)) {
-            return InteractionResultHolder.pass(stack);
+            return InteractionResult.PASS;
         }
 
         if (level.isClientSide()) {
-            return InteractionResultHolder.sidedSuccess(
-                    stack,
-                    true
-            );
+            return InteractionResult.SUCCESS;
         }
 
         if (!(level instanceof ServerLevel serverLevel)) {
-            return InteractionResultHolder.fail(stack);
+            return InteractionResult.FAIL;
         }
 
         Vec3 hitPos = blockHitResult.getLocation();
 
         Vec3 spawnPos = hitPos.add(
                 Vec3.atLowerCornerOf(
-                        blockHitResult.getDirection().getNormal()
+                        blockHitResult.getDirection().getUnitVec3i()
                 ).scale(0.05D)
         );
 
@@ -158,7 +158,7 @@ public class MechCapsule2Item extends Item {
             /*
              * 生成失敗時はクローナーを消さない。
              */
-            return InteractionResultHolder.fail(stack);
+            return InteractionResult.FAIL;
         }
 
         /*
@@ -169,9 +169,9 @@ public class MechCapsule2Item extends Item {
          */
         stack.shrink(1);
 
-        player.getCooldowns().addCooldown(this, 10);
+        player.getCooldowns().addCooldown(stack, 10);
 
-        return InteractionResultHolder.success(stack);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
@@ -215,29 +215,28 @@ public class MechCapsule2Item extends Item {
     }
 
     public static boolean hasStoredMech(ItemStack stack) {
-        CompoundTag root = stack.getTag();
+        CompoundTag root = ItemNbt.getOrNull(stack);
 
         return root != null
-                && root.contains(
-                MechCapsuleData.TAG_STORED_MECH,
-                CompoundTag.TAG_COMPOUND
-        );
+                && root.getCompound(
+                MechCapsuleData.TAG_STORED_MECH
+        ).isPresent();
     }
 
     public static CompoundTag getStoredMech(ItemStack stack) {
-        CompoundTag root = stack.getTag();
+        CompoundTag root = ItemNbt.getOrNull(stack);
 
         if (root == null) {
             return new CompoundTag();
         }
 
-        return root.getCompound(
+        return root.getCompoundOrEmpty(
                 MechCapsuleData.TAG_STORED_MECH
         );
     }
 
     public static void clearStoredMech(ItemStack stack) {
-        CompoundTag root = stack.getTag();
+        CompoundTag root = ItemNbt.getOrNull(stack);
 
         if (root == null) {
             return;
@@ -246,7 +245,9 @@ public class MechCapsule2Item extends Item {
         root.remove(MechCapsuleData.TAG_STORED_MECH);
 
         if (root.isEmpty()) {
-            stack.setTag(null);
+            ItemNbt.set(stack, null);
+        } else {
+            ItemNbt.set(stack, root);
         }
     }
 
@@ -254,7 +255,8 @@ public class MechCapsule2Item extends Item {
         if (mech == null || cardItem.isEmpty()) return;
 
         // カードアイテムのNBTを準備
-        CompoundTag cardTag = cardItem.getOrCreateTag();
+        CompoundTag cardTag = ItemNbt.get(cardItem);
+        RegistryOps<Tag> ops = mech.registryAccess().createSerializationContext(NbtOps.INSTANCE);
 
         // MechのContainer内の全パーツをNBTとして保存
         ListTag itemList = new ListTag();
@@ -262,8 +264,7 @@ public class MechCapsule2Item extends Item {
         for (int i = 0; i < mech.getContainerSize(); i++) {
             ItemStack stack = mech.getItem(i);
             if (!stack.isEmpty()) {
-                CompoundTag stackTag = new CompoundTag();
-                stack.save(stackTag);
+                CompoundTag stackTag = (CompoundTag) ItemStack.CODEC.encodeStart(ops, stack).getOrThrow();
                 stackTag.putByte("Slot", (byte) i);
                 itemList.add(stackTag);
             }
@@ -272,10 +273,15 @@ public class MechCapsule2Item extends Item {
         // Itemsとして保存
         cardTag.put("Items", itemList);
         cardTag.putString("StoredMechName", mech.getDisplayName().getString());
-        cardTag.putUUID("StoredMechUUID", mech.getUUID());
+        cardTag.store("StoredMechUUID", UUIDUtil.CODEC, mech.getUUID());
 
-        cardItem.setTag(cardTag);
-        cardItem.save(cardTag);
+        ItemNbt.set(cardItem, cardTag);
+        // PORT-NOTE(26.3): 1.20.1 then called cardItem.save(cardTag), which wrote the stack's own id/Count/tag into
+        // its (live) tag. Kept by merging the encoded stack (now id/count/components) into the custom data.
+        if (ItemStack.CODEC.encodeStart(ops, cardItem).getOrThrow() instanceof CompoundTag encoded) {
+            cardTag.merge(encoded);
+            ItemNbt.set(cardItem, cardTag);
+        }
     }
 
     public static void loadMechFromCard(ItemStack cardItem, Player player, Level level) {
@@ -283,11 +289,12 @@ public class MechCapsule2Item extends Item {
 
         if (cardItem.isEmpty() || mech == null) return;
 
-        CompoundTag cardTag = cardItem.getTag();
+        CompoundTag cardTag = ItemNbt.getOrNull(cardItem);
 
-        if (cardTag == null || !cardTag.contains("Items", Tag.TAG_LIST)) return;
+        if (cardTag == null || cardTag.getList("Items").isEmpty()) return;
 
-        ListTag itemList = cardTag.getList("Items", Tag.TAG_COMPOUND);
+        ListTag itemList = cardTag.getListOrEmpty("Items");
+        RegistryOps<Tag> ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
 
         // 一旦Mechのスロットをクリア
         for (int i = 0; i < mech.getContainerSize(); i++) {
@@ -297,9 +304,9 @@ public class MechCapsule2Item extends Item {
         // カードのデータから再生成
         for (Tag base : itemList) {
             CompoundTag stackTag = (CompoundTag) base;
-            int slot = stackTag.getByte("Slot") & 255;
+            int slot = stackTag.getByteOr("Slot", (byte) 0) & 255;
 
-            ItemStack stack = ItemStack.of(stackTag);
+            ItemStack stack = ItemStack.OPTIONAL_CODEC.parse(ops, stackTag).result().orElse(ItemStack.EMPTY);
 
             if (!stack.isEmpty() && slot < mech.getContainerSize()) {
                 mech.setItem(slot, stack);
@@ -311,7 +318,7 @@ public class MechCapsule2Item extends Item {
 
     private static Pmvc01Entity summonRobot(Player player, Level world) {
         Pmvc01Entity robot = new Pmvc01Entity(PomkotsMechs.PMVC01.get(), world);
-        robot.moveTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot());
+        robot.snapTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot());
         world.addFreshEntity(robot);
 
         return robot;

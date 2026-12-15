@@ -3,6 +3,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.items.radar;
 import grcmcs.minecraft.mods.pomkotsmechs.client.gui.RadarTargetSelectMenu;
 import grcmcs.minecraft.mods.pomkotsmechs.client.gui.RadarTargetSelectScreen;
 import grcmcs.minecraft.mods.pomkotsmechs.client.gui.pilot.PilotMenuProvider;
+import grcmcs.minecraft.mods.pomkotsmechs.port.ItemNbt;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -12,7 +13,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -33,7 +34,7 @@ public class PomkotsRadarItem extends Item {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (!level.isClientSide()) {
 //            Minecraft.getInstance().setScreen(
 //                    new RadarTargetSelectScreen(
@@ -50,7 +51,7 @@ public class PomkotsRadarItem extends Item {
                     )
             );
         }
-        return InteractionResultHolder.success(player.getItemInHand(hand));
+        return InteractionResult.SUCCESS;
     }
 
     public static void addTarget(ItemStack stack, RadarTarget target) {
@@ -72,7 +73,7 @@ public class PomkotsRadarItem extends Item {
     }
 
     public static List<RadarTarget> getTargets(ItemStack stack) {
-        ListTag list = stack.getOrCreateTag().getList(NBT_TARGETS, Tag.TAG_COMPOUND);
+        ListTag list = ItemNbt.get(stack).getListOrEmpty(NBT_TARGETS);
         List<RadarTarget> result = new ArrayList<>();
 
         for (Tag tag : list) {
@@ -84,15 +85,15 @@ public class PomkotsRadarItem extends Item {
     public static void setTargets(ItemStack stack, List<RadarTarget> targets) {
         ListTag list = new ListTag();
         for (RadarTarget t : targets) list.add(RadarTarget.toNbt(t));
-        stack.getOrCreateTag().put(NBT_TARGETS, list);
+        ItemNbt.edit(stack, tag -> tag.put(NBT_TARGETS, list));
     }
 
     public static int getSelectedIndex(ItemStack stack) {
-        return stack.getOrCreateTag().getInt(NBT_SELECTED_IDX);
+        return ItemNbt.get(stack).getIntOr(NBT_SELECTED_IDX, 0);
     }
 
     public static void setSelectedIndex(ItemStack stack, int index) {
-        stack.getOrCreateTag().putInt(NBT_SELECTED_IDX, index);
+        ItemNbt.edit(stack, tag -> tag.putInt(NBT_SELECTED_IDX, index));
     }
 
     public static Optional<RadarTarget> getActiveTarget(ItemStack stack) {
@@ -121,7 +122,7 @@ public class PomkotsRadarItem extends Item {
             if (player.level().getGameTime() % (20 * 20) != 0) continue;
 
             // ④ディメンションチェック
-            Identifier playerDim = player.level().dimension().location();
+            Identifier playerDim = player.level().dimension().identifier();
             if (!playerDim.equals(et.dimension())) continue;
 
             resolveSelector(player, stack, et);

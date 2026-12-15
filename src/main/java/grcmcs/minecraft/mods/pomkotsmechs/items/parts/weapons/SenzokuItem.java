@@ -14,7 +14,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.items.parts.magazine.MagazineShotGunIt
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.core.animation.AnimatableManager;
+import com.geckolib.animatable.manager.AnimatableManager;
 
 public class SenzokuItem extends BasePartsItem.WeaponArm {
     @Override public boolean usesArmPitchAiming() { return true; }

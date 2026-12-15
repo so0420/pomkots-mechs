@@ -5,7 +5,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.turret.BaseTurretEntity
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.turret.Pmt01Entity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -25,14 +25,14 @@ public class Turret01Item extends Item {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand hand) {
+    public InteractionResult use(Level world, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
 
         // 1回目の使用：ロボット召喚
         if (!world.isClientSide()) { // サーバー側のみで実行
             summonRobot(stack, world, player);
         }
-        return InteractionResultHolder.sidedSuccess(stack, world.isClientSide());
+        return InteractionResult.SUCCESS;
     }
 
     private void summonRobot(ItemStack stack, Level world, Player player) {
@@ -51,7 +51,7 @@ public class Turret01Item extends Item {
             // ネザライトブロック判定
             if (block == Blocks.NETHERITE_BLOCK) {
                 Pmt01Entity robot = createInstance(world);
-                robot.moveTo(hitPos.getX() + 0.5, hitPos.getY() + 1, hitPos.getZ() + 0.5, player.getYRot(), player.getXRot());
+                robot.snapTo(hitPos.getX() + 0.5, hitPos.getY() + 1, hitPos.getZ() + 0.5, player.getYRot(), player.getXRot());
                 world.addFreshEntity(robot);
                 robot.setTargetEntityType(BaseTurretEntity.TargetEntityType.POMKOTS_MONSTERS);
                 stack.shrink(1);

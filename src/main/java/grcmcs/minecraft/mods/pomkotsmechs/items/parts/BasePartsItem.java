@@ -1,6 +1,5 @@
 package grcmcs.minecraft.mods.pomkotsmechs.items.parts;
 
-import grcmcs.minecraft.mods.pomkotsmechs.platform.Platform;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom.PomkotsCustomThrowableProjectile;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
@@ -11,55 +10,40 @@ import grcmcs.minecraft.mods.pomkotsmechs.config.datapack.PomkotsDataPackManager
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.extension.SBUnitProtoTypeItem;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.level.Level;
-import software.bernie.geckolib.animatable.GeoItem;
-import software.bernie.geckolib.animatable.client.RenderProvider;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.nbt.CompoundTag;
+import com.geckolib.animatable.GeoItem;
+import com.geckolib.animatable.client.GeoRenderProvider;
+import com.geckolib.renderer.GeoItemRenderer;
+import grcmcs.minecraft.mods.pomkotsmechs.port.ItemNbt;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.util.GeckoLibUtil;
 
-import java.util.List;
-import java.util.function.BiConsumer;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
 
 public abstract class BasePartsItem extends Item implements GeoItem {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
-    private Supplier<Object> renderProvider;
 
     public BasePartsItem(Properties properties) {
         super(properties);
-        if (Platform.isFabric()) {
-            renderProvider = GeoItem.makeRenderer(this);
-        }
     }
 
+    // PORT-NOTE(26.3): GeckoLib 5 wiring; the Architectury/Forge render-provider hooks (makeRenderer, regForForge) are gone.
     @Override
-    public Supplier<Object> getRenderProvider() {
-        return this.renderProvider;
-    }
-
-    public static BiConsumer<Consumer<Object>, BasePartsItem> regForForge;
-
-    public void initializeClient(Consumer<Object> consumer) {
-        regForForge.accept(consumer, this);
-    }
-
-    @Override
-    public void createRenderer(Consumer<Object> consumer) {
-        consumer.accept(new RenderProvider() {
-            private BlockEntityWithoutLevelRenderer renderer;
+    public void createGeoRenderer(Consumer<GeoRenderProvider> consumer) {
+        consumer.accept(new GeoRenderProvider() {
+            private GeoItemRenderer<?> renderer;
 
             @Override
-            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+            public GeoItemRenderer<?> getGeoItemRenderer() {
                 if (this.renderer == null)
-                    this.renderer = (BlockEntityWithoutLevelRenderer)newRenderer();
+                    this.renderer = (GeoItemRenderer<?>)newRenderer();
 
                 return this.renderer;
             }
@@ -167,38 +151,39 @@ public abstract class BasePartsItem extends Item implements GeoItem {
 
     public int getLevel(ItemStack stack) {
         if (PomkotsMechs.CONFIG.enablePartsLevelCompatibility) {
-            if (!stack.hasTag() || !stack.getTag().contains("Level")) {
+            CompoundTag tag = ItemNbt.getOrNull(stack);
+            if (tag == null || !tag.contains("Level")) {
                 setLevel(stack, getMaxLevel());
                 return getMaxLevel();
             } else {
-                return stack.getTag().getInt("Level");
+                return tag.getIntOr("Level", 0);
             }
 
         } else {
-            if (!stack.hasTag() || !stack.getTag().contains(PomkotsMechs.nbtName("Level"))) {
+            CompoundTag tag = ItemNbt.getOrNull(stack);
+            if (tag == null || !tag.contains(PomkotsMechs.nbtName("Level"))) {
                 setLevel(stack, getMaxLevel());
                 return getMaxLevel();
             } else {
-                return stack.getTag().getInt(PomkotsMechs.nbtName("Level"));
+                return tag.getIntOr(PomkotsMechs.nbtName("Level"), 0);
             }
         }
     }
 
     public void setLevel(ItemStack stack, int level) {
         if (PomkotsMechs.CONFIG.enablePartsLevelCompatibility) {
-            var tag = stack.getOrCreateTag();
-            tag.putInt(PomkotsMechs.nbtName("Level"), level);
+            ItemNbt.edit(stack, tag -> tag.putInt(PomkotsMechs.nbtName("Level"), level));
 
         } else {
-            var tag = stack.getOrCreateTag();
+            var tag = ItemNbt.get(stack);
             tag.putInt(PomkotsMechs.nbtName("Level"), level);
-            stack.setTag(tag);
+            ItemNbt.set(stack, tag);
 
         }
     }
 
     @Override
-    public void onCraftedBy(ItemStack stack, Level world, Player player) {
+    public void onCraftedBy(ItemStack stack, Player player) {
         setLevel(stack, 1);
     }
 
@@ -320,42 +305,42 @@ public abstract class BasePartsItem extends Item implements GeoItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Level world, List<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, world, tooltip, flag);
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, context, display, tooltip, flag);
 
         // ツールチップに情報を追加
-        tooltip.add(Component.literal(getAdditionalDescription(stack)).withStyle(ChatFormatting.BLUE));
-        tooltip.add(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.level}") + ": " + getLevel(stack)).withStyle(ChatFormatting.WHITE));
-        tooltip.add(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.weight}") + ": " + String.format("%d", getWeight(stack))).withStyle(ChatFormatting.WHITE));
+        tooltip.accept(Component.literal(getAdditionalDescription(stack)).withStyle(ChatFormatting.BLUE));
+        tooltip.accept(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.level}") + ": " + getLevel(stack)).withStyle(ChatFormatting.WHITE));
+        tooltip.accept(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.weight}") + ": " + String.format("%d", getWeight(stack))).withStyle(ChatFormatting.WHITE));
 
         if (this instanceof Weapon) {
-            tooltip.add(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.attack}") + ": " + String.format("%.1f", getDamage(stack))).withStyle(ChatFormatting.WHITE));
+            tooltip.accept(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.attack}") + ": " + String.format("%.1f", getDamage(stack))).withStyle(ChatFormatting.WHITE));
 
             if (WeaponCategory.MISSILE == getWeaponCategory()) {
-                tooltip.add(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.maxmissilenum}") + ": " + String.format("%d", getMissileMaxNum(stack))).withStyle(ChatFormatting.WHITE));
-                tooltip.add(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.lockinterval}") + ": " + String.format("%.1f", getMissileLockInterval(stack))).withStyle(ChatFormatting.WHITE));
+                tooltip.accept(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.maxmissilenum}") + ": " + String.format("%d", getMissileMaxNum(stack))).withStyle(ChatFormatting.WHITE));
+                tooltip.accept(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.lockinterval}") + ": " + String.format("%.1f", getMissileLockInterval(stack))).withStyle(ChatFormatting.WHITE));
             }
         } else if (this instanceof Generator) {
-            tooltip.add(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.maxenergy}") + ": " + String.format("%d", getMaxEnergy(stack))).withStyle(ChatFormatting.WHITE));
-            tooltip.add(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.enchargepertick}") + ": " + String.format("%.1f", getEnergyChargePerTick(stack))).withStyle(ChatFormatting.WHITE));
-            tooltip.add(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.worksecperfuel}") + ": " + String.format("%d", getWorkSecPerFuel(stack))).withStyle(ChatFormatting.WHITE));
+            tooltip.accept(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.maxenergy}") + ": " + String.format("%d", getMaxEnergy(stack))).withStyle(ChatFormatting.WHITE));
+            tooltip.accept(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.enchargepertick}") + ": " + String.format("%.1f", getEnergyChargePerTick(stack))).withStyle(ChatFormatting.WHITE));
+            tooltip.accept(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.worksecperfuel}") + ": " + String.format("%d", getWorkSecPerFuel(stack))).withStyle(ChatFormatting.WHITE));
 
         } else if (this instanceof Booster) {
-            tooltip.add(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.speedmodevasion}") + ": " + String.format("%.1f", getSpeedModifierEvasion(stack))).withStyle(ChatFormatting.WHITE));
-            tooltip.add(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.speedmodvertical}") + ": " + String.format("%.1f", getSpeedModifierVertical(stack))).withStyle(ChatFormatting.WHITE));
+            tooltip.accept(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.speedmodevasion}") + ": " + String.format("%.1f", getSpeedModifierEvasion(stack))).withStyle(ChatFormatting.WHITE));
+            tooltip.accept(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.speedmodvertical}") + ": " + String.format("%.1f", getSpeedModifierVertical(stack))).withStyle(ChatFormatting.WHITE));
 
-            tooltip.add(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.enconsumeevasion}") + ": " + String.format("%d", getEnergyConsumeEvasion(stack))).withStyle(ChatFormatting.WHITE));
-            tooltip.add(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.enconsumevertical}") + ": " + String.format("%d", getEnergyConsumeVertical(stack))).withStyle(ChatFormatting.WHITE));
+            tooltip.accept(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.enconsumeevasion}") + ": " + String.format("%d", getEnergyConsumeEvasion(stack))).withStyle(ChatFormatting.WHITE));
+            tooltip.accept(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.enconsumevertical}") + ": " + String.format("%d", getEnergyConsumeVertical(stack))).withStyle(ChatFormatting.WHITE));
 
         } else if (this instanceof SBUnitProtoTypeItem) {
-            tooltip.add(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.enconsumepertick}") + ": " + String.format("%d", getEnergyConsumePerTick(stack))).withStyle(ChatFormatting.WHITE));
+            tooltip.accept(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.enconsumepertick}") + ": " + String.format("%d", getEnergyConsumePerTick(stack))).withStyle(ChatFormatting.WHITE));
 
         } else if (this instanceof MechParts){
-            tooltip.add(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.durability}") + ": " + String.format("%d", getDurability(stack))).withStyle(ChatFormatting.WHITE));
+            tooltip.accept(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.durability}") + ": " + String.format("%d", getDurability(stack))).withStyle(ChatFormatting.WHITE));
             if (PartsCategory.LEGS == getPartsCategory()) {
-                tooltip.add(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.maxweight}") + ": " + String.format("%d", getMaxWeight(stack))).withStyle(ChatFormatting.WHITE));
-                tooltip.add(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.speed}") + ": " + String.format("%.1f", getSpeedModifier(stack))).withStyle(ChatFormatting.WHITE));
-                tooltip.add(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.jumpspeed}") + ": " + String.format("%.1f", getJumpModifier(stack))).withStyle(ChatFormatting.WHITE));
+                tooltip.accept(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.maxweight}") + ": " + String.format("%d", getMaxWeight(stack))).withStyle(ChatFormatting.WHITE));
+                tooltip.accept(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.speed}") + ": " + String.format("%.1f", getSpeedModifier(stack))).withStyle(ChatFormatting.WHITE));
+                tooltip.accept(Component.literal(getLocalizedString("{text.pomkotsmechs.gui.partsintro.jumpspeed}") + ": " + String.format("%.1f", getJumpModifier(stack))).withStyle(ChatFormatting.WHITE));
             }
         }
     }

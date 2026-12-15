@@ -1,5 +1,8 @@
 package grcmcs.minecraft.mods.pomkotsmechs.block;
 
+import grcmcs.minecraft.mods.pomkotsmechs.port.NbtBridge;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import net.minecraft.core.BlockPos;
@@ -26,24 +29,27 @@ public class StructureSpawnerBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        CompoundTag tag = NbtBridge.toTag(input);
         if (tag.contains(PomkotsMechs.nbtName("StructureId"))) {
-            structureId = tag.getString(PomkotsMechs.nbtName("StructureId"));
+            structureId = tag.getStringOr(PomkotsMechs.nbtName("StructureId"), "");
         }
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        CompoundTag tag = new CompoundTag();
         tag.putString(PomkotsMechs.nbtName("StructureId"), structureId);
+        NbtBridge.putAll(output, tag);
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, StructureSpawnerBlockEntity be) {
         if (level.isClientSide() || be.generated || "".equals(be.structureId) || Utils.isMapEditingMode(level)) return;
 
         ServerLevel serverLevel = (ServerLevel) level;
-        StructureTemplateManager manager = serverLevel.getStructureManager();
+        StructureTemplateManager manager = serverLevel.getStructureTemplateManager();
         Optional<StructureTemplate> templateOpt = manager.get(Identifier.parse(be.structureId));
 
         if (templateOpt.isPresent()) {
@@ -53,7 +59,7 @@ public class StructureSpawnerBlockEntity extends BlockEntity {
                     .setRotation(Rotation.NONE)
                     .setIgnoreEntities(false);
 
-            template.placeInWorld(serverLevel, pos, pos, settings, serverLevel.random, 2);
+            template.placeInWorld(serverLevel, pos, pos, settings, serverLevel.getRandom(), 2);
         }
 
         be.generated = true;

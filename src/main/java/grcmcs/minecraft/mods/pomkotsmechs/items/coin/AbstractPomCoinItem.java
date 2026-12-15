@@ -5,16 +5,17 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
+import java.util.function.Consumer;
 
 public abstract class AbstractPomCoinItem extends Item {
 
@@ -35,7 +36,7 @@ public abstract class AbstractPomCoinItem extends Item {
     protected abstract Item getHigherCoin();
 
     @Override
-    public @NotNull InteractionResultHolder<ItemStack> use(
+    public @NotNull InteractionResult use(
             Level level,
             Player player,
             @NotNull InteractionHand hand
@@ -58,10 +59,7 @@ public abstract class AbstractPomCoinItem extends Item {
             }
         }
 
-        return InteractionResultHolder.sidedSuccess(
-                stack,
-                level.isClientSide()
-        );
+        return InteractionResult.SUCCESS;
     }
 
     private void exchangeUp(
@@ -88,11 +86,10 @@ public abstract class AbstractPomCoinItem extends Item {
                 result.copy()
         )) {
 
-            player.displayClientMessage(
+            player.sendOverlayMessage(
                     Component.translatable(
                             "text.pomkotsmechs.messages.inventory_full"
-                    ),
-                    true
+                    )
             );
 
             return;
@@ -122,11 +119,10 @@ public abstract class AbstractPomCoinItem extends Item {
         if (!player.getInventory().add(
                 result.copy()
         )) {
-            player.displayClientMessage(
+            player.sendOverlayMessage(
                     Component.translatable(
                             "text.pomkotsmechs.messages.inventory_full"
-                    ),
-                    true
+                    )
             );
 
             return;
@@ -153,16 +149,17 @@ public abstract class AbstractPomCoinItem extends Item {
     @Override
     public void appendHoverText(
             @NotNull ItemStack stack,
-            @Nullable Level level,
-            List<Component> tooltip,
+            TooltipContext context,
+            TooltipDisplay display,
+            Consumer<Component> tooltip,
             @NotNull TooltipFlag flag
     ) {
-        tooltip.add(
+        tooltip.accept(
                 Component.translatable(
                         "tooltip.pomkotsmechs.pom_coin_1"
                 )
         );
-        tooltip.add(
+        tooltip.accept(
                 Component.translatable(
                         "tooltip.pomkotsmechs.pom_coin_2"
                 )

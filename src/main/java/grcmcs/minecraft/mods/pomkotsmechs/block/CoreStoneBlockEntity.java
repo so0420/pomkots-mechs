@@ -1,8 +1,13 @@
 package grcmcs.minecraft.mods.pomkotsmechs.block;
 
+import net.minecraft.world.entity.EntitySpawnReason;
+import grcmcs.minecraft.mods.pomkotsmechs.port.NbtBridge;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.event.RaidControllerEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -30,33 +35,35 @@ public class CoreStoneBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        CompoundTag tag = NbtBridge.toTag(input);
 
         if (tag.contains(PomkotsMechs.nbtName("StartTargetRaidName"))) {
-            startTargetRaidName = tag.getString(PomkotsMechs.nbtName("StartTargetRaidName"));
+            startTargetRaidName = tag.getStringOr(PomkotsMechs.nbtName("StartTargetRaidName"), "");
         }
 
         if (tag.contains(PomkotsMechs.nbtName("RaidControllerEntityUUID"))) {
-            raidControllerEntityUUID = tag.getUUID(PomkotsMechs.nbtName("RaidControllerEntityUUID"));
+            raidControllerEntityUUID = tag.read(PomkotsMechs.nbtName("RaidControllerEntityUUID"), UUIDUtil.CODEC).orElseThrow();
         }
 
         if (tag.contains(PomkotsMechs.nbtName("RaidOwnerUUID"))) {
-            raidOwnerUUID = tag.getUUID(PomkotsMechs.nbtName("RaidOwnerUUID"));
+            raidOwnerUUID = tag.read(PomkotsMechs.nbtName("RaidOwnerUUID"), UUIDUtil.CODEC).orElseThrow();
         }
 
         if (tag.contains(PomkotsMechs.nbtName("RaidFinalizeCommandSuccess"))) {
-            raidFinalizeCommandSuccess = tag.getString(PomkotsMechs.nbtName("RaidFinalizeCommandSuccess"));
+            raidFinalizeCommandSuccess = tag.getStringOr(PomkotsMechs.nbtName("RaidFinalizeCommandSuccess"), "");
         }
 
         if (tag.contains(PomkotsMechs.nbtName("RaidFinalizeCommandFail"))) {
-            raidFinalizeCommandFail = tag.getString(PomkotsMechs.nbtName("RaidFinalizeCommandFail"));
+            raidFinalizeCommandFail = tag.getStringOr(PomkotsMechs.nbtName("RaidFinalizeCommandFail"), "");
         }
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        CompoundTag tag = new CompoundTag();
 
         if (this.startTargetRaidName != null) {
             tag.putString(PomkotsMechs.nbtName("StartTargetRaidName"), startTargetRaidName);
@@ -65,13 +72,13 @@ public class CoreStoneBlockEntity extends BlockEntity {
         }
 
         if (this.raidControllerEntityUUID != null) {
-            tag.putUUID(PomkotsMechs.nbtName("RaidControllerEntityUUID"), raidControllerEntityUUID);
+            tag.store(PomkotsMechs.nbtName("RaidControllerEntityUUID"), UUIDUtil.CODEC, raidControllerEntityUUID);
         } else {
             tag.remove(PomkotsMechs.nbtName("RaidControllerEntityUUID"));
         }
 
         if (this.raidOwnerUUID != null) {
-            tag.putUUID(PomkotsMechs.nbtName("RaidOwnerUUID"), raidOwnerUUID);
+            tag.store(PomkotsMechs.nbtName("RaidOwnerUUID"), UUIDUtil.CODEC, raidOwnerUUID);
         } else {
             tag.remove(PomkotsMechs.nbtName("RaidOwnerUUID"));
         }
@@ -87,6 +94,7 @@ public class CoreStoneBlockEntity extends BlockEntity {
         } else {
             tag.remove(PomkotsMechs.nbtName("RaidFinalizeCommandFail"));
         }
+        NbtBridge.putAll(output, tag);
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, CoreStoneBlockEntity be) {
@@ -98,7 +106,7 @@ public class CoreStoneBlockEntity extends BlockEntity {
 
         if (be.startTargetRaidName != null) {
             if (be.raidControllerEntityUUID == null) {
-                RaidControllerEntity rce = PomkotsMechs.RAID_CONTROLLER.get().create(serverLevel);
+                RaidControllerEntity rce = PomkotsMechs.RAID_CONTROLLER.get().create(serverLevel, EntitySpawnReason.EVENT);
 
                 if (rce != null) {
 
@@ -109,7 +117,7 @@ public class CoreStoneBlockEntity extends BlockEntity {
                             be.raidFinalizeCommandSuccess,
                             be.raidFinalizeCommandFail
                     );
-                    rce.readAdditionalSaveData(tag);
+                    rce.readAdditionalSaveData(NbtBridge.read(serverLevel.registryAccess(), tag));
 
                     be.level.addFreshEntity(rce);
                     be.raidControllerEntity = rce;

@@ -1,7 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.items.parts;
 
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.cache.object.GeoBone;
+import com.geckolib.cache.model.BakedGeoModel;
+import com.geckolib.cache.model.GeoBone;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -33,5 +33,24 @@ public class CachedBoneFinder {
         }
 
         return bone;
+    }
+
+    // PORT-NOTE(26.3): GeckoLib 5 GeoBones are immutable and shared, the per-frame animated values only live in transient
+    // BoneSnapshots. The mech renderer stores them here (BasePartsItemRenderer.captureMechBones) so parts can copy them.
+    private final Map<String, float[]> boneValues = new HashMap<>();
+
+    public void setBoneValues(String name, float posX, float posY, float posZ, float rotX, float rotY, float rotZ) {
+        float[] v = boneValues.computeIfAbsent(name, k -> new float[6]);
+        v[0] = posX;
+        v[1] = posY;
+        v[2] = posZ;
+        v[3] = rotX;
+        v[4] = rotY;
+        v[5] = rotZ;
+    }
+
+    /** {posX, posY, posZ, rotX, rotY, rotZ} (absolute rotations like 4.x GeoBone), or null if never captured. */
+    public float[] getBoneValues(String name) {
+        return boneValues.get(name);
     }
 }

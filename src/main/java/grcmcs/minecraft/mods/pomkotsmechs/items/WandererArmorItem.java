@@ -1,63 +1,43 @@
 package grcmcs.minecraft.mods.pomkotsmechs.items;
 
-import grcmcs.minecraft.mods.pomkotsmechs.platform.Platform;
 import grcmcs.minecraft.mods.pomkotsmechs.client.renderer.PomkotsArmorItemRenderer;
 import grcmcs.minecraft.mods.pomkotsmechs.client.renderer.WandererArmorItemRenderer;
-import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.equipment.ArmorMaterial;
+import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.item.ItemStack;
-import software.bernie.geckolib.animatable.GeoItem;
-import software.bernie.geckolib.animatable.client.RenderProvider;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.object.PlayState;
-import software.bernie.geckolib.renderer.GeoArmorRenderer;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoItem;
+import com.geckolib.animatable.client.GeoRenderProvider;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.renderer.GeoArmorRenderer;
+import com.geckolib.util.GeckoLibUtil;
 
-import java.util.function.BiConsumer;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
 
-public class WandererArmorItem extends ArmorItem implements GeoItem {
+public class WandererArmorItem extends Item implements GeoItem {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
-    private Supplier<Object> renderProvider;
 
-    public WandererArmorItem(ArmorMaterial armorMaterial, Type type, Properties properties) {
-        super(armorMaterial, type, properties);
-        if (Platform.isFabric()) {
-            renderProvider = GeoItem.makeRenderer(this);
-        }
+    // PORT-NOTE(26.3): ArmorItem is gone; the armor stats, equippable slot and equipment asset (ArmorMaterial's
+    // asset id, minecraft:netherite for ArmorMaterials.NETHERITE) now come from Item.Properties.humanoidArmor.
+    public WandererArmorItem(ArmorMaterial armorMaterial, ArmorType type, Properties properties) {
+        super(properties.humanoidArmor(armorMaterial, type));
     }
 
+    // Create our armor model/renderer and return it
+    // PORT-NOTE(26.3): GeckoLib 5 wiring; the Architectury/Forge render-provider hooks (makeRenderer, regForForge) are gone.
     @Override
-    public Supplier<Object> getRenderProvider() {
-        return this.renderProvider;
-    }
-
-    public static BiConsumer<Consumer<Object>, WandererArmorItem> regForForge;
-
-    public void initializeClient(Consumer<Object> consumer) {
-        regForForge.accept(consumer, this);
-    }
-
-    // Create our armor model/renderer for Fabric and return it
-    @Override
-    public void createRenderer(Consumer<Object> consumer) {
-        consumer.accept(new RenderProvider() {
-            private GeoArmorRenderer<?> renderer;
+    public void createGeoRenderer(Consumer<GeoRenderProvider> consumer) {
+        consumer.accept(new GeoRenderProvider() {
+            private GeoArmorRenderer<?, ?> renderer;
 
             @Override
-            public HumanoidModel<LivingEntity> getHumanoidArmorModel(LivingEntity livingEntity, ItemStack itemStack, EquipmentSlot equipmentSlot, HumanoidModel<LivingEntity> original) {
+            public GeoArmorRenderer<?, ?> getGeoArmorRenderer(ItemStack itemStack, EquipmentSlot equipmentSlot) {
                 if(this.renderer == null)
                     this.renderer = new WandererArmorItemRenderer();
-
-                // This prepares our GeoArmorRenderer for the current render frame.
-                // These parameters may be null however, so we don't do anything further with them
-                this.renderer.prepForRender(livingEntity, itemStack, equipmentSlot, original);
 
                 return this.renderer;
             }
@@ -67,7 +47,7 @@ public class WandererArmorItem extends ArmorItem implements GeoItem {
     // Let's add our animation controller
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, 20, state -> {
+        controllers.add(new AnimationController<>("base_controller", 20, state -> {
 //            // Apply our generic idle animation.
 //            // Whether it plays or not is decided down below.
 //            state.getController().setAnimation(DefaultAnimations.IDLE);

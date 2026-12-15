@@ -5,7 +5,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -58,9 +57,10 @@ public class PomkotsLeverBlock extends BaseEntityBlock {
         return new PomkotsLeverBlockEntity(pos, state);
     }
 
+    // PORT-NOTE(26.3): Block#use was split; this body never looked at the held item, so it is useWithoutItem.
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos,
-                                 Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+                                               Player player, BlockHitResult hit) {
         BlockEntity be = level.getBlockEntity(pos);
         if (be instanceof PomkotsLeverBlockEntity le) {
             if (level.isClientSide()) {
@@ -83,7 +83,8 @@ public class PomkotsLeverBlock extends BaseEntityBlock {
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED;
+        // PORT-NOTE(26.3): ENTITYBLOCK_ANIMATED is gone; the block entity renderer draws the block.
+        return RenderShape.INVISIBLE;
     }
 
     @Override

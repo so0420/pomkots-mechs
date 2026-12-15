@@ -2,7 +2,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.items.parts.fuel;
 
 import grcmcs.minecraft.mods.pomkotsmechs.client.renderer.parts.fuel.FuelItemRenderer;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.BasePartsItem;
-import software.bernie.geckolib.core.animation.AnimatableManager;
+import com.geckolib.animatable.manager.AnimatableManager;
 
 public class PelletItem extends BasePartsItem.Fuel {
 

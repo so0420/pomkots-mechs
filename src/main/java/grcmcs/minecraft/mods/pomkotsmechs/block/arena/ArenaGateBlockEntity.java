@@ -1,9 +1,14 @@
 package grcmcs.minecraft.mods.pomkotsmechs.block.arena;
 
+import net.minecraft.world.entity.EntitySpawnReason;
+import grcmcs.minecraft.mods.pomkotsmechs.port.NbtBridge;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.misc.ElevatorEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -107,13 +112,13 @@ public class ArenaGateBlockEntity
         ElevatorEntity elevator =
                 PomkotsMechs.ELEVATOR
                         .get()
-                        .create(level);
+                        .create(level, EntitySpawnReason.MOB_SUMMONED);
 
         if (elevator == null) {
             return null;
         }
 
-        elevator.moveTo(
+        elevator.snapTo(
                 worldPosition.getX() + 0.5,
                 worldPosition.getY() + 1.2,
                 worldPosition.getZ() + 0.5
@@ -139,30 +144,26 @@ public class ArenaGateBlockEntity
     private BlockPos relativeDstBlockPos = BlockPos.ZERO;
 
     @Override
-    protected void saveAdditional(
-            CompoundTag tag
-    ) {
-        super.saveAdditional(tag);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        CompoundTag tag = new CompoundTag();
 
         if (elevatorUuid != null) {
-            tag.putUUID(
-                    PomkotsMechs.nbtName("ElevatorUuid"),
-                    elevatorUuid
-            );
+            tag.store(PomkotsMechs.nbtName("ElevatorUuid"), UUIDUtil.CODEC, elevatorUuid);
         }
 
         Utils.saveBlockPos(tag, "Dst", relativeDstBlockPos);
+        NbtBridge.putAll(output, tag);
     }
 
     @Override
-    public void load(
-            CompoundTag tag
-    ) {
-        super.load(tag);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        CompoundTag tag = NbtBridge.toTag(input);
 
         String nbtName = PomkotsMechs.nbtName("ElevatorUuid");
-        if (tag.hasUUID(nbtName)) {
-            elevatorUuid = tag.getUUID(nbtName);
+        if (tag.read(nbtName, UUIDUtil.CODEC).isPresent()) {
+            elevatorUuid = tag.read(nbtName, UUIDUtil.CODEC).orElseThrow();
         }
 
         relativeDstBlockPos = Utils.loadBlockPos("Dst", tag);

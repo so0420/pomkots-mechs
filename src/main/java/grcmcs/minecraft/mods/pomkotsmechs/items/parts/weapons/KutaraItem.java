@@ -12,11 +12,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.animatable.GeoItem;
-import software.bernie.geckolib.animatable.SingletonGeoAnimatable;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animatable.GeoItem;
+import com.geckolib.animatable.SingletonGeoAnimatable;
 
 import java.util.Map;
 import java.util.UUID;
@@ -239,7 +239,7 @@ public class KutaraItem extends BasePartsItem.WeaponShoulder {
     }
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "Activation", 0,
+        controllers.add(new AnimationController<>("Activation", 0,
                 state -> state.setAndContinue(RawAnimation.begin().thenLoop("animation.kutara.idle")))
                 .triggerableAnim("idle", RawAnimation.begin().thenLoop("animation.kutara.idle"))
                 .triggerableAnim("charge1", RawAnimation.begin().thenLoop("animation.kutara.charge1"))

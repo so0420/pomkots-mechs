@@ -36,8 +36,6 @@ public class PilotConfiguratorItem extends Item {
             }
         }
 
-        return InteractionResult.sidedSuccess(
-                player.level().isClientSide()
-        );
+        return InteractionResult.SUCCESS;
     }
 }

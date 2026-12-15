@@ -1,5 +1,9 @@
 package grcmcs.minecraft.mods.pomkotsmechs.block;
 
+import net.minecraft.world.entity.EntitySpawnReason;
+import grcmcs.minecraft.mods.pomkotsmechs.port.NbtBridge;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import grcmcs.minecraft.mods.pomkotsmechs.platform.RegistrySupplier;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
@@ -8,6 +12,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.BaseBossEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.mob.BaseSmallMonsterEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.Identifier;
@@ -103,7 +108,7 @@ public class EntitySpawnerBlockEntity extends BlockEntity {
         }
 
         // 現在の日数を計算
-        long currentDay = level.getDayTime() / 24000L;
+        long currentDay = level.getOverworldClockTime() / 24000L;
 
         // 召喚間隔チェック
         if (lastSpawnDay >= 0 && currentDay < lastSpawnDay + spawnIntervalDays) {
@@ -170,7 +175,7 @@ public class EntitySpawnerBlockEntity extends BlockEntity {
      * エンティティを召喚
      */
     private void spawnEntity(ServerLevel level, long currentDay) {
-        Entity entity = cachedEntityType.get().create(level);
+        Entity entity = cachedEntityType.get().create(level, EntitySpawnReason.SPAWNER);
 
         if (entity == null) {
             PomkotsMechs.LOGGER.error("Failed to create entity: {}", targetEntityTypeID);
@@ -178,11 +183,11 @@ public class EntitySpawnerBlockEntity extends BlockEntity {
         }
 
         // 位置を設定
-        entity.moveTo(
+        entity.snapTo(
                 worldPosition.getX() + 0.5,
                 worldPosition.getY() + 1.0,
                 worldPosition.getZ() + 0.5,
-                level.random.nextFloat() * 360F,
+                level.getRandom().nextFloat() * 360F,
                 0
         );
 
@@ -194,8 +199,8 @@ public class EntitySpawnerBlockEntity extends BlockEntity {
             // NBTの適用
             if (nbt != null && !nbt.isEmpty()) {
                 try {
-                    CompoundTag nbtTag = TagParser.parseTag(nbt);
-                    monster.readAdditionalSaveData(nbtTag);
+                    CompoundTag nbtTag = TagParser.parseCompoundFully(nbt);
+                    monster.readAdditionalSaveData(NbtBridge.read(level.registryAccess(), nbtTag));
                 } catch (CommandSyntaxException e) {
                     PomkotsMechs.LOGGER.error("Failed to parse NBT: {}", nbt, e);
                 }
@@ -250,24 +255,25 @@ public class EntitySpawnerBlockEntity extends BlockEntity {
     // ==================== NBT読み書き ====================
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        CompoundTag tag = NbtBridge.toTag(input);
 
-        targetEntityTypeID = tag.getString(PomkotsMechs.nbtName("TargetEntityTypeID"));
-        nbt = tag.getString(PomkotsMechs.nbtName("EntityTag"));
-        healthModifier = tag.getFloat(PomkotsMechs.nbtName("HealthModifier"));
-        attackModifier = tag.getFloat(PomkotsMechs.nbtName("AttackModifier"));
-        spawnIntervalDays = tag.getInt(PomkotsMechs.nbtName("SpawnIntervalDays"));
-        maxDistance = tag.getInt(PomkotsMechs.nbtName("MaxDistance"));
-        lastSpawnDay = tag.getLong(PomkotsMechs.nbtName("LastSpawnDay"));
+        targetEntityTypeID = tag.getStringOr(PomkotsMechs.nbtName("TargetEntityTypeID"), "");
+        nbt = tag.getStringOr(PomkotsMechs.nbtName("EntityTag"), "");
+        healthModifier = tag.getFloatOr(PomkotsMechs.nbtName("HealthModifier"), 0.0F);
+        attackModifier = tag.getFloatOr(PomkotsMechs.nbtName("AttackModifier"), 0.0F);
+        spawnIntervalDays = tag.getIntOr(PomkotsMechs.nbtName("SpawnIntervalDays"), 0);
+        maxDistance = tag.getIntOr(PomkotsMechs.nbtName("MaxDistance"), 0);
+        lastSpawnDay = tag.getLongOr(PomkotsMechs.nbtName("LastSpawnDay"), 0L);
         if (tag.contains(PomkotsMechs.nbtName("ActivateBoss"))) {
-            activateBoss = tag.getBoolean(PomkotsMechs.nbtName("ActivateBoss"));
+            activateBoss = tag.getBooleanOr(PomkotsMechs.nbtName("ActivateBoss"), false);
         } else {
             activateBoss = false;
         }
 
-        if (tag.hasUUID(PomkotsMechs.nbtName("SpawnedEntityUUID"))) {
-            spawnedEntityUUID = tag.getUUID(PomkotsMechs.nbtName("SpawnedEntityUUID"));
+        if (tag.read(PomkotsMechs.nbtName("SpawnedEntityUUID"), UUIDUtil.CODEC).isPresent()) {
+            spawnedEntityUUID = tag.read(PomkotsMechs.nbtName("SpawnedEntityUUID"), UUIDUtil.CODEC).orElseThrow();
         }
 
         // デフォルト値の設定
@@ -291,8 +297,9 @@ public class EntitySpawnerBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        CompoundTag tag = new CompoundTag();
 
         tag.putString(PomkotsMechs.nbtName("TargetEntityTypeID"), targetEntityTypeID);
         tag.putString(PomkotsMechs.nbtName("EntityTag"), nbt);
@@ -304,8 +311,9 @@ public class EntitySpawnerBlockEntity extends BlockEntity {
         tag.putBoolean(PomkotsMechs.nbtName("ActivateBoss"), activateBoss);
 
         if (spawnedEntityUUID != null) {
-            tag.putUUID(PomkotsMechs.nbtName("SpawnedEntityUUID"), spawnedEntityUUID);
+            tag.store(PomkotsMechs.nbtName("SpawnedEntityUUID"), UUIDUtil.CODEC, spawnedEntityUUID);
         }
+        NbtBridge.putAll(output, tag);
     }
 
     // ==================== Getter/Setter ====================
@@ -490,7 +498,7 @@ public class EntitySpawnerBlockEntity extends BlockEntity {
 //        }
 //
 //        if (tag.contains(PomkotsMechs.nbtName("TargetEntityUUID"))) {
-//            this.targetEntityUUID = tag.getUUID(PomkotsMechs.nbtName("TargetEntityUUID"));
+//            this.targetEntityUUID = tag.read(PomkotsMechs.nbtName("TargetEntityUUID"), UUIDUtil.CODEC).orElseThrow();
 //            if (level instanceof ServerLevel sl) {
 //                var ent = sl.getEntity(this.targetEntityUUID);
 //                if (ent != null) {
@@ -533,7 +541,7 @@ public class EntitySpawnerBlockEntity extends BlockEntity {
 //        super.saveAdditional(tag);
 //        tag.putString(PomkotsMechs.nbtName("TargetEntityTypeID"), targetEntityTypeID);
 //        if (targetEntityUUID != null) {
-//            tag.putUUID(PomkotsMechs.nbtName("TargetEntityUUID"), targetEntityUUID);
+//            tag.store(PomkotsMechs.nbtName("TargetEntityUUID"), UUIDUtil.CODEC, targetEntityUUID);
 //        } else {
 //            tag.remove(PomkotsMechs.nbtName("TargetEntityUUID"));
 //        }

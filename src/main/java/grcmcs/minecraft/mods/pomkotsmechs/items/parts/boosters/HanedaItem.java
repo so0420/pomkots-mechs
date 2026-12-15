@@ -2,7 +2,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.items.parts.boosters;
 
 import grcmcs.minecraft.mods.pomkotsmechs.client.renderer.parts.boosters.BoosterItemRenderer;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.BasePartsItem;
-import software.bernie.geckolib.core.animation.AnimatableManager;
+import com.geckolib.animatable.manager.AnimatableManager;
 
 public class HanedaItem extends BasePartsItem.Booster {
 

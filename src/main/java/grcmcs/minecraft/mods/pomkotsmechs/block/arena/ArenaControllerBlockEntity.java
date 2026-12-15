@@ -1,11 +1,16 @@
 package grcmcs.minecraft.mods.pomkotsmechs.block.arena;
 
+import net.minecraft.world.entity.EntitySpawnReason;
+import grcmcs.minecraft.mods.pomkotsmechs.port.NbtBridge;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.npc.ArenaReceptionistEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.misc.arena.core.ArenaLayout;
 import grcmcs.minecraft.mods.pomkotsmechs.misc.arena.core.ArenaManager;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -35,10 +40,9 @@ public class ArenaControllerBlockEntity
     }
 
     @Override
-    protected void saveAdditional(
-            CompoundTag tag
-    ) {
-        super.saveAdditional(tag);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        CompoundTag tag = new CompoundTag();
 
         tag.putString(
                 "ArenaId",
@@ -46,31 +50,28 @@ public class ArenaControllerBlockEntity
         );
 
         if (receptionistUuid != null) {
-            tag.putUUID(
-                    "ReceptionistUuid",
-                    receptionistUuid
-            );
+            tag.store("ReceptionistUuid", UUIDUtil.CODEC, receptionistUuid);
         }
+        NbtBridge.putAll(output, tag);
     }
 
     @Override
-    public void load(
-            CompoundTag tag
-    ) {
-        super.load(tag);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        CompoundTag tag = NbtBridge.toTag(input);
 
         arenaId =
-                tag.getString(
-                        "ArenaId"
+                tag.getStringOr(
+                        "ArenaId", ""
                 );
 
-        if (tag.hasUUID(
+        if (tag.read(
                 "ReceptionistUuid"
-        )) {
+        , UUIDUtil.CODEC).isPresent()) {
             receptionistUuid =
-                    tag.getUUID(
+                    tag.read(
                             "ReceptionistUuid"
-                    );
+                    , UUIDUtil.CODEC).orElseThrow();
         }
     }
 
@@ -122,13 +123,13 @@ public class ArenaControllerBlockEntity
         ArenaReceptionistEntity npc =
                 PomkotsMechs.ARENA_RECEP
                         .get()
-                        .create(level);
+                        .create(level, EntitySpawnReason.MOB_SUMMONED);
 
         if (npc == null) {
             return;
         }
 
-        npc.moveTo(
+        npc.snapTo(
                 worldPosition.getX() + 0.5,
                 worldPosition.getY() + 1,
                 worldPosition.getZ() + 0.5

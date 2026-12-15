@@ -1,5 +1,13 @@
 package grcmcs.minecraft.mods.pomkotsmechs.block;
 
+import grcmcs.minecraft.mods.pomkotsmechs.geo.PomkotsAnimationController;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EntitySpawnReason;
+import grcmcs.minecraft.mods.pomkotsmechs.port.NbtBridge;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.config.datapack.PomkotsDataPackManager;
 import grcmcs.minecraft.mods.pomkotsmechs.mission.definition.MissionDefinitionRegistry;
@@ -11,6 +19,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.mission.support.MissionParticipantReso
 import grcmcs.minecraft.mods.pomkotsmechs.mission.runtime.MissionService;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.NonNullList;
@@ -27,13 +36,13 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import org.jetbrains.annotations.NotNull;
-import software.bernie.geckolib.animatable.GeoBlockEntity;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoBlockEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.util.GeckoLibUtil;
 
 import java.util.*;
 
@@ -61,8 +70,9 @@ public class PomkotsCubeBlockEntity extends ChestBlockEntity implements GeoBlock
     private UUID activeMissionInstanceUUID;
 
     @Override
-    public void saveAdditional(@NotNull CompoundTag tag) {
-        super.saveAdditional(tag);
+    public void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        CompoundTag tag = new CompoundTag();
 
         tag.putInt(PomkotsMechs.nbtName("CubeMode"), mode);
         tag.putBoolean(PomkotsMechs.nbtName("OpenedOnce"), openedOnce);
@@ -73,30 +83,31 @@ public class PomkotsCubeBlockEntity extends ChestBlockEntity implements GeoBlock
         }
 
         if (this.raidControllerUUID != null) {
-            tag.putUUID(PomkotsMechs.nbtName("RaidControllerUUID"), raidControllerUUID);
+            tag.store(PomkotsMechs.nbtName("RaidControllerUUID"), UUIDUtil.CODEC, raidControllerUUID);
         } else {
             tag.remove(PomkotsMechs.nbtName("RaidControllerUUID"));
         }
         if (activeMissionInstanceUUID != null) {
-            tag.putUUID(PomkotsMechs.nbtName("MissionInstanceUUID"), activeMissionInstanceUUID);
+            tag.store(PomkotsMechs.nbtName("MissionInstanceUUID"), UUIDUtil.CODEC, activeMissionInstanceUUID);
         } else {
             tag.remove(PomkotsMechs.nbtName("MissionInstanceUUID"));
         }
-
+        NbtBridge.putAll(output, tag);
     }
 
     @Override
-    public void load(@NotNull CompoundTag tag) {
-        super.load(tag);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        CompoundTag tag = NbtBridge.toTag(input);
 
-        this.mode = tag.getInt(PomkotsMechs.nbtName("CubeMode"));
-        this.openedOnce = tag.getBoolean(PomkotsMechs.nbtName("OpenedOnce"));
-        this.lastRefillGameTime = tag.getLong(PomkotsMechs.nbtName("LastRefillTime"));
+        this.mode = tag.getIntOr(PomkotsMechs.nbtName("CubeMode"), 0);
+        this.openedOnce = tag.getBooleanOr(PomkotsMechs.nbtName("OpenedOnce"), false);
+        this.lastRefillGameTime = tag.getLongOr(PomkotsMechs.nbtName("LastRefillTime"), 0L);
         if (tag.contains(PomkotsMechs.nbtName("RefillLootTable"))) {
-            refillLootTable = Identifier.parse(tag.getString(PomkotsMechs.nbtName("RefillLootTable")));
+            refillLootTable = Identifier.parse(tag.getStringOr(PomkotsMechs.nbtName("RefillLootTable"), ""));
         }
         if (tag.contains(PomkotsMechs.nbtName("RaidControllerUUID"))) {
-            raidControllerUUID = tag.getUUID(PomkotsMechs.nbtName("RaidControllerUUID"));
+            raidControllerUUID = tag.read(PomkotsMechs.nbtName("RaidControllerUUID"), UUIDUtil.CODEC).orElseThrow();
 
             if (this.level instanceof ServerLevel sl) {
                 if (sl.getEntity(raidControllerUUID) instanceof RaidControllerEntity raid) {
@@ -106,14 +117,14 @@ public class PomkotsCubeBlockEntity extends ChestBlockEntity implements GeoBlock
                 }
             }
         }
-        activeMissionInstanceUUID = tag.hasUUID(PomkotsMechs.nbtName("MissionInstanceUUID"))
-                ? tag.getUUID(PomkotsMechs.nbtName("MissionInstanceUUID")) : null;
+        activeMissionInstanceUUID = tag.read(PomkotsMechs.nbtName("MissionInstanceUUID"), UUIDUtil.CODEC).isPresent()
+                ? tag.read(PomkotsMechs.nbtName("MissionInstanceUUID"), UUIDUtil.CODEC).orElseThrow() : null;
         tryRefill();
     }
 
     @Override
-    public @NotNull CompoundTag getUpdateTag() {
-        return this.saveWithoutMetadata();
+    public @NotNull CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return this.saveWithoutMetadata(registries);
     }
 
     // ====================== コンストラクタ ======================
@@ -176,7 +187,7 @@ public class PomkotsCubeBlockEntity extends ChestBlockEntity implements GeoBlock
                 if (!level.isClientSide()) {
                     if (!openedOnce) {
                         openedOnce = true;
-                        lastRefillGameTime = level.dayTime();
+                        lastRefillGameTime = level.getOverworldClockTime();
                         setChanged();
                     }
                 }
@@ -289,10 +300,10 @@ public class PomkotsCubeBlockEntity extends ChestBlockEntity implements GeoBlock
     private void startConfiguredEncounter() {
         if (opener != null
                 && this.lootTable != null
-                && this.lootTable.getNamespace().equals("pomkotsmechs")
-                && PomkotsDataPackManager.getInstance().getDataPack().getChestData(this.lootTable.toString()) != null) {
+                && this.lootTable.identifier().getNamespace().equals("pomkotsmechs")
+                && PomkotsDataPackManager.getInstance().getDataPack().getChestData(this.lootTable.identifier().toString()) != null) {
 
-            var chestData = PomkotsDataPackManager.getInstance().getDataPack().getChestData(this.lootTable.toString());
+            var chestData = PomkotsDataPackManager.getInstance().getDataPack().getChestData(this.lootTable.identifier().toString());
             if ("mission".equals(chestData.type)) {
                 startMission(chestData.mission_id);
                 return;
@@ -304,7 +315,7 @@ public class PomkotsCubeBlockEntity extends ChestBlockEntity implements GeoBlock
             var raidData = PomkotsDataPackManager.getInstance().getDataPack().getRaidData(chestData.raid_id);
 
             if (raidData != null) {
-                RaidControllerEntity rce = PomkotsMechs.RAID_CONTROLLER.get().create(level);
+                RaidControllerEntity rce = PomkotsMechs.RAID_CONTROLLER.get().create(level, EntitySpawnReason.EVENT);
 
                 if (rce != null) {
                     var raidEntityPos = getRaidEntitySpawnPos(raidData);
@@ -339,7 +350,7 @@ public class PomkotsCubeBlockEntity extends ChestBlockEntity implements GeoBlock
                     CompoundTag tag = RaidControllerEntity.buildCompoundTag(
                             chestData.raid_id, opener.getUUID(), "data modify block " + cubePos.getX() + " " + cubePos.getY() + " " + cubePos.getZ() + " pomkotsmechsCubeMode set value " + MODE_BLUE, failCommand
                     );
-                    rce.readAdditionalSaveData(tag);
+                    rce.readAdditionalSaveData(NbtBridge.read(level.registryAccess(), tag));
                     level.addFreshEntity(rce);
 
                     this.raidControllerUUID = rce.getUUID();
@@ -355,7 +366,7 @@ public class PomkotsCubeBlockEntity extends ChestBlockEntity implements GeoBlock
 
     private boolean canStartConfiguredEncounter() {
         if (activeMissionInstanceUUID != null || this.lootTable == null) return false;
-        var chestData = PomkotsDataPackManager.getInstance().getDataPack().getChestData(this.lootTable.toString());
+        var chestData = PomkotsDataPackManager.getInstance().getDataPack().getChestData(this.lootTable.identifier().toString());
         if (chestData == null) return false;
         if ("mission".equals(chestData.type)) {
             if (chestData.mission_id == null) return false;
@@ -389,7 +400,7 @@ public class PomkotsCubeBlockEntity extends ChestBlockEntity implements GeoBlock
         var result = MissionService.start(
                 serverPlayer,
                 definition,
-                GlobalPos.of(serverPlayer.serverLevel().dimension(), this.getBlockPos()),
+                GlobalPos.of(serverPlayer.level().dimension(), this.getBlockPos()),
                 MissionParticipantResolver.resolve(serverPlayer, definition),
                 null,
                 null
@@ -399,8 +410,8 @@ public class PomkotsCubeBlockEntity extends ChestBlockEntity implements GeoBlock
             setChanged();
         } else {
             PomkotsMechs.LOGGER.warn("Cube could not start mission {}: {}", missionId, result.reason());
-            serverPlayer.displayClientMessage(
-                    net.minecraft.network.chat.Component.literal("Mission start failed: " + result.reason()), false);
+            serverPlayer.sendSystemMessage(
+                    net.minecraft.network.chat.Component.literal("Mission start failed: " + result.reason()));
         }
     }
 
@@ -431,7 +442,7 @@ public class PomkotsCubeBlockEntity extends ChestBlockEntity implements GeoBlock
     @Override
     public void unpackLootTable(Player player) {
         if (!level.isClientSide() && refillLootTable == null) {
-            refillLootTable = this.lootTable;
+            refillLootTable = this.lootTable == null ? null : this.lootTable.identifier();
 
             super.unpackLootTable(player);
 
@@ -451,7 +462,7 @@ public class PomkotsCubeBlockEntity extends ChestBlockEntity implements GeoBlock
             if (stack.isEmpty()) continue;
 
             for (ItemStack existing : merged) {
-                if (ItemStack.isSameItemSameTags(existing, stack)
+                if (ItemStack.isSameItemSameComponents(existing, stack)
                         && existing.getCount() < existing.getMaxStackSize()) {
 
                     int move = Math.min(
@@ -496,7 +507,7 @@ public class PomkotsCubeBlockEntity extends ChestBlockEntity implements GeoBlock
             boolean mergedFlag = false;
 
             for (ItemStack existing : merged) {
-                if (ItemStack.isSameItemSameTags(existing, stack)
+                if (ItemStack.isSameItemSameComponents(existing, stack)
                         && existing.getCount() < existing.getMaxStackSize()) {
 
                     int move = Math.min(
@@ -538,7 +549,7 @@ public class PomkotsCubeBlockEntity extends ChestBlockEntity implements GeoBlock
         if (!openedOnce) return;
         if (level == null || level.isClientSide()) return;
 
-        long now = level.dayTime();
+        long now = level.getOverworldClockTime();
 
         if (now - lastRefillGameTime >= REFILL_INTERVAL) {
             refillLoot();
@@ -555,7 +566,8 @@ public class PomkotsCubeBlockEntity extends ChestBlockEntity implements GeoBlock
 
         // 中身クリア
         this.clearContent();
-        this.setLootTable(refillLootTable, new Random().nextLong());
+        // PORT-NOTE(26.3): loot tables are ResourceKey<LootTable> now; the stored Identifier is wrapped back into a key.
+        this.setLootTable(ResourceKey.create(Registries.LOOT_TABLE, refillLootTable), new Random().nextLong());
         refillLootTable = null;
 
 //        LootTable lootTable = serverLevel.getServer()
@@ -583,15 +595,15 @@ public class PomkotsCubeBlockEntity extends ChestBlockEntity implements GeoBlock
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, event -> {
-            float curOpenness = event.getAnimatable().getOpenNess(event.getPartialTick());
+        controllers.add(new PomkotsAnimationController<PomkotsCubeBlockEntity>("base_controller", 0, event -> {
+            float curOpenness = event.animatable().getOpenNess(event.renderState().getPartialTick());
             float prevOpenness = this.prevOpeness;
 
             this.prevOpeness = curOpenness;
 
             if (playLockedAnimation) {
                 this.playLockedAnimation = false;
-                event.getController().forceAnimationReset();
+                PomkotsAnimationController.forceAnimationReset(event.controller());
                 return event.setAndContinue(RawAnimation.begin().thenPlay("animation.pomkotscube.openfail"));
             } else if (prevOpenness == 0 && curOpenness> 0) {
                 return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation.pomkotscube.open"));
@@ -606,11 +618,6 @@ public class PomkotsCubeBlockEntity extends ChestBlockEntity implements GeoBlock
     @Override
     public AnimatableInstanceCache getAnimatableInstanceCache() {
         return cache;
-    }
-
-    @Override
-    public double getTick(Object blockEntity) {
-        return level != null ? level.getGameTime() : 0;
     }
 
     // ====================== メッセージ関係 ======================

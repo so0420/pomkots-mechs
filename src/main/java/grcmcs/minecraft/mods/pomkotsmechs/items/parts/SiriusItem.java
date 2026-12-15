@@ -1,7 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.items.parts;
 
 import grcmcs.minecraft.mods.pomkotsmechs.client.renderer.parts.SiriusItemRenderer;
-import software.bernie.geckolib.core.animation.AnimatableManager;
+import com.geckolib.animatable.manager.AnimatableManager;
 
 public class SiriusItem {
     public static String SERIES_NAME = "sirius";

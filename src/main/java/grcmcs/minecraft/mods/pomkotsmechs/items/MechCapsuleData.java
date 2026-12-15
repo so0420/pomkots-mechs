@@ -1,10 +1,13 @@
 package grcmcs.minecraft.mods.pomkotsmechs.items;
 
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
+import grcmcs.minecraft.mods.pomkotsmechs.port.NbtBridge;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.Vec3;
 
@@ -26,13 +29,11 @@ public final class MechCapsuleData {
      * Mechをカプセル用NBTへ変換する。
      */
     public static CompoundTag capture(Pmvc01Entity mech) {
-        CompoundTag entityData = new CompoundTag();
-
         /*
          * saveWithoutId() によってEntity本体・LivingEntity・
          * 独自addAdditionalSaveData()の内容をまとめて保存する。
          */
-        mech.saveWithoutId(entityData);
+        CompoundTag entityData = NbtBridge.write(mech.registryAccess(), mech::saveWithoutId);
 
         sanitizeCapturedEntityData(entityData);
 
@@ -56,14 +57,14 @@ public final class MechCapsuleData {
             Vec3 spawnPosition,
             float spawnYaw
     ) {
-        if (!storedMech.contains(TAG_ENTITY_TYPE, CompoundTag.TAG_STRING)
-                || !storedMech.contains(TAG_ENTITY_DATA, CompoundTag.TAG_COMPOUND)) {
+        if (storedMech.getString(TAG_ENTITY_TYPE).isEmpty()
+                || storedMech.getCompound(TAG_ENTITY_DATA).isEmpty()) {
             return Optional.empty();
         }
 
         Identifier entityTypeId =
                 Identifier.tryParse(
-                        storedMech.getString(TAG_ENTITY_TYPE)
+                        storedMech.getStringOr(TAG_ENTITY_TYPE, "")
                 );
 
         if (entityTypeId == null) {
@@ -71,14 +72,14 @@ public final class MechCapsuleData {
         }
 
         Optional<EntityType<?>> entityTypeOptional =
-                EntityType.byString(entityTypeId.toString());
+                BuiltInRegistries.ENTITY_TYPE.getOptional(entityTypeId);
 
         if (entityTypeOptional.isEmpty()) {
             return Optional.empty();
         }
 
         EntityType<?> entityType = entityTypeOptional.get();
-        Entity entity = entityType.create(level);
+        Entity entity = entityType.create(level, EntitySpawnReason.SPAWN_ITEM_USE);
 
         if (entity == null) {
             return Optional.empty();
@@ -89,7 +90,7 @@ public final class MechCapsuleData {
          * カプセル内の保存データを壊さず、何度でも複製できる。
          */
         CompoundTag entityData =
-                storedMech.getCompound(TAG_ENTITY_DATA).copy();
+                storedMech.getCompoundOrEmpty(TAG_ENTITY_DATA).copy();
 
         /*
          * 古いデータや外部編集によってUUIDなどが戻されていても、
@@ -98,7 +99,7 @@ public final class MechCapsuleData {
         sanitizeBeforeSpawn(entityData);
 
         try {
-            entity.load(entityData);
+            entity.load(NbtBridge.read(level.registryAccess(), entityData));
         } catch (RuntimeException exception) {
             entity.discard();
             return Optional.empty();
@@ -108,7 +109,7 @@ public final class MechCapsuleData {
          * load()後に位置を設定する。
          * NBT内に位置情報が残っていた場合でも、投擲地点を優先できる。
          */
-        entity.moveTo(
+        entity.snapTo(
                 spawnPosition.x,
                 spawnPosition.y,
                 spawnPosition.z,
@@ -158,7 +159,8 @@ public final class MechCapsuleData {
         tag.remove("Motion");
         tag.remove("Rotation");
 
-        tag.remove("FallDistance");
+        // PORT-NOTE(26.3): vanilla renamed the saved keys FallDistance -> fall_distance and Leash -> leash.
+        tag.remove("fall_distance");
         tag.remove("OnGround");
         tag.remove("PortalCooldown");
 
@@ -179,6 +181,6 @@ public final class MechCapsuleData {
         /*
          * リードの接続先も元個体のワールド状態なので除去。
          */
-        tag.remove("Leash");
+        tag.remove("leash");
     }
 }

@@ -42,7 +42,7 @@ public class TenpouItem extends BasePartsItem.WeaponArm {
                 if (ent instanceof LivingEntity le) {
                     if (!world.isClientSide()) {
                         var sbModifier = mechInterface.isSuperBoost()? 1.5F: 1;
-                        le.knockback(sbModifier * 2, sbModifier * kbVel.x, sbModifier * kbVel.z);
+                        le.knockback(sbModifier * 2, sbModifier * kbVel.x, sbModifier * kbVel.z, le.damageSources().generic(), 0.0F); // PORT-NOTE(26.3): knockback() now also takes a DamageSource and damage; vanilla does not use them for the push itself.
 
                         DamageSource ds;
                         if (driver instanceof Player p) {

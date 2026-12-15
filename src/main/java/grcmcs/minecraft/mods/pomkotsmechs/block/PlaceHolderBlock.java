@@ -2,6 +2,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.block;
 
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.RenderShape;
@@ -29,7 +30,7 @@ public class PlaceHolderBlock  extends BaseEntityBlock {
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         if (level.isClientSide()) return null;
         return (lvl, pos, blockState, be) -> {
-            if (!lvl.getGameRules().getBoolean(PomkotsMechs.RULE_MAP_EDIT)) {
+            if (!((ServerLevel) lvl).getGameRules().get(PomkotsMechs.RULE_MAP_EDIT)) {
                 lvl.removeBlock(pos, false);
             }
         };

@@ -3,6 +3,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.items;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.MechCapsuleProjectileEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
+import grcmcs.minecraft.mods.pomkotsmechs.port.ItemNbt;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -11,7 +12,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -31,19 +33,19 @@ public class MechCapsuleItem extends Item {
         Component base = super.getName(stack);
 
 
-        CompoundTag root = stack.getTag();
+        CompoundTag root = ItemNbt.getOrNull(stack);
 
         if (root == null || !root.contains(PomkotsMechs.nbtName("MechPreset"))) {
             return base;
         }
 
-        CompoundTag preset = root.getCompound(PomkotsMechs.nbtName("MechPreset"));
+        CompoundTag preset = root.getCompoundOrEmpty(PomkotsMechs.nbtName("MechPreset"));
 
         if (!preset.contains(PomkotsMechs.nbtName("ModelName"))) {
             return base;
         }
 
-        String no = preset.getString(PomkotsMechs.nbtName("ModelName"));
+        String no = preset.getStringOr(PomkotsMechs.nbtName("ModelName"), "");
 
         if (no.startsWith("Pmb")) {
             return base.copy().append(" (Boss: " + no + ")");
@@ -55,7 +57,7 @@ public class MechCapsuleItem extends Item {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
 
         if (!level.isClientSide()) {
@@ -77,25 +79,25 @@ public class MechCapsuleItem extends Item {
             stack.shrink(1);
         }
 
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+        return InteractionResult.SUCCESS;
     }
 
     public static LivingEntity generateEntity(Level level, ItemStack deployItem) {
-        CompoundTag root = deployItem.getTag();
+        CompoundTag root = ItemNbt.getOrNull(deployItem);
 
         if (root == null || !root.contains(PomkotsMechs.nbtName("MechPreset"))) {
             return null;
         }
 
-        CompoundTag preset = root.getCompound(PomkotsMechs.nbtName("MechPreset"));
+        CompoundTag preset = root.getCompoundOrEmpty(PomkotsMechs.nbtName("MechPreset"));
 
         if (!preset.contains(PomkotsMechs.nbtName("EntityType"))) {
             return null;
         }
 
-        String entityTypeId = preset.getString(PomkotsMechs.nbtName("EntityType"));
+        String entityTypeId = preset.getStringOr(PomkotsMechs.nbtName("EntityType"), "");
         var entType = getEntityType(Identifier.parse(entityTypeId));
-        var ent = entType.create(level);
+        var ent = entType.create(level, EntitySpawnReason.SPAWN_ITEM_USE);
 
         if (ent instanceof LivingEntity livingEntity) {
             if (livingEntity instanceof Pmvc01Entity mech) {
@@ -110,7 +112,7 @@ public class MechCapsuleItem extends Item {
     }
 
     public static EntityType<?> getEntityType(Identifier id) {
-        return BuiltInRegistries.ENTITY_TYPE.get(id);
+        return BuiltInRegistries.ENTITY_TYPE.getValue(id);
     }
 
     public static void applyPresetToCustomMech(
@@ -118,27 +120,27 @@ public class MechCapsuleItem extends Item {
             Pmvc01Entity mech
     ) {
         if (preset.contains(PomkotsMechs.nbtName("Color"))) {
-            mech.setTextureColor(preset.getInt(PomkotsMechs.nbtName("Color")));
+            mech.setTextureColor(preset.getIntOr(PomkotsMechs.nbtName("Color"), 0));
         }
 
         if (!preset.contains(PomkotsMechs.nbtName("Parts"))) return;
 
-        ListTag parts = preset.getList(PomkotsMechs.nbtName("Parts"), Tag.TAG_COMPOUND);
+        ListTag parts = preset.getListOrEmpty(PomkotsMechs.nbtName("Parts"));
         for (Tag t : parts) {
             CompoundTag p = (CompoundTag) t;
 
-            int slot = p.getInt(PomkotsMechs.nbtName("Slot"));
-            String itemId = p.getString(PomkotsMechs.nbtName("Item"));
+            int slot = p.getIntOr(PomkotsMechs.nbtName("Slot"), 0);
+            String itemId = p.getStringOr(PomkotsMechs.nbtName("Item"), "");
 
             ItemStack partStack = ItemStack.EMPTY;
             if (!PomkotsMechs.nbtName("empty").equals(itemId)) {
-                Item item = BuiltInRegistries.ITEM.get(Identifier.parse(itemId));
-                int count = p.getInt(PomkotsMechs.nbtName("Count"));
+                Item item = BuiltInRegistries.ITEM.getValue(Identifier.parse(itemId));
+                int count = p.getIntOr(PomkotsMechs.nbtName("Count"), 0);
 
                 partStack = new ItemStack(item, count);
 
                 if (p.contains(PomkotsMechs.nbtName("Tag"))) {
-                    partStack.setTag(p.getCompound(PomkotsMechs.nbtName("Tag")).copy());
+                    ItemNbt.set(partStack, p.getCompoundOrEmpty(PomkotsMechs.nbtName("Tag")).copy());
                 }
             }
 
@@ -514,7 +516,8 @@ public class MechCapsuleItem extends Item {
         }
 
         if (preset != null) {
-            stack.getOrCreateTag().merge(preset);
+            CompoundTag presetTag = preset;
+            ItemNbt.edit(stack, root -> root.merge(presetTag));
         }
     }
 }

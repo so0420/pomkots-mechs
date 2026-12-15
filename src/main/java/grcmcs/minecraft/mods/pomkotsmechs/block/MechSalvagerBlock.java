@@ -70,12 +70,17 @@ public class MechSalvagerBlock extends HorizontalDirectionalBlock implements Ent
         };
     }
 
+    // PORT-NOTE(26.3): Block#use was split into useItemOn (held-item branch) and useWithoutItem.
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        ItemStack held = player.getItemInHand(hand);
+    protected InteractionResult useItemOn(ItemStack held, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (held.getItem() instanceof PomkotsSpannerItem) {
             return InteractionResult.PASS;
         }
+        return InteractionResult.TRY_WITH_EMPTY_HAND;
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 
         if (!level.isClientSide()) {
             BlockEntity be = level.getBlockEntity(pos);
@@ -83,6 +88,6 @@ public class MechSalvagerBlock extends HorizontalDirectionalBlock implements Ent
                 player.openMenu(station); // Container を開く
             }
         }
-        return InteractionResult.sidedSuccess(level.isClientSide());
+        return InteractionResult.SUCCESS;
     }
 }

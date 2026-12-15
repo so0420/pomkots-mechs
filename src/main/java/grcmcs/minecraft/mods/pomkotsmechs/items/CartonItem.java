@@ -1,56 +1,38 @@
 package grcmcs.minecraft.mods.pomkotsmechs.items;
 
-import grcmcs.minecraft.mods.pomkotsmechs.platform.Platform;
 import grcmcs.minecraft.mods.pomkotsmechs.client.renderer.CartonItemRenderer;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoItem;
-import software.bernie.geckolib.animatable.SingletonGeoAnimatable;
-import software.bernie.geckolib.animatable.client.RenderProvider;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoItem;
+import com.geckolib.animatable.SingletonGeoAnimatable;
+import com.geckolib.animatable.client.GeoRenderProvider;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.renderer.GeoItemRenderer;
+import com.geckolib.util.GeckoLibUtil;
 
-import java.util.function.BiConsumer;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
 
 public class CartonItem extends Item implements GeoItem {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
-    private Supplier<Object> renderProvider;
 
     public CartonItem(Properties properties) {
         super(properties);
-        if (Platform.isFabric()) {
-            renderProvider = GeoItem.makeRenderer(this);
-        }
 //        SingletonGeoAnimatable.registerSyncedAnimatable(this);
-    }
-
-    @Override
-    public Supplier<Object> getRenderProvider() {
-        return this.renderProvider;
-    }
-
-    public static BiConsumer<Consumer<Object>, CartonItem> regForForge;
-
-    public void initializeClient(Consumer<Object> consumer) {
-        regForForge.accept(consumer, this);
     }
 //
 //    @Override
-//    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand interactionHand) {
+//    public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
 //        if (!level.isClientSide())
 //            triggerAnim(player, GeoItem.getOrAssignId(player.getItemInHand(interactionHand), (ServerLevel) level), "Activation", "use");
 //
@@ -79,15 +61,16 @@ public class CartonItem extends Item implements GeoItem {
 //        super.releaseUsing(itemStack, level, livingEntity, i);
 //    }
 
+    // PORT-NOTE(26.3): GeckoLib 5 wiring; the Architectury/Forge render-provider hooks (makeRenderer, regForForge) are gone.
     @Override
-    public void createRenderer(Consumer<Object> consumer) {
-        consumer.accept(new RenderProvider() {
-            private BlockEntityWithoutLevelRenderer renderer;
+    public void createGeoRenderer(Consumer<GeoRenderProvider> consumer) {
+        consumer.accept(new GeoRenderProvider() {
+            private GeoItemRenderer<?> renderer;
 
             @Override
-            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+            public GeoItemRenderer<?> getGeoItemRenderer() {
                 if (this.renderer == null)
-                    this.renderer = (BlockEntityWithoutLevelRenderer)newRenderer();
+                    this.renderer = (GeoItemRenderer<?>)newRenderer();
 
                 return this.renderer;
             }
@@ -100,12 +83,12 @@ public class CartonItem extends Item implements GeoItem {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "Activation", 0, state -> PlayState.STOP)
+        controllers.add(new AnimationController<>("Activation", 0, state -> PlayState.STOP)
                 .triggerableAnim("use", RawAnimation.begin().thenPlayAndHold("animation.carton.use"))
                 .triggerableAnim("stop", RawAnimation.begin().thenPlay("animation.carton.stopUsing"))
         );
 
-        controllers.add(new AnimationController<>(this, 0, state -> {
+        controllers.add(new AnimationController<>("base_controller", 0, state -> {
                     return state.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation.carton.use"));
 
 //            if (entity instanceof Player p) {

@@ -1,5 +1,8 @@
 package grcmcs.minecraft.mods.pomkotsmechs.block.migration;
 
+import grcmcs.minecraft.mods.pomkotsmechs.port.NbtBridge;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.misc.migration.AssetMigrationManager;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
@@ -73,10 +76,9 @@ public class AssetAnchorBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(
-            CompoundTag tag
-    ) {
-        super.saveAdditional(tag);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        CompoundTag tag = new CompoundTag();
 
         tag.putString(
                 NBT_ID,
@@ -87,22 +89,22 @@ public class AssetAnchorBlockEntity extends BlockEntity {
                 NBT_VERSION,
                 assetVersion
         );
+        NbtBridge.putAll(output, tag);
     }
 
     @Override
-    public void load(
-            CompoundTag tag
-    ) {
-        super.load(tag);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        CompoundTag tag = NbtBridge.toTag(input);
 
         assetId =
-                tag.getString(
-                        NBT_ID
+                tag.getStringOr(
+                        NBT_ID, ""
                 );
 
         assetVersion =
-                tag.getInt(
-                        NBT_VERSION
+                tag.getIntOr(
+                        NBT_VERSION, 0
                 );
     }
 }

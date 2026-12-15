@@ -19,6 +19,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -26,9 +29,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
+import java.util.function.Consumer;
 
 public class PomkotsSpannerItem extends Item {
 
@@ -98,7 +100,7 @@ public class PomkotsSpannerItem extends Item {
             ctx.getItemInHand().hurtAndBreak(
                     1,
                     player,
-                    p -> p.broadcastBreakEvent(ctx.getHand())
+                    ctx.getHand()
             );
         }
 
@@ -119,10 +121,12 @@ public class PomkotsSpannerItem extends Item {
         }
 
         ItemStack retrievedCube = new ItemStack(PomkotsMechs.PERSONAL_POMKOTS_CUBE_BLOCK_ITEM.get());
+        TagValueOutput savedData = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+        blockEntity.saveWithoutMetadata(savedData);
         BlockItem.setBlockEntityData(
                 retrievedCube,
                 PomkotsMechs.PERSONAL_POMKOTS_CUBE_BLOCK_ENTITY.get(),
-                blockEntity.saveWithoutMetadata()
+                savedData
         );
 
         // The saved copy is now authoritative. Clear the source before removal so its contents
@@ -136,7 +140,7 @@ public class PomkotsSpannerItem extends Item {
             ctx.getItemInHand().hurtAndBreak(
                     1,
                     player,
-                    p -> p.broadcastBreakEvent(ctx.getHand())
+                    ctx.getHand()
             );
         }
         return InteractionResult.CONSUME;
@@ -145,14 +149,15 @@ public class PomkotsSpannerItem extends Item {
     @Override
     public void appendHoverText(
             ItemStack stack,
-            @Nullable Level level,
-            List<Component> tooltip,
+            TooltipContext context,
+            TooltipDisplay display,
+            Consumer<Component> tooltip,
             TooltipFlag flag
     ) {
-        tooltip.add(Component.translatable(
+        tooltip.accept(Component.translatable(
                 "tooltip.pomkotsmechs.pomkots_spanner"
         ).withStyle(ChatFormatting.GRAY));
 
-        super.appendHoverText(stack, level, tooltip, flag);
+        super.appendHoverText(stack, context, display, tooltip, flag);
     }
 }

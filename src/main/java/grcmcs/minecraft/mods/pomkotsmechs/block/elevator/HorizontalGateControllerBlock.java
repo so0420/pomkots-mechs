@@ -17,11 +17,12 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.redstone.Orientation;
 import org.jetbrains.annotations.Nullable;
 
 public final class HorizontalGateControllerBlock extends BaseEntityBlock implements PomkotsUnbreakableBlock {
-    public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+    public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
 
     public HorizontalGateControllerBlock() {
         super(Properties.of().strength(-1.0F, 3_600_000.0F).sound(SoundType.METAL));
@@ -50,8 +51,8 @@ public final class HorizontalGateControllerBlock extends BaseEntityBlock impleme
 
     @Override
     public void neighborChanged(BlockState state, Level level, BlockPos pos,
-                                Block sourceBlock, BlockPos sourcePos, boolean moving) {
-        super.neighborChanged(state, level, pos, sourceBlock, sourcePos, moving);
+                                Block sourceBlock, @Nullable Orientation orientation, boolean moving) {
+        super.neighborChanged(state, level, pos, sourceBlock, orientation, moving);
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof HorizontalGateControllerBlockEntity controller) {
             controller.updateRedstoneSignal();
         }

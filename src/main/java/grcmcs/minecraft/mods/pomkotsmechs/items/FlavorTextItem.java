@@ -1,6 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.items;
 
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
+import grcmcs.minecraft.mods.pomkotsmechs.port.ItemNbt;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -15,9 +16,9 @@ public class FlavorTextItem extends Item {
     public Component getName(ItemStack stack) {
         Component base = super.getName(stack);
 
-        CompoundTag tag = stack.getTag();
+        CompoundTag tag = ItemNbt.getOrNull(stack);
         if (tag != null && tag.contains(PomkotsMechs.nbtName("FlavorTextNo"))) {
-            String no = tag.getString(PomkotsMechs.nbtName("FlavorTextNo"));
+            String no = tag.getStringOr(PomkotsMechs.nbtName("FlavorTextNo"), "");
             return base.copy().append(": " + no);
         }
 

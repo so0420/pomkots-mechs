@@ -9,7 +9,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -38,7 +37,7 @@ public class RepairKitItem extends Item {
             itemStack.shrink(1);
         }
 
-        return InteractionResult.sidedSuccess(level.isClientSide());
+        return InteractionResult.SUCCESS;
     }
 
     protected boolean canRepair(LivingEntity target) {
@@ -48,9 +47,9 @@ public class RepairKitItem extends Item {
     public void healEffect(ServerLevel level, LivingEntity target) {
         // パーティクルを出す
         for (int i = 0; i < 10; i++) {
-            double dx = target.getX() + (level.random.nextDouble() - 0.5) * target.getBbWidth();
-            double dy = target.getY() + level.random.nextDouble() * target.getBbHeight();
-            double dz = target.getZ() + (level.random.nextDouble() - 0.5) * target.getBbWidth();
+            double dx = target.getX() + (level.getRandom().nextDouble() - 0.5) * target.getBbWidth();
+            double dy = target.getY() + level.getRandom().nextDouble() * target.getBbHeight();
+            double dz = target.getZ() + (level.getRandom().nextDouble() - 0.5) * target.getBbWidth();
             level.sendParticles(ParticleTypes.HAPPY_VILLAGER, dx, dy, dz, 1, 0.0, 0.1, 0.0, 0.1);
         }
 

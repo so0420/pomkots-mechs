@@ -2,7 +2,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.items.parts.extension;
 
 import grcmcs.minecraft.mods.pomkotsmechs.client.renderer.parts.extension.HoverUnitItemRenderer;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.BasePartsItem;
-import software.bernie.geckolib.core.animation.AnimatableManager;
+import com.geckolib.animatable.manager.AnimatableManager;
 
 public class HoverUnitItem extends BasePartsItem.Extension {
 

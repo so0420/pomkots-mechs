@@ -14,7 +14,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.core.animation.AnimatableManager;
+import com.geckolib.animatable.manager.AnimatableManager;
 
 public class TakaoItem extends BasePartsItem.WeaponArm {
     private static final ShoulderStowTransform SHOULDER_STOW_TRANSFORM =
@@ -43,7 +43,7 @@ public class TakaoItem extends BasePartsItem.WeaponArm {
                 if (ent instanceof LivingEntity le) {
                     if (!world.isClientSide()) {
                         int sbModifier = mechInterface.isSuperBoost()? 2: 1;
-                        le.knockback(sbModifier * 4, sbModifier * kbVel.x, sbModifier * kbVel.z);
+                        le.knockback(sbModifier * 4, sbModifier * kbVel.x, sbModifier * kbVel.z, le.damageSources().generic(), 0.0F); // PORT-NOTE(26.3): knockback() now also takes a DamageSource and damage; vanilla does not use them for the push itself.
 
                         DamageSource ds;
                         if (driver instanceof Player p) {

@@ -5,10 +5,13 @@ import grcmcs.minecraft.mods.pomkotsmechs.client.gui.datapad.DataPadMenu;
 import grcmcs.minecraft.mods.pomkotsmechs.items.KeycardItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.radar.RadarTarget;
 import grcmcs.minecraft.mods.pomkotsmechs.misc.arena.core.ArenaManager;
+import grcmcs.minecraft.mods.pomkotsmechs.port.ItemNbt;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
@@ -26,6 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 public class PomkotsDatapadItem extends Item {
 
@@ -59,7 +63,7 @@ public class PomkotsDatapadItem extends Item {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (!level.isClientSide()) {
             player.openMenu(
                     new SimpleMenuProvider(
@@ -73,33 +77,45 @@ public class PomkotsDatapadItem extends Item {
                     )
             );
         }
-        return InteractionResultHolder.success(player.getItemInHand(hand));
+        return InteractionResult.SUCCESS;
     }
 
     //=============================================================
     // KeyCard関連
     //=============================================================
 
-    private static CompoundTag getKeyCardTag(
-            ItemStack datapad
+    // PORT-NOTE(26.3): item NBT is a copied custom_data component now, so the old "get the live sub-tag and
+    // mutate it" helpers became edit helpers that write the sub-tag back.
+    private static void editKeyCardTag(
+            ItemStack datapad,
+            Consumer<CompoundTag> editor
     ) {
-        CompoundTag root =
-                datapad.getOrCreateTag();
+        ItemNbt.edit(datapad, root -> {
+            CompoundTag keyCardTag =
+                    root.getCompoundOrEmpty(
+                            TAG_KEY_CARDS
+                    );
 
-        if (!root.contains(
-                TAG_KEY_CARDS,
-                Tag.TAG_COMPOUND
-        )) {
+            editor.accept(keyCardTag);
 
             root.put(
                     TAG_KEY_CARDS,
-                    new CompoundTag()
+                    keyCardTag
             );
-        }
+        });
+    }
 
-        return root.getCompound(
-                TAG_KEY_CARDS
-        );
+    // PORT-NOTE(26.3): stack.save(tag) / ItemStack.of(tag) became ItemStack.OPTIONAL_CODEC. These static helpers have
+    // no level at hand, so plain NbtOps is used (item id, count and non-registry components such as custom_data).
+    static CompoundTag saveStack(ItemStack stack) {
+        return ItemStack.OPTIONAL_CODEC.encodeStart(NbtOps.INSTANCE, stack).result()
+                .filter(CompoundTag.class::isInstance)
+                .map(CompoundTag.class::cast)
+                .orElseGet(CompoundTag::new);
+    }
+
+    static ItemStack loadStack(CompoundTag tag) {
+        return ItemStack.OPTIONAL_CODEC.parse(NbtOps.INSTANCE, tag).result().orElse(ItemStack.EMPTY);
     }
 
 
@@ -107,25 +123,21 @@ public class PomkotsDatapadItem extends Item {
             ItemStack datapad
     ) {
         CompoundTag root =
-                datapad.getTag();
+                ItemNbt.getOrNull(datapad);
 
         if (root == null
-                || !root.contains(
-                TAG_KEY_CARDS,
-                Tag.TAG_COMPOUND
-        )) {
+                || root.getCompound(TAG_KEY_CARDS).isEmpty()) {
             return 0;
         }
 
         CompoundTag keyCardTag =
-                root.getCompound(
+                root.getCompoundOrEmpty(
                         TAG_KEY_CARDS
                 );
 
         ListTag list =
-                keyCardTag.getList(
-                        TAG_KEY_CARD_ITEMS,
-                        Tag.TAG_COMPOUND
+                keyCardTag.getListOrEmpty(
+                        TAG_KEY_CARD_ITEMS
                 );
 
 
@@ -136,8 +148,8 @@ public class PomkotsDatapadItem extends Item {
                      && i < MAX_KEYCARD_SLOTS;
              i++) {
 
-            if (ItemStack.of(
-                    list.getCompound(i)
+            if (loadStack(
+                    list.getCompoundOrEmpty(i)
             ).getItem() instanceof KeycardItem) {
                 num++;
             }
@@ -155,26 +167,22 @@ public class PomkotsDatapadItem extends Item {
                 );
 
         CompoundTag root =
-                datapad.getTag();
+                ItemNbt.getOrNull(datapad);
 
         if (root == null
-                || !root.contains(
-                TAG_KEY_CARDS,
-                Tag.TAG_COMPOUND
-        )) {
+                || root.getCompound(TAG_KEY_CARDS).isEmpty()) {
 
             return container;
         }
 
         CompoundTag keyCardTag =
-                root.getCompound(
+                root.getCompoundOrEmpty(
                         TAG_KEY_CARDS
                 );
 
         ListTag list =
-                keyCardTag.getList(
-                        TAG_KEY_CARD_ITEMS,
-                        Tag.TAG_COMPOUND
+                keyCardTag.getListOrEmpty(
+                        TAG_KEY_CARD_ITEMS
                 );
 
         for (int i = 0;
@@ -184,8 +192,8 @@ public class PomkotsDatapadItem extends Item {
 
             container.setItem(
                     i,
-                    ItemStack.of(
-                            list.getCompound(i)
+                    loadStack(
+                            list.getCompoundOrEmpty(i)
                     )
             );
         }
@@ -212,21 +220,17 @@ public class PomkotsDatapadItem extends Item {
             }
 
             CompoundTag itemTag =
-                    new CompoundTag();
-
-            stack.save(itemTag);
+                    saveStack(stack);
 
             list.add(itemTag);
         }
 
-        CompoundTag keyCardTag =
-                getKeyCardTag(
-                        datapad
-                );
-
-        keyCardTag.put(
-                TAG_KEY_CARD_ITEMS,
-                list
+        editKeyCardTag(
+                datapad,
+                keyCardTag -> keyCardTag.put(
+                        TAG_KEY_CARD_ITEMS,
+                        list
+                )
         );
     }
 
@@ -253,7 +257,7 @@ public class PomkotsDatapadItem extends Item {
     }
 
     public static List<RadarTarget> getTargets(ItemStack stack) {
-        ListTag list = stack.getOrCreateTag().getList(TAG_RADAR_TARGETS, Tag.TAG_COMPOUND);
+        ListTag list = ItemNbt.get(stack).getListOrEmpty(TAG_RADAR_TARGETS);
         List<RadarTarget> result = new ArrayList<>();
 
         for (Tag tag : list) {
@@ -265,15 +269,15 @@ public class PomkotsDatapadItem extends Item {
     public static void setTargets(ItemStack stack, List<RadarTarget> targets) {
         ListTag list = new ListTag();
         for (RadarTarget t : targets) list.add(RadarTarget.toNbt(t));
-        stack.getOrCreateTag().put(TAG_RADAR_TARGETS, list);
+        ItemNbt.edit(stack, tag -> tag.put(TAG_RADAR_TARGETS, list));
     }
 
     public static int getSelectedIndex(ItemStack stack) {
-        return stack.getOrCreateTag().getInt(TAG_RADAR_SELECTED_INDEX);
+        return ItemNbt.get(stack).getIntOr(TAG_RADAR_SELECTED_INDEX, 0);
     }
 
     public static void setSelectedIndex(ItemStack stack, int index) {
-        stack.getOrCreateTag().putInt(TAG_RADAR_SELECTED_INDEX, index);
+        ItemNbt.edit(stack, tag -> tag.putInt(TAG_RADAR_SELECTED_INDEX, index));
     }
 
     public static Optional<RadarTarget> getActiveTarget(ItemStack stack) {
@@ -288,15 +292,9 @@ public class PomkotsDatapadItem extends Item {
     //=============================================================
 
     private static CompoundTag getArenaTag(
-            ItemStack datapad
+            CompoundTag root
     ) {
-        CompoundTag root =
-                datapad.getOrCreateTag();
-
-        if (!root.contains(
-                TAG_ARENA,
-                Tag.TAG_COMPOUND
-        )) {
+        if (root.getCompound(TAG_ARENA).isEmpty()) {
 
             root.put(
                     TAG_ARENA,
@@ -304,7 +302,7 @@ public class PomkotsDatapadItem extends Item {
             );
         }
 
-        return root.getCompound(
+        return root.getCompoundOrEmpty(
                 TAG_ARENA
         );
     }
@@ -322,25 +320,29 @@ public class PomkotsDatapadItem extends Item {
             UUID requestUuid,
             String arenaId
     ) {
+        CompoundTag root =
+                ItemNbt.get(datapad);
+
         CompoundTag arenaTag =
-                getArenaTag(datapad);
+                getArenaTag(root);
 
         ListTag requests =
-                arenaTag.getList(
-                        TAG_ARENA_REQUESTS,
-                        Tag.TAG_COMPOUND
+                arenaTag.getListOrEmpty(
+                        TAG_ARENA_REQUESTS
                 );
 
         CompoundTag request =
                 new CompoundTag();
 
-        request.putUUID(
+        request.store(
                 TAG_CHALLENGER_UUID,
+                UUIDUtil.CODEC,
                 challengerUuid
         );
 
-        request.putUUID(
+        request.store(
                 TAG_REQUEST_UUID,
+                UUIDUtil.CODEC,
                 requestUuid
         );
 
@@ -355,6 +357,8 @@ public class PomkotsDatapadItem extends Item {
                 TAG_ARENA_REQUESTS,
                 requests
         );
+
+        ItemNbt.set(datapad, root);
     }
 
     public static boolean hasArenaRequests(
@@ -370,43 +374,42 @@ public class PomkotsDatapadItem extends Item {
                 new ArrayList<>();
 
         CompoundTag root =
-                datapad.getTag();
+                ItemNbt.getOrNull(datapad);
 
         if (root == null
-                || !root.contains(
-                TAG_ARENA,
-                Tag.TAG_COMPOUND
-        )) {
+                || root.getCompound(TAG_ARENA).isEmpty()) {
 
             return result;
         }
 
         CompoundTag arenaTag =
-                root.getCompound(
+                root.getCompoundOrEmpty(
                         TAG_ARENA
                 );
 
         ListTag requests =
-                arenaTag.getList(
-                        TAG_ARENA_REQUESTS,
-                        Tag.TAG_COMPOUND
+                arenaTag.getListOrEmpty(
+                        TAG_ARENA_REQUESTS
                 );
 
         for (int i = 0; i < requests.size(); i++) {
 
             CompoundTag request =
-                    requests.getCompound(i);
+                    requests.getCompoundOrEmpty(i);
 
             result.add(
                     new ArenaRequestInfo(
-                            request.getUUID(
-                                    TAG_REQUEST_UUID
-                            ),
-                            request.getUUID(
-                                    TAG_CHALLENGER_UUID
-                            ),
-                            request.getString(
-                                    TAG_ARENA_ID
+                            request.read(
+                                    TAG_REQUEST_UUID,
+                                    UUIDUtil.CODEC
+                            ).orElseThrow(),
+                            request.read(
+                                    TAG_CHALLENGER_UUID,
+                                    UUIDUtil.CODEC
+                            ).orElseThrow(),
+                            request.getStringOr(
+                                    TAG_ARENA_ID,
+                                    ""
                             )
                     )
             );
@@ -419,22 +422,25 @@ public class PomkotsDatapadItem extends Item {
             ItemStack datapad,
             UUID requestUuid
     ) {
+        CompoundTag root =
+                ItemNbt.get(datapad);
+
         CompoundTag arenaTag =
-                getArenaTag(datapad);
+                getArenaTag(root);
 
         ListTag requests =
-                arenaTag.getList(
-                        TAG_ARENA_REQUESTS,
-                        Tag.TAG_COMPOUND
+                arenaTag.getListOrEmpty(
+                        TAG_ARENA_REQUESTS
                 );
 
         for (int i = requests.size() - 1; i >= 0; i--) {
             CompoundTag request =
-                    requests.getCompound(i);
+                    requests.getCompoundOrEmpty(i);
             if (requestUuid.equals(
-                    request.getUUID(
-                            TAG_REQUEST_UUID
-                    )
+                    request.read(
+                            TAG_REQUEST_UUID,
+                            UUIDUtil.CODEC
+                    ).orElseThrow()
             )) {
                 requests.remove(i);
             }
@@ -444,13 +450,15 @@ public class PomkotsDatapadItem extends Item {
                 TAG_ARENA_REQUESTS,
                 requests
         );
+
+        ItemNbt.set(datapad, root);
     }
 
     public static void clearArenaRequests(
             ItemStack datapad
     ) {
         CompoundTag root =
-                datapad.getTag();
+                ItemNbt.getOrNull(datapad);
 
         if (root == null
                 || !root.contains(
@@ -460,11 +468,13 @@ public class PomkotsDatapadItem extends Item {
             return;
         }
 
-        root.getCompound(
+        root.getCompoundOrEmpty(
                 TAG_ARENA
         ).remove(
                 TAG_ARENA_REQUESTS
         );
+
+        ItemNbt.set(datapad, root);
     }
 
     //=============================================================
@@ -475,19 +485,21 @@ public class PomkotsDatapadItem extends Item {
             ItemStack datapad,
             String arenaId
     ) {
+        CompoundTag root =
+                ItemNbt.get(datapad);
+
         CompoundTag arenaTag =
-                getArenaTag(datapad);
+                getArenaTag(root);
 
         ListTag list =
-                arenaTag.getList(
-                        TAG_REGISTERED_ARENAS,
-                        Tag.TAG_STRING
+                arenaTag.getListOrEmpty(
+                        TAG_REGISTERED_ARENAS
                 );
 
         // 重複防止
         for (int i = 0; i < list.size(); i++) {
             if (arenaId.equals(
-                    list.getString(i)
+                    list.getStringOr(i, "")
             )) {
                 return;
             }
@@ -503,25 +515,29 @@ public class PomkotsDatapadItem extends Item {
                 TAG_REGISTERED_ARENAS,
                 list
         );
+
+        ItemNbt.set(datapad, root);
     }
 
     public static void removeArenaRegistration(
             ItemStack datapad,
             String arenaId
     ) {
+        CompoundTag root =
+                ItemNbt.get(datapad);
+
         CompoundTag arenaTag =
-                getArenaTag(datapad);
+                getArenaTag(root);
 
         ListTag list =
-                arenaTag.getList(
-                        TAG_REGISTERED_ARENAS,
-                        Tag.TAG_STRING
+                arenaTag.getListOrEmpty(
+                        TAG_REGISTERED_ARENAS
                 );
 
         for (int i = list.size() - 1; i >= 0; i--) {
 
             if (arenaId.equals(
-                    list.getString(i)
+                    list.getStringOr(i, "")
             )) {
 
                 list.remove(i);
@@ -532,6 +548,8 @@ public class PomkotsDatapadItem extends Item {
                 TAG_REGISTERED_ARENAS,
                 list
         );
+
+        ItemNbt.set(datapad, root);
     }
 
     public static boolean isArenaRegistered(
@@ -539,29 +557,25 @@ public class PomkotsDatapadItem extends Item {
             String arenaId
     ) {
         CompoundTag root =
-                datapad.getTag();
+                ItemNbt.getOrNull(datapad);
 
         if (root == null
-                || !root.contains(
-                TAG_ARENA,
-                Tag.TAG_COMPOUND
-        )) {
+                || root.getCompound(TAG_ARENA).isEmpty()) {
 
             return false;
         }
 
         ListTag list =
-                root.getCompound(
+                root.getCompoundOrEmpty(
                         TAG_ARENA
-                ).getList(
-                        TAG_REGISTERED_ARENAS,
-                        Tag.TAG_STRING
+                ).getListOrEmpty(
+                        TAG_REGISTERED_ARENAS
                 );
 
         for (int i = 0; i < list.size(); i++) {
 
             if (arenaId.equals(
-                    list.getString(i)
+                    list.getStringOr(i, "")
             )) {
 
                 return true;
@@ -578,29 +592,25 @@ public class PomkotsDatapadItem extends Item {
                 new ArrayList<>();
 
         CompoundTag root =
-                datapad.getTag();
+                ItemNbt.getOrNull(datapad);
 
         if (root == null
-                || !root.contains(
-                TAG_ARENA,
-                Tag.TAG_COMPOUND
-        )) {
+                || root.getCompound(TAG_ARENA).isEmpty()) {
 
             return result;
         }
 
         ListTag list =
-                root.getCompound(
+                root.getCompoundOrEmpty(
                         TAG_ARENA
-                ).getList(
-                        TAG_REGISTERED_ARENAS,
-                        Tag.TAG_STRING
+                ).getListOrEmpty(
+                        TAG_REGISTERED_ARENAS
                 );
 
         for (int i = 0; i < list.size(); i++) {
 
             result.add(
-                    list.getString(i)
+                    list.getStringOr(i, "")
             );
         }
 
@@ -622,15 +632,18 @@ public class PomkotsDatapadItem extends Item {
             ResourceKey<Level> dimension,
             BlockPos pos
     ) {
+        CompoundTag root =
+                ItemNbt.get(datapad);
+
         CompoundTag arenaTag =
-                getArenaTag(datapad);
+                getArenaTag(root);
 
         CompoundTag returnTag =
                 new CompoundTag();
 
         returnTag.putString(
                 TAG_RETURN_DIMENSION,
-                dimension.location().toString()
+                dimension.identifier().toString()
         );
 
         returnTag.putInt(
@@ -652,6 +665,8 @@ public class PomkotsDatapadItem extends Item {
                 TAG_RETURN_LOCATION,
                 returnTag
         );
+
+        ItemNbt.set(datapad, root);
     }
 
     @Nullable
@@ -659,32 +674,28 @@ public class PomkotsDatapadItem extends Item {
             ItemStack datapad
     ) {
         CompoundTag root =
-                datapad.getTag();
+                ItemNbt.getOrNull(datapad);
 
         if (root == null
-                || !root.contains(
-                TAG_ARENA,
-                Tag.TAG_COMPOUND
-        )) {
+                || root.getCompound(TAG_ARENA).isEmpty()) {
 
             return null;
         }
 
         CompoundTag arenaTag =
-                root.getCompound(
+                root.getCompoundOrEmpty(
                         TAG_ARENA
                 );
 
-        if (!arenaTag.contains(
-                TAG_RETURN_LOCATION,
-                Tag.TAG_COMPOUND
-        )) {
+        if (arenaTag.getCompound(
+                TAG_RETURN_LOCATION
+        ).isEmpty()) {
 
             return null;
         }
 
         CompoundTag returnTag =
-                arenaTag.getCompound(
+                arenaTag.getCompoundOrEmpty(
                         TAG_RETURN_LOCATION
                 );
 
@@ -692,8 +703,9 @@ public class PomkotsDatapadItem extends Item {
                 ResourceKey.create(
                         Registries.DIMENSION,
                         Identifier.parse(
-                                returnTag.getString(
-                                        TAG_RETURN_DIMENSION
+                                returnTag.getStringOr(
+                                        TAG_RETURN_DIMENSION,
+                                        ""
                                 )
                         )
                 );
@@ -701,14 +713,17 @@ public class PomkotsDatapadItem extends Item {
         return new ReturnLocation(
                 dimension,
                 new BlockPos(
-                        returnTag.getInt(
-                                TAG_RETURN_X
+                        returnTag.getIntOr(
+                                TAG_RETURN_X,
+                                0
                         ),
-                        returnTag.getInt(
-                                TAG_RETURN_Y
+                        returnTag.getIntOr(
+                                TAG_RETURN_Y,
+                                0
                         ),
-                        returnTag.getInt(
-                                TAG_RETURN_Z
+                        returnTag.getIntOr(
+                                TAG_RETURN_Z,
+                                0
                         )
                 )
         );
@@ -718,7 +733,7 @@ public class PomkotsDatapadItem extends Item {
             ItemStack datapad
     ) {
         CompoundTag root =
-                datapad.getTag();
+                ItemNbt.getOrNull(datapad);
 
         if (root == null
                 || !root.contains(
@@ -728,11 +743,13 @@ public class PomkotsDatapadItem extends Item {
             return;
         }
 
-        root.getCompound(
+        root.getCompoundOrEmpty(
                 TAG_ARENA
         ).remove(
                 TAG_RETURN_LOCATION
         );
+
+        ItemNbt.set(datapad, root);
     }
 
     public static boolean hasReturnLocation(
@@ -746,7 +763,7 @@ public class PomkotsDatapadItem extends Item {
     public static List<ItemStack> getPlayersDataPads(Player player) {
         List<ItemStack> res = new ArrayList<>();
 
-        for (var ent: player.getInventory().items) {
+        for (var ent: player.getInventory().getNonEquipmentItems()) {
             if (ent.getItem() instanceof PomkotsDatapadItem) {
                 res.add(ent);
             }

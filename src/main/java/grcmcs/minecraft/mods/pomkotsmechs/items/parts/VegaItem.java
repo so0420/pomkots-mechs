@@ -2,7 +2,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.items.parts;
 
 import grcmcs.minecraft.mods.pomkotsmechs.client.renderer.parts.DenebItemRenderer;
 import grcmcs.minecraft.mods.pomkotsmechs.client.renderer.parts.VegaItemRenderer;
-import software.bernie.geckolib.core.animation.AnimatableManager;
+import com.geckolib.animatable.manager.AnimatableManager;
 
 public class VegaItem {
     public static String SERIES_NAME = "vega";

@@ -1,5 +1,8 @@
 package grcmcs.minecraft.mods.pomkotsmechs.block.mission;
 
+import grcmcs.minecraft.mods.pomkotsmechs.port.NbtBridge;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -24,14 +27,17 @@ public final class MissionAnchorBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        CompoundTag tag = new CompoundTag();
         tag.putString(NBT_ANCHOR_ID, anchorId);
+        NbtBridge.putAll(output, tag);
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
-        anchorId = tag.getString(NBT_ANCHOR_ID).trim();
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        CompoundTag tag = NbtBridge.toTag(input);
+        anchorId = tag.getStringOr(NBT_ANCHOR_ID, "").trim();
     }
 }

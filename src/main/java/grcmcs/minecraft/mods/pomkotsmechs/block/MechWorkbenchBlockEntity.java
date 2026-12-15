@@ -1,11 +1,15 @@
 package grcmcs.minecraft.mods.pomkotsmechs.block;
 
+import grcmcs.minecraft.mods.pomkotsmechs.port.NbtBridge;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -56,26 +60,29 @@ public class MechWorkbenchBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void saveAdditional(@NotNull CompoundTag tag) {
-        super.saveAdditional(tag);
+    public void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        CompoundTag tag = new CompoundTag();
 
         ListTag list = new ListTag();
         for (UUID uuid : repairingMechList) {
-            list.add(NbtUtils.createUUID(uuid));
+            list.add(new IntArrayTag(UUIDUtil.uuidToIntArray(uuid)));
         }
         tag.put(PomkotsMechs.nbtName("RepairingMechList"), list);
+        NbtBridge.putAll(output, tag);
     }
 
     @Override
-    public void load(@NotNull CompoundTag tag) {
-        super.load(tag);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        CompoundTag tag = NbtBridge.toTag(input);
 
         repairingMechList.clear();
         ListTag list = (ListTag) tag.get(PomkotsMechs.nbtName("RepairingMechList"));
 
         if (list != null) {
             for (Tag t : list) {
-                repairingMechList.add(NbtUtils.loadUUID(t));
+                repairingMechList.add(UUIDUtil.uuidFromIntArray(((IntArrayTag) t).getAsIntArray()));
             }
         }
     }

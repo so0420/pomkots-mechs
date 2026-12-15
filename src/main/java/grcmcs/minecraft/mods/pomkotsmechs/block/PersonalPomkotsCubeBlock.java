@@ -3,6 +3,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.block;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -30,13 +31,13 @@ public class PersonalPomkotsCubeBlock extends ChestBlock implements PomkotsUnbre
     public PersonalPomkotsCubeBlock() {
         this(Properties.of()
                 .strength(-1.0F, 3600000.0F)
-                .pushReaction(PushReaction.BLOCK)
+                .pushReaction(PushReaction.IMMOVEABLE)
                 .sound(SoundType.METAL), PomkotsMechs.PERSONAL_POMKOTS_CUBE_BLOCK_ENTITY::get);
     }
 
     public PersonalPomkotsCubeBlock(Properties properties,
                                     Supplier<BlockEntityType<? extends ChestBlockEntity>> blockEntityType) {
-        super(properties, blockEntityType);
+        super(blockEntityType, SoundEvents.CHEST_OPEN, SoundEvents.CHEST_CLOSE, properties);
     }
 
     @Override
@@ -57,24 +58,30 @@ public class PersonalPomkotsCubeBlock extends ChestBlock implements PomkotsUnbre
         }
     }
 
+    // PORT-NOTE(26.3): Block#use was split into useItemOn (held-item branch) and useWithoutItem.
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos,
-                                 Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useItemOn(ItemStack held, BlockState state, Level level, BlockPos pos,
+                                          Player player, InteractionHand hand, BlockHitResult hit) {
         // Block interaction runs before Item#useOn when the player is not sneaking.
         // Let the spanner handle this click instead of opening the chest menu.
-        if (player.getItemInHand(hand).is(PomkotsMechs.SPANNER_ITEM.get())) {
+        if (held.is(PomkotsMechs.SPANNER_ITEM.get())) {
             return InteractionResult.PASS;
         }
+        return InteractionResult.TRY_WITH_EMPTY_HAND;
+    }
 
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+                                               Player player, BlockHitResult hit) {
         if (level.getBlockEntity(pos) instanceof PersonalPomkotsCubeBlockEntity blockEntity
                 && !blockEntity.isOwner(player)) {
             if (!level.isClientSide()) {
                 player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
                         "text.pomkotsmechs.messages.personal_pomkots_cube.not_owner"));
             }
-            return InteractionResult.sidedSuccess(level.isClientSide());
+            return InteractionResult.SUCCESS;
         }
-        return super.use(state, level, pos, player, hand, hit);
+        return super.useWithoutItem(state, level, pos, player, hit);
     }
 
     @Override
@@ -92,6 +99,7 @@ public class PersonalPomkotsCubeBlock extends ChestBlock implements PomkotsUnbre
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED;
+        // PORT-NOTE(26.3): ENTITYBLOCK_ANIMATED is gone; the block entity renderer draws the block.
+        return RenderShape.INVISIBLE;
     }
 }

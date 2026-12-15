@@ -1,11 +1,15 @@
 package grcmcs.minecraft.mods.pomkotsmechs.block.elevator;
 
+import net.minecraft.world.entity.EntitySpawnReason;
+import grcmcs.minecraft.mods.pomkotsmechs.port.NbtBridge;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.misc.GenericElevatorEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -94,7 +98,7 @@ public final class GenericElevatorControllerBlockEntity extends BlockEntity {
         GenericElevatorEntity elevator = (usesLargeElevator()
                 ? PomkotsMechs.ELEVATOR_LARGE.get()
                 : usesMiddleElevator() ? PomkotsMechs.ELEVATOR_MIDDLE.get()
-                : PomkotsMechs.GENERIC_ELEVATOR.get()).create(serverLevel);
+                : PomkotsMechs.GENERIC_ELEVATOR.get()).create(serverLevel, EntitySpawnReason.MOB_SUMMONED);
         if (elevator == null) return;
         BlockPos linkedPlatform = linkedPos.above();
         if (serverLevel.getBlockEntity(linkedPos) instanceof GenericElevatorControllerBlockEntity linked) {
@@ -103,7 +107,7 @@ public final class GenericElevatorControllerBlockEntity extends BlockEntity {
         elevator.configure(controllerId, worldPosition, linkedPos, platformPos(), linkedPlatform, blockYaw());
         BlockPos spawn = platformPos();
         double horizontalOffset = elevator.platformHorizontalCenterOffset();
-        elevator.moveTo(
+        elevator.snapTo(
                 spawn.getX() + horizontalOffset,
                 spawn.getY() + GenericElevatorEntity.PLATFORM_Y_OFFSET,
                 spawn.getZ() + horizontalOffset);
@@ -254,34 +258,38 @@ public final class GenericElevatorControllerBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        CompoundTag tag = new CompoundTag();
         tag.putString(NBT_CONTROLLER_ID, controllerId);
         tag.putString(NBT_ENDPOINT, endpoint.serializedName);
         tag.putString(NBT_ELEVATOR_TYPE, largeElevator ? "large" : middleElevator ? "middle" : "normal");
-        tag.put(NBT_PLATFORM_OFFSET, NbtUtils.writeBlockPos(platformOffset));
-        if (linkedOffset != null) tag.put(NBT_LINKED_OFFSET, NbtUtils.writeBlockPos(linkedOffset));
+        tag.store(NBT_PLATFORM_OFFSET, BlockPos.CODEC, platformOffset);
+        if (linkedOffset != null) tag.store(NBT_LINKED_OFFSET, BlockPos.CODEC, linkedOffset);
         if (linkedPos != null) tag.putLong(PomkotsMechs.nbtName("ElevatorLinkedPos"), linkedPos.asLong());
-        if (elevatorUuid != null) tag.putUUID(PomkotsMechs.nbtName("ElevatorUuid"), elevatorUuid);
+        if (elevatorUuid != null) tag.store(PomkotsMechs.nbtName("ElevatorUuid"), UUIDUtil.CODEC, elevatorUuid);
         tag.putBoolean(PomkotsMechs.nbtName("ElevatorWasPowered"), wasPowered);
+        NbtBridge.putAll(output, tag);
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
-        controllerId = tag.getString(NBT_CONTROLLER_ID).trim();
-        endpoint = Endpoint.parse(tag.getString(NBT_ENDPOINT));
-        largeElevator = "large".equalsIgnoreCase(tag.getString(NBT_ELEVATOR_TYPE));
-        middleElevator = "middle".equalsIgnoreCase(tag.getString(NBT_ELEVATOR_TYPE));
-        platformOffset = tag.contains(NBT_PLATFORM_OFFSET, Tag.TAG_COMPOUND)
-                ? NbtUtils.readBlockPos(tag.getCompound(NBT_PLATFORM_OFFSET)) : new BlockPos(0, 1, 0);
-        linkedOffset = tag.contains(NBT_LINKED_OFFSET, Tag.TAG_COMPOUND)
-                ? NbtUtils.readBlockPos(tag.getCompound(NBT_LINKED_OFFSET)) : null;
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        CompoundTag tag = NbtBridge.toTag(input);
+        controllerId = tag.getStringOr(NBT_CONTROLLER_ID, "").trim();
+        endpoint = Endpoint.parse(tag.getStringOr(NBT_ENDPOINT, ""));
+        largeElevator = "large".equalsIgnoreCase(tag.getStringOr(NBT_ELEVATOR_TYPE, ""));
+        middleElevator = "middle".equalsIgnoreCase(tag.getStringOr(NBT_ELEVATOR_TYPE, ""));
+        // PORT-NOTE(26.3): NbtUtils.read/writeBlockPos are gone; offsets use BlockPos.CODEC (int array) instead of the old {X,Y,Z} compound.
+        platformOffset = tag.contains(NBT_PLATFORM_OFFSET)
+                ? tag.read(NBT_PLATFORM_OFFSET, BlockPos.CODEC).orElse(BlockPos.ZERO) : new BlockPos(0, 1, 0);
+        linkedOffset = tag.contains(NBT_LINKED_OFFSET)
+                ? tag.read(NBT_LINKED_OFFSET, BlockPos.CODEC).orElse(BlockPos.ZERO) : null;
         String linkedKey = PomkotsMechs.nbtName("ElevatorLinkedPos");
-        linkedPos = tag.contains(linkedKey) ? BlockPos.of(tag.getLong(linkedKey)) : null;
+        linkedPos = tag.contains(linkedKey) ? BlockPos.of(tag.getLongOr(linkedKey, 0L)) : null;
         String uuidKey = PomkotsMechs.nbtName("ElevatorUuid");
-        elevatorUuid = tag.hasUUID(uuidKey) ? tag.getUUID(uuidKey) : null;
-        wasPowered = tag.getBoolean(PomkotsMechs.nbtName("ElevatorWasPowered"));
+        elevatorUuid = tag.read(uuidKey, UUIDUtil.CODEC).isPresent() ? tag.read(uuidKey, UUIDUtil.CODEC).orElseThrow() : null;
+        wasPowered = tag.getBooleanOr(PomkotsMechs.nbtName("ElevatorWasPowered"), false);
     }
 
     private enum Endpoint {

@@ -1,5 +1,9 @@
 package grcmcs.minecraft.mods.pomkotsmechs.block;
 
+import net.minecraft.world.entity.EntitySpawnReason;
+import grcmcs.minecraft.mods.pomkotsmechs.port.NbtBridge;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import grcmcs.minecraft.mods.pomkotsmechs.util.WeightedList;
@@ -47,7 +51,8 @@ public class CustomSpawnerBlockEntity extends BlockEntity {
     // -------------------------------------------------------------------------
 
     @Override
-    public void saveAdditional(CompoundTag tag) {
+    public void saveAdditional(ValueOutput output) {
+        CompoundTag tag = new CompoundTag();
         tag.putInt(PomkotsMechs.nbtName("MaxMobs"),       maxMobs);
         tag.putInt(PomkotsMechs.nbtName("SpawnInterval"), spawnInterval);
         tag.putInt(PomkotsMechs.nbtName("MaxHops"),       maxHops);
@@ -64,25 +69,27 @@ public class CustomSpawnerBlockEntity extends BlockEntity {
             mobList.add(mobTag);
         }
         tag.put(PomkotsMechs.nbtName("MobTypes"), mobList);
+        NbtBridge.putAll(output, tag);
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        maxMobs       = tag.getInt(PomkotsMechs.nbtName("MaxMobs"));
-        spawnInterval = tag.getInt(PomkotsMechs.nbtName("SpawnInterval"));
-        maxHops       = tag.getInt(PomkotsMechs.nbtName("MaxHops"));
+    protected void loadAdditional(ValueInput input) {
+        CompoundTag tag = NbtBridge.toTag(input);
+        maxMobs       = tag.getIntOr(PomkotsMechs.nbtName("MaxMobs"), 0);
+        spawnInterval = tag.getIntOr(PomkotsMechs.nbtName("SpawnInterval"), 0);
+        maxHops       = tag.getIntOr(PomkotsMechs.nbtName("MaxHops"), 0);
 
-        double sx = tag.getDouble(PomkotsMechs.nbtName("SpawnSpaceX"));
-        double sy = tag.getDouble(PomkotsMechs.nbtName("SpawnSpaceY"));
-        double sz = tag.getDouble(PomkotsMechs.nbtName("SpawnSpaceZ"));
+        double sx = tag.getDoubleOr(PomkotsMechs.nbtName("SpawnSpaceX"), 0.0D);
+        double sy = tag.getDoubleOr(PomkotsMechs.nbtName("SpawnSpaceY"), 0.0D);
+        double sz = tag.getDoubleOr(PomkotsMechs.nbtName("SpawnSpaceZ"), 0.0D);
         spawnSpace = new AABB(0, 0, 0, sx, sy, sz);
 
         mobTypes = new WeightedList<>();
-        ListTag mobList = tag.getList(PomkotsMechs.nbtName("MobTypes"), Tag.TAG_COMPOUND);
+        ListTag mobList = tag.getListOrEmpty(PomkotsMechs.nbtName("MobTypes"));
         for (Tag t : mobList) {
             CompoundTag mobTag = (CompoundTag) t;
-            Identifier rl     = Identifier.parse(mobTag.getString("type"));
-            int              weight = mobTag.getInt("weight");
+            Identifier rl     = Identifier.parse(mobTag.getStringOr("type", ""));
+            int              weight = mobTag.getIntOr("weight", 0);
             mobTypes.addObject(weight, rl);
         }
     }
@@ -127,10 +134,10 @@ public class CustomSpawnerBlockEntity extends BlockEntity {
                 return;
             }
 
-            Entity mob = entityType.create(serverLevel);
+            Entity mob = entityType.create(serverLevel, EntitySpawnReason.SPAWNER);
             if (mob == null) return;
 
-            mob.moveTo(spawnPos.getX() + 0.5, spawnPos.getY(), spawnPos.getZ() + 0.5);
+            mob.snapTo(spawnPos.getX() + 0.5, spawnPos.getY(), spawnPos.getZ() + 0.5);
             serverLevel.addFreshEntity(mob);
             be.spawnedMobs.put(mob.getUUID(), mob);
         });

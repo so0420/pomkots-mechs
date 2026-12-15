@@ -1,7 +1,11 @@
 package grcmcs.minecraft.mods.pomkotsmechs.block;
 
+import grcmcs.minecraft.mods.pomkotsmechs.port.NbtBridge;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -16,13 +20,13 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib.animatable.GeoBlockEntity;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoBlockEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.util.GeckoLibUtil;
 
 import java.util.UUID;
 
@@ -85,28 +89,31 @@ public class PersonalPomkotsCubeBlockEntity extends ChestBlockEntity implements 
     }
 
     @Override
-    protected void saveAdditional(@NotNull CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        CompoundTag tag = new CompoundTag();
         // ChestBlockEntity normally owns a 27-slot list. Persist our 54-slot list
         // explicitly so the BlockEntityTag carried by the item contains every slot.
-        ContainerHelper.saveAllItems(tag, this.items);
+        ContainerHelper.saveAllItems(output, this.items);
         if (this.ownerUuid != null) {
-            tag.putUUID(OWNER_TAG, this.ownerUuid);
+            tag.store(OWNER_TAG, UUIDUtil.CODEC, this.ownerUuid);
         }
+        NbtBridge.putAll(output, tag);
     }
 
     @Override
-    public void load(@NotNull CompoundTag tag) {
+    protected void loadAdditional(ValueInput input) {
         this.items = NonNullList.withSize(CONTAINER_SIZE, ItemStack.EMPTY);
-        super.load(tag);
-        ContainerHelper.loadAllItems(tag, this.items);
-        this.ownerUuid = tag.hasUUID(OWNER_TAG) ? tag.getUUID(OWNER_TAG) : null;
+        super.loadAdditional(input);
+        CompoundTag tag = NbtBridge.toTag(input);
+        ContainerHelper.loadAllItems(input, this.items);
+        this.ownerUuid = tag.read(OWNER_TAG, UUIDUtil.CODEC).isPresent() ? tag.read(OWNER_TAG, UUIDUtil.CODEC).orElseThrow() : null;
     }
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, event -> {
-            float openness = event.getAnimatable().getOpenNess(event.getPartialTick());
+        controllers.add(new AnimationController<PersonalPomkotsCubeBlockEntity>("base_controller", 0, event -> {
+            float openness = event.animatable().getOpenNess(event.renderState().getPartialTick());
             float oldOpenness = this.previousOpenness;
             this.previousOpenness = openness;
 

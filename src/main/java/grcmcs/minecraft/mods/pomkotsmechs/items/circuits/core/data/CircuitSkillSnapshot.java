@@ -7,7 +7,6 @@ import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.core.mechstats.MechFeat
 import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.core.mechstats.MechStatType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
@@ -86,7 +85,7 @@ public final class CircuitSkillSnapshot {
     public static CircuitSkillSnapshot load(CompoundTag tag) {
         Identifier id =
                 Identifier.tryParse(
-                        tag.getString(TAG_ID)
+                        tag.getStringOr(TAG_ID, "")
                 );
 
         if (id == null) {
@@ -94,20 +93,20 @@ public final class CircuitSkillSnapshot {
         }
 
         String nameKey =
-                tag.getString(TAG_NAME_KEY);
+                tag.getStringOr(TAG_NAME_KEY, "");
 
         String fallbackName =
-                tag.getString(TAG_FALLBACK_NAME);
+                tag.getStringOr(TAG_FALLBACK_NAME, "");
 
         List<SkillEffect> effects =
                 new ArrayList<>();
 
         ListTag effectsTag =
-                tag.getList(TAG_EFFECTS, Tag.TAG_COMPOUND);
+                tag.getListOrEmpty(TAG_EFFECTS);
 
         for (int i = 0; i < effectsTag.size(); i++) {
             SkillEffect effect =
-                    loadEffect(effectsTag.getCompound(i));
+                    loadEffect(effectsTag.getCompoundOrEmpty(i));
 
             if (effect != null) {
                 effects.add(effect);
@@ -147,7 +146,7 @@ public final class CircuitSkillSnapshot {
         if (tag.contains("Feature")) {
             MechFeatureType feature =
                     MechFeatureType.byName(
-                            tag.getString("Feature"),
+                            tag.getStringOr("Feature", ""),
                             null
                     );
 
@@ -157,7 +156,7 @@ public final class CircuitSkillSnapshot {
 
             boolean enabled =
                     !tag.contains("Enabled")
-                            || tag.getBoolean("Enabled");
+                            || tag.getBooleanOr("Enabled", false);
 
             return SkillEffect.feature(
                     feature,
@@ -168,7 +167,7 @@ public final class CircuitSkillSnapshot {
         if (tag.contains("Stat")) {
             MechStatType stat =
                     MechStatType.byName(
-                            tag.getString("Stat"),
+                            tag.getStringOr("Stat", ""),
                             null
                     );
 
@@ -178,12 +177,12 @@ public final class CircuitSkillSnapshot {
 
             CircuitOperation operation =
                     CircuitOperation.byName(
-                            tag.getString("Operation"),
+                            tag.getStringOr("Operation", ""),
                             CircuitOperation.ADD
                     );
 
             double value =
-                    tag.getDouble("Value");
+                    tag.getDoubleOr("Value", 0.0D);
 
             return SkillEffect.stat(
                     stat,

@@ -8,14 +8,18 @@ import net.minecraft.world.item.Item;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.item.component.TooltipDisplay;
 
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 public class CircuitItem extends Item {
 
@@ -26,17 +30,15 @@ public class CircuitItem extends Item {
     @Override
     public void inventoryTick(
             ItemStack stack,
-            Level level,
+            ServerLevel level,
             Entity entity,
-            int slotId,
-            boolean isSelected
+            @Nullable EquipmentSlot slot
     ) {
         super.inventoryTick(
                 stack,
                 level,
                 entity,
-                slotId,
-                isSelected
+                slot
         );
 
         if (level.isClientSide()) {
@@ -52,9 +54,20 @@ public class CircuitItem extends Item {
     @Override
     public void appendHoverText(
             ItemStack stack,
-            @Nullable Level level,
-            List<Component> tooltip,
+            TooltipContext context,
+            TooltipDisplay display,
+            Consumer<Component> builder,
             TooltipFlag flag
+    ) {
+        // PORT-NOTE(26.3): tooltips are now pushed to a Consumer; the lines are still collected in a list first.
+        List<Component> tooltip = new ArrayList<>();
+        appendCircuitTooltip(stack, tooltip);
+        tooltip.forEach(builder);
+    }
+
+    private static void appendCircuitTooltip(
+            ItemStack stack,
+            List<Component> tooltip
     ) {
         boolean identified =
                 CircuitItemStackHelper.isIdentified(stack);

@@ -3,7 +3,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.block;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.InteractionHand;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -32,7 +32,7 @@ public class PomkotsCubeBlock extends ChestBlock implements PomkotsUnbreakableBl
     }
 
     public PomkotsCubeBlock(BlockBehaviour.Properties properties, Supplier<BlockEntityType<? extends ChestBlockEntity>> supplier) {
-        super(properties, supplier);
+        super(supplier, SoundEvents.CHEST_OPEN, SoundEvents.CHEST_CLOSE, properties);
     }
 
     @Override
@@ -81,9 +81,10 @@ public class PomkotsCubeBlock extends ChestBlock implements PomkotsUnbreakableBl
                 createTickerHelper(blockEntityType, PomkotsMechs.POMKOTS_CUBE_BLOCK_ENTITY.get(), PomkotsCubeBlockEntity::serverTick);
     }
 
+    // PORT-NOTE(26.3): Block#use was split; this body never looked at the held item, so it is useWithoutItem.
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos,
-                                 Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+                                               Player player, BlockHitResult hit) {
         BlockEntity be = level.getBlockEntity(pos);
 
         if (be instanceof PomkotsCubeBlockEntity cubeBe) {
@@ -96,7 +97,7 @@ public class PomkotsCubeBlock extends ChestBlock implements PomkotsUnbreakableBl
                 switch (cubeBe.getMode()) {
                     case PomkotsCubeBlockEntity.MODE_BLUE:
                         cubeBe.openBox(player);
-                        return super.use(state, level, pos, player, hand, hit);
+                        return super.useWithoutItem(state, level, pos, player, hit);
                     default:
                         cubeBe.openBox(player);
                         return InteractionResult.CONSUME;
@@ -109,6 +110,7 @@ public class PomkotsCubeBlock extends ChestBlock implements PomkotsUnbreakableBl
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED;
+        // PORT-NOTE(26.3): ENTITYBLOCK_ANIMATED is gone; the block entity renderer draws the block.
+        return RenderShape.INVISIBLE;
     }
 }

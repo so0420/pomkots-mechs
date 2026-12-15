@@ -4,14 +4,16 @@ import grcmcs.minecraft.mods.pomkotsmechs.client.renderer.parts.extension.Glider
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.BasePartsItem;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import software.bernie.geckolib.animatable.GeoItem;
-import software.bernie.geckolib.animatable.SingletonGeoAnimatable;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
+import org.jspecify.annotations.Nullable;
+import com.geckolib.animatable.GeoItem;
+import com.geckolib.animatable.SingletonGeoAnimatable;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.PlayState;
 
 public class GliderUnitItem extends BasePartsItem.Extension {
     public GliderUnitItem(Properties properties) {
@@ -32,8 +34,8 @@ public class GliderUnitItem extends BasePartsItem.Extension {
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level level, Entity ent, int slotIndex, boolean bl) {
-        super.inventoryTick(stack, level, ent, slotIndex, bl);
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity ent, @Nullable EquipmentSlot slot) {
+        super.inventoryTick(stack, level, ent, slot);
 
         if (!level.isClientSide() && level instanceof ServerLevel serverLevel) {
             GeoItem.getOrAssignId(stack, serverLevel);
@@ -42,7 +44,7 @@ public class GliderUnitItem extends BasePartsItem.Extension {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "Activation", 0, state -> PlayState.STOP)
+        controllers.add(new AnimationController<>("Activation", 0, state -> PlayState.STOP)
                 .triggerableAnim("use", RawAnimation.begin().thenPlay("animation.gliderunit.open"))
                 .triggerableAnim("stop", RawAnimation.begin().thenPlay("animation.gliderunit.close"))
         );

@@ -15,12 +15,12 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoItem;
-import software.bernie.geckolib.animatable.SingletonGeoAnimatable;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
+import com.geckolib.animatable.GeoItem;
+import com.geckolib.animatable.SingletonGeoAnimatable;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.PlayState;
 
 public class MitakeItem extends BasePartsItem.WeaponShoulder {
     public MitakeItem(Properties properties) {
@@ -53,7 +53,7 @@ public class MitakeItem extends BasePartsItem.WeaponShoulder {
                 if (ent instanceof LivingEntity le) {
                     if (!world.isClientSide()) {
                         Vec3 kbVel = ent.position().subtract(pos).normalize();
-                        le.knockback(4, -kbVel.x * 2, -kbVel.z * 2);
+                        le.knockback(4, -kbVel.x * 2, -kbVel.z * 2, le.damageSources().generic(), 0.0F); // PORT-NOTE(26.3): knockback() now also takes a DamageSource and damage; vanilla does not use them for the push itself.
 
                         DamageSource ds;
                         if (driver instanceof Player p) {

@@ -10,7 +10,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.items.parts.BasePartsItem;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.boss.EnderDragonPart;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragonPart;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
@@ -50,7 +50,7 @@ public class WadaItem extends BasePartsItem.WeaponArm {
                 } else {
                     Entity p = ((ServerLevel)world).getEntity(mech.havingEntity().get());
                     if (p != null) {
-                        p.invulnerableTime = 20;
+                        p.setInvulnerableTime(20);
                         var muzzlPos = new Vec3(0, 0, 6);
                         muzzlPos = muzzlPos.yRot((float) Math.toRadians((-1.0) * mechInterface.getYRot()));
                         p.setPos(mech.position().add(muzzlPos));

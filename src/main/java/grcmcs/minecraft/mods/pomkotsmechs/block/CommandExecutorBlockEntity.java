@@ -1,5 +1,8 @@
 package grcmcs.minecraft.mods.pomkotsmechs.block;
 
+import grcmcs.minecraft.mods.pomkotsmechs.port.NbtBridge;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import net.minecraft.commands.CommandSource;
@@ -10,7 +13,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
@@ -40,11 +43,9 @@ public class CommandExecutorBlockEntity extends BlockEntity {
                 Vec3.atCenterOf(pos),
                 Vec2.ZERO,
                 (ServerLevel) level,
-                2, // 権限レベル
-                "command_block_once",
+                LevelBasedPermissionSet.GAMEMASTER, // 権限レベル
                 Component.literal("command_block_once"),
-                level.getServer(),
-                null
+                level.getServer()
         );
 
         try {
@@ -63,18 +64,21 @@ public class CommandExecutorBlockEntity extends BlockEntity {
 
     // --- NBT保存・読み込み ---
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        CompoundTag tag = new CompoundTag();
         tag.putBoolean(PomkotsMechs.nbtName("CommandExecutorExecuted"), executed);
         if (!command.isEmpty()) tag.putString(PomkotsMechs.nbtName("CommandExecutorCommand"), command);
+        NbtBridge.putAll(output, tag);
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
-        executed = tag.getBoolean(PomkotsMechs.nbtName("CommandExecutorExecuted"));
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        CompoundTag tag = NbtBridge.toTag(input);
+        executed = tag.getBooleanOr(PomkotsMechs.nbtName("CommandExecutorExecuted"), false);
         if (tag.contains(PomkotsMechs.nbtName("CommandExecutorCommand"))) {
-            command = tag.getString(PomkotsMechs.nbtName("CommandExecutorCommand"));
+            command = tag.getStringOr(PomkotsMechs.nbtName("CommandExecutorCommand"), "");
         }
     }
 }
