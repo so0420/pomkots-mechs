@@ -1,15 +1,10 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.model.turret;
 
+import com.geckolib.model.GeoModel;
+import com.geckolib.renderer.base.GeoRenderState;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
-import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.turret.Pmt01Entity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.turret.Pmt02Entity;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
-import software.bernie.geckolib.constant.DataTickets;
-import software.bernie.geckolib.core.animatable.model.CoreGeoBone;
-import software.bernie.geckolib.core.animation.AnimationState;
-import software.bernie.geckolib.model.GeoModel;
-import software.bernie.geckolib.model.data.EntityModelData;
 
 public class Pmt02EntityModel extends GeoModel<Pmt02Entity> {
     @Override
@@ -18,24 +13,14 @@ public class Pmt02EntityModel extends GeoModel<Pmt02Entity> {
     }
 
     @Override
-    public Identifier getModelResource(Pmt02Entity animatable) {
+    public Identifier getModelResource(GeoRenderState renderState) {
         return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "pmt02");
     }
 
     @Override
-    public Identifier getTextureResource(Pmt02Entity animatable) {
+    public Identifier getTextureResource(GeoRenderState renderState) {
         return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/pms01.png");
     }
 
-    @Override
-    public void setCustomAnimations(Pmt02Entity animatable, long instanceId, AnimationState animationState) {
-        EntityModelData entityData = (EntityModelData) animationState.getData(DataTickets.ENTITY_MODEL_DATA);
-
-        CoreGeoBone body = getAnimationProcessor().getBone("body");
-        CoreGeoBone main = getAnimationProcessor().getBone("main");
-        if (body != null && main != null) {
-            body.setRotY(entityData.netHeadYaw() * Mth.DEG_TO_RAD);
-            main.setRotX(entityData.headPitch() * Mth.DEG_TO_RAD);
-        }
-    }
+    // setCustomAnimations (head yaw/pitch on body/main) moved to Pmt02EntityRenderer.adjustModelBonesForRender (GeckoLib 5)
 }

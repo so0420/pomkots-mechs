@@ -1,69 +1,47 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.renderer.scan;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import net.minecraft.client.renderer.RenderType;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.LayeringTransform;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
-import java.util.OptionalDouble;
+import java.util.Optional;
 
-public final class ScanRenderTypes extends RenderType {
+/** PORT-NOTE(26.3): RenderType can no longer be subclassed; the composite states are now RenderPipelines. */
+public final class ScanRenderTypes {
 
-    private ScanRenderTypes(
-            String name,
-            VertexFormat format,
-            VertexFormat.Mode mode,
-            int bufferSize,
-            boolean affectsCrumbling,
-            boolean sortOnUpload,
-            Runnable setupState,
-            Runnable clearState
-    ) {
-        super(
-                name,
-                format,
-                mode,
-                bufferSize,
-                affectsCrumbling,
-                sortOnUpload,
-                setupState,
-                clearState
-        );
+    /** 1.20.1 LineStateShard width of SCAN_HIGHLIGHT_LINES; now a per-vertex attribute. */
+    public static final float SCAN_HIGHLIGHT_LINE_WIDTH = 2.0F;
+
+    private ScanRenderTypes() {
     }
 
+    // POSITION_COLOR quads, TRANSLUCENT, NO_CULL, LEQUAL depth test, COLOR_WRITE only, sorted:
+    // identical to the vanilla DEBUG_QUADS pipeline (reverse-Z GEQUAL, no depth write).
     public static final RenderType SCAN_DOME =
             RenderType.create(
                     "pomkotsmechs_scan_dome",
-                    DefaultVertexFormat.POSITION_COLOR,
-                    VertexFormat.Mode.QUADS,
-                    65536,
-                    false,
-                    true,
-                    CompositeState.builder()
-                            // ここが重要
-                            .setShaderState(POSITION_COLOR_SHADER)
-                            .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                            .setCullState(NO_CULL)
-                            .setDepthTestState(LEQUAL_DEPTH_TEST)
-                            .setWriteMaskState(COLOR_WRITE)
-                            .createCompositeState(false)
+                    RenderSetup.builder(RenderPipelines.DEBUG_QUADS).sortOnUpload().createRenderSetup()
             );
+
+    // lines shader, VIEW_OFFSET_Z_LAYERING, TRANSLUCENT, NO_DEPTH_TEST, NO_CULL, COLOR_WRITE
+    public static final RenderPipeline SCAN_HIGHLIGHT_LINES_PIPELINE = RenderPipelines.register(
+            RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
+                    .withLocation(PomkotsMechs.id("pipeline/scan_highlight_lines"))
+                    .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+                    .withDepthStencilState(Optional.empty())
+                    .withCull(false)
+                    .build());
 
     public static final RenderType SCAN_HIGHLIGHT_LINES =
             RenderType.create(
                     "pomkotsmechs_scan_highlight_lines",
-                    DefaultVertexFormat.POSITION_COLOR_NORMAL,
-                    VertexFormat.Mode.LINES,
-                    256,
-                    false,
-                    false,
-                    CompositeState.builder()
-                            .setShaderState(RENDERTYPE_LINES_SHADER)
-                            .setLineState(new LineStateShard(OptionalDouble.of(2D)))
-                            .setLayeringState(VIEW_OFFSET_Z_LAYERING)
-                            .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                            .setDepthTestState(NO_DEPTH_TEST)
-                            .setCullState(NO_CULL)
-                            .setWriteMaskState(COLOR_WRITE)
-                            .createCompositeState(false)
+                    RenderSetup.builder(SCAN_HIGHLIGHT_LINES_PIPELINE)
+                            .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING)
+                            .createRenderSetup()
             );
 }

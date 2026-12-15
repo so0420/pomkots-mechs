@@ -7,7 +7,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 
 public class BulletGrenadeLargeEntityRenderer extends SimpleProjectileRenderer<BulletGrenadeLargeEntity> {
     public BulletGrenadeLargeEntityRenderer(EntityRendererProvider.Context context) {
-        super(context, new SimpleProjectileModel<>(SimpleProjectileModel.grenadeLayer().bakeRoot()),
+        super(context, new SimpleProjectileModel(SimpleProjectileModel.grenadeLayer().bakeRoot()),
                 PomkotsMechs.id("textures/entity/grenade.png"), BulletGrenadeLargeEntity.scale, false);
     }
 }

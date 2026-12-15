@@ -7,9 +7,6 @@ import grcmcs.minecraft.mods.pomkotsmechs.client.model.parts.weapons.TenpouItemM
 import grcmcs.minecraft.mods.pomkotsmechs.client.renderer.parts.BasePartsItemRenderer;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.weapons.KagenobuItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.weapons.TenpouItem;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
 
 public class TenpouItemRenderer extends BasePartsItemRenderer.Weapon<TenpouItem> {
     public TenpouItemRenderer() {

@@ -1,11 +1,11 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.model.cockpit;
 
-import software.bernie.geckolib.core.animatable.GeoAnimatable;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.util.GeckoLibUtil;
 
 public class CockpitHudAnimatable implements GeoAnimatable {
 
@@ -13,7 +13,7 @@ public class CockpitHudAnimatable implements GeoAnimatable {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "attack", 2, event -> {
+        controllers.add(new AnimationController<CockpitHudAnimatable>("attack", 2, event -> {
             return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation.cockpit.idle"));
         }));
     }
@@ -23,8 +23,5 @@ public class CockpitHudAnimatable implements GeoAnimatable {
         return geoCache;
     }
 
-    @Override
-    public double getTick(Object object) {
-        return 0;
-    }
+    // PORT-NOTE(26.3): GeckoLib 5 has no getTick(Object); the frozen tick (0) is set by CockpitHudRenderer.addRenderData.
 }

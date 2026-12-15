@@ -2,8 +2,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.model.projectile;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom.GiantTomahawkEntity;
-import net.minecraft.client.model.EntityModel;
+import grcmcs.minecraft.mods.pomkotsmechs.client.renderer.projectile.SimpleProjectileRenderer;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -14,7 +13,8 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.resources.Identifier;
 
-public class GiantTomahawkModel extends EntityModel<GiantTomahawkEntity> {
+// PORT-NOTE(26.3): no longer an EntityModel (that now needs a render state); see SimpleProjectileRenderer.ProjectileModel.
+public class GiantTomahawkModel implements SimpleProjectileRenderer.ProjectileModel {
     public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath("modid", "giant_tomahawk"), "main");
     private final ModelPart root;
 	private final ModelPart heat_saber;
@@ -78,11 +78,7 @@ public class GiantTomahawkModel extends EntityModel<GiantTomahawkEntity> {
 	}
 
     @Override
-    public void setupAnim(GiantTomahawkEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-    }
-
-    @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
-        root.render(poseStack, buffer, packedLight, packedOverlay, red, green, blue, alpha);
+    public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, int color) {
+        root.render(poseStack, buffer, packedLight, packedOverlay, color);
     }
 }

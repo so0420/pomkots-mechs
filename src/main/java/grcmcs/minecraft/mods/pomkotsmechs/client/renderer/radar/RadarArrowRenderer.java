@@ -1,18 +1,24 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.renderer.radar;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.math.Axis;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.items.datapad.PomkotsDatapadItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.radar.PomkotsRadarItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.radar.RadarTarget;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderStateShard;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -25,31 +31,36 @@ import java.lang.ref.WeakReference;
 import java.util.*;
 
 public class RadarArrowRenderer {
+    // PORT-NOTE(26.3): RenderStateShard composites became registered RenderPipelines.
+    // lines shader (POSITION_COLOR_NORMAL_LINE_WIDTH), translucent, NO_DEPTH_TEST, NO_CULL, sorted
+    public static final RenderPipeline WIREFRAME_PIPELINE = RenderPipelines.register(
+            RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
+                    .withLocation(PomkotsMechs.id("pipeline/radar_arrow_wireframe"))
+                    .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+                    .withDepthStencilState(Optional.empty())
+                    .withCull(false)
+                    .build());
+
     public static final RenderType WIREFRAME = RenderType.create(
             "radar_arrow_wireframe",
-            DefaultVertexFormat.POSITION_COLOR_NORMAL,  // LINESはNORMAL必須
-            VertexFormat.Mode.LINES,
-            131072, false, true,
-            RenderType.CompositeState.builder()
-                    .setShaderState(RenderStateShard.RENDERTYPE_LINES_SHADER)
-                    .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
-                    .setDepthTestState(RenderStateShard.NO_DEPTH_TEST)
-                    .setCullState(RenderStateShard.NO_CULL)
-                    .setLineState(new RenderStateShard.LineStateShard(OptionalDouble.of(4.0))) // 線の太さ
-                    .createCompositeState(false)
+            RenderSetup.builder(WIREFRAME_PIPELINE).sortOnUpload().createRenderSetup()
     );
+
+    // 線の太さ (was LineStateShard(4.0); now a per-vertex attribute)
+    private static final float WIREFRAME_LINE_WIDTH = 4.0F;
+
+    // POSITION_COLOR, TRIANGLES, translucent, LEQUAL depth test (reverse-Z: GEQUAL) with depth write, CULL, sorted
+    public static final RenderPipeline TRIANGLE_PIPELINE = RenderPipelines.register(
+            RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+                    .withLocation(PomkotsMechs.id("pipeline/radar_cone"))
+                    .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+                    .withDepthStencilState(DepthStencilState.DEFAULT)
+                    .withCull(true)
+                    .build());
 
     public static final RenderType TRIANGLE = RenderType.create(
             "radar_cone",
-            DefaultVertexFormat.POSITION_COLOR,
-            VertexFormat.Mode.TRIANGLES,
-            131072, false, true,
-            RenderType.CompositeState.builder()
-                    .setShaderState(RenderStateShard.POSITION_COLOR_SHADER)
-                    .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
-                    .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
-                    .setCullState(RenderStateShard.CULL)
-                    .createCompositeState(false)
+            RenderSetup.builder(TRIANGLE_PIPELINE).sortOnUpload().createRenderSetup()
     );
 
     // 矢印の色（RGBA）
@@ -66,7 +77,7 @@ public class RadarArrowRenderer {
 
     public static void onRenderWorld(
             PoseStack poseStack,
-            MultiBufferSource.BufferSource bufferSource,
+            SubmitNodeCollector collector,
             Camera camera,
             float partialTick
     ) {
@@ -86,7 +97,7 @@ public class RadarArrowRenderer {
 
         if (target == null) return;
 
-        Vec3 camPos    = camera.getPosition();
+        Vec3 camPos    = camera.position();
         Vec3 centerPos = player.getPosition(partialTick);
         Vec3 targetPos = resolveTargetPos(target, mc.level, partialTick);
 
@@ -104,12 +115,14 @@ public class RadarArrowRenderer {
             );
 
             // カメラに向かせる（ビルボード）
-            poseStack.mulPose(camera.rotation());
+            // PORT-NOTE(26.3): the 26.3 camera rotation is the 1.20.1 one x rotY(180); turn back for the same frame.
+            poseStack.rotate(camera.rotation());
+            poseStack.rotateDegrees(Axis.YP, 180.0F);
 
             poseStack.scale(0.5f, 0.5f, 0.5f);
 
-            VertexConsumer vc = bufferSource.getBuffer(WIREFRAME);
-            renderCross(vc, poseStack.last(), 255, 80, 80, blinkAlpha);
+            collector.submitCustomGeometry(poseStack, WIREFRAME, (pose, vc) ->
+                    renderCross(vc, pose, 255, 80, 80, blinkAlpha));
 
             poseStack.popPose();
 
@@ -141,12 +154,12 @@ public class RadarArrowRenderer {
             alignToDirection(poseStack, dir);
 
             float rotation = (float)(time / 20.0 * Math.PI); // 1秒で180°
-            poseStack.mulPose(new Quaternionf().rotateZ(rotation));
+            poseStack.rotate(new Quaternionf().rotateZ(rotation));
 
             poseStack.scale(scale, scale, scale);
 
-            VertexConsumer vc = bufferSource.getBuffer(TRIANGLE);
-            renderCone(vc, poseStack.last(), COLOR_R, COLOR_G, COLOR_B, COLOR_A);
+            collector.submitCustomGeometry(poseStack, TRIANGLE, (pose, vc) ->
+                    renderCone(vc, pose, COLOR_R, COLOR_G, COLOR_B, COLOR_A));
 
             poseStack.popPose();
         }
@@ -166,14 +179,14 @@ public class RadarArrowRenderer {
         if (axisLen < 1e-6) {
             // ほぼ同方向 or 真逆
             if (direction.z < 0) {
-                poseStack.mulPose(new Quaternionf().rotateY((float) Math.PI));
+                poseStack.rotate(new Quaternionf().rotateY((float) Math.PI));
             }
             return;
         }
 
         double angle = Math.acos(Mth.clamp(from.dot(direction), -1.0, 1.0));
         Vec3 normalizedAxis = axis.normalize();
-        poseStack.mulPose(new Quaternionf().rotateAxis(
+        poseStack.rotate(new Quaternionf().rotateAxis(
                 (float) angle,
                 (float) normalizedAxis.x,
                 (float) normalizedAxis.y,
@@ -209,8 +222,8 @@ public class RadarArrowRenderer {
         float len = (float) Math.sqrt(nx*nx + ny*ny + nz*nz);
         nx /= len; ny /= len; nz /= len;
 
-        vc.vertex(pose.pose(), x1, y1, z1).color(r, g, b, a).normal(pose.normal(), nx, ny, nz).endVertex();
-        vc.vertex(pose.pose(), x2, y2, z2).color(r, g, b, a).normal(pose.normal(), nx, ny, nz).endVertex();
+        vc.addVertex(pose, x1, y1, z1).setColor(r, g, b, a).setNormal(pose, nx, ny, nz).setLineWidth(WIREFRAME_LINE_WIDTH);
+        vc.addVertex(pose, x2, y2, z2).setColor(r, g, b, a).setNormal(pose, nx, ny, nz).setLineWidth(WIREFRAME_LINE_WIDTH);
     }
 
     private static void renderCone(
@@ -245,9 +258,9 @@ public class RadarArrowRenderer {
         g = (int)(g * brightness);
         b = (int)(b * brightness);
 
-        vc.vertex(pose.pose(), x1, y1, z1).color(r, g, b, a).endVertex();
-        vc.vertex(pose.pose(), x2, y2, z2).color(r, g, b, a).endVertex();
-        vc.vertex(pose.pose(), x3, y3, z3).color(r, g, b, a).endVertex();
+        vc.addVertex(pose, x1, y1, z1).setColor(r, g, b, a);
+        vc.addVertex(pose, x2, y2, z2).setColor(r, g, b, a);
+        vc.addVertex(pose, x3, y3, z3).setColor(r, g, b, a);
     }
 
     private static final Map<UUID, WeakReference<Entity>> entityCache = new HashMap<>();
@@ -276,7 +289,7 @@ public class RadarArrowRenderer {
 
         // 検索実行
         Entity found = level.getEntitiesOfClass(Entity.class,
-                new AABB(level.getSharedSpawnPos()).inflate(999999),
+                new AABB(level.getRespawnData().pos()).inflate(999999),
                 en -> en.getUUID().equals(e.uuid())
         ).stream().findFirst().orElse(null);
 

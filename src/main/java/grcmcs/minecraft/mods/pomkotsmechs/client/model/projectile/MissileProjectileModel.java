@@ -3,7 +3,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.model.projectile;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import net.minecraft.client.model.EntityModel;
+import grcmcs.minecraft.mods.pomkotsmechs.client.renderer.projectile.SimpleProjectileRenderer;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
@@ -11,10 +11,9 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
 
 /** Lightweight missile body plus a procedurally animated, full-bright exhaust. */
-public class MissileProjectileModel<T extends Entity> extends EntityModel<T> {
+public class MissileProjectileModel implements SimpleProjectileRenderer.ProjectileModel {
     private static final float FLAME_U0 = 46.0F / 64.0F;
     private static final float FLAME_U1 = 58.0F / 64.0F;
     private static final float FLAME_V0 = 29.5F / 64.0F;
@@ -39,18 +38,13 @@ public class MissileProjectileModel<T extends Entity> extends EntityModel<T> {
     }
 
     @Override
-    public void setupAnim(T entity, float limbSwing, float limbSwingAmount,
-                          float ageInTicks, float netHeadYaw, float headPitch) {
-    }
-
-    @Override
     public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight,
-                               int packedOverlay, float red, float green, float blue, float alpha) {
+                               int packedOverlay, int color) {
         poseStack.pushPose();
         // The original Gecko model's body UV faces the opposite local Z direction.
         // Flip only the body; the procedural exhaust is already on the correct tail.
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
-        body.render(poseStack, buffer, packedLight, packedOverlay, red, green, blue, alpha);
+        poseStack.rotateDegrees(Axis.YP, 180.0F);
+        body.render(poseStack, buffer, packedLight, packedOverlay, color);
         poseStack.popPose();
     }
 
@@ -78,11 +72,11 @@ public class MissileProjectileModel<T extends Entity> extends EntityModel<T> {
         poseStack.pushPose();
         // The missile model points toward +Z, so the exhaust starts at the -Z tail.
         poseStack.translate(-0.5F / 16.0F, 0.0F, -4.0F / 16.0F);
-        poseStack.mulPose(Axis.ZP.rotationDegrees(rotation));
+        poseStack.rotateDegrees(Axis.ZP, rotation);
 
         for (int i = 0; i < 4; i++) {
             poseStack.pushPose();
-            poseStack.mulPose(Axis.ZP.rotationDegrees(i * 45.0F));
+            poseStack.rotateDegrees(Axis.ZP, i * 45.0F);
             drawFlameQuad(poseStack.last(), buffer,
                     FLAME_HALF_WIDTH * widthScale,
                     FLAME_BASE_LENGTH * lengthScale,
@@ -108,12 +102,11 @@ public class MissileProjectileModel<T extends Entity> extends EntityModel<T> {
 
     private static void vertex(VertexConsumer buffer, PoseStack.Pose pose,
                                float x, float y, float z, float u, float v, int light) {
-        buffer.vertex(pose.pose(), x, y, z)
-                .color(1.0F, 1.0F, 1.0F, 1.0F)
-                .uv(u, v)
-                .overlayCoords(OverlayTexture.NO_OVERLAY)
-                .uv2(light)
-                .normal(pose.normal(), 0.0F, 1.0F, 0.0F)
-                .endVertex();
+        buffer.addVertex(pose, x, y, z)
+                .setColor(1.0F, 1.0F, 1.0F, 1.0F)
+                .setUv(u, v)
+                .setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(light)
+                .setNormal(pose, 0.0F, 1.0F, 0.0F);
     }
 }

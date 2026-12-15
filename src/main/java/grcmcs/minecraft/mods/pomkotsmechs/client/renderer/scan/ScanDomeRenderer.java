@@ -2,8 +2,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.renderer.scan;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import org.joml.Matrix4f;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 
 public final class ScanDomeRenderer {
 
@@ -15,7 +14,7 @@ public final class ScanDomeRenderer {
 
     public static void render(
             PoseStack poseStack,
-            MultiBufferSource bufferSource,
+            SubmitNodeCollector collector,
             float radius,
             float alphaMultiplier
     ) {
@@ -24,13 +23,19 @@ public final class ScanDomeRenderer {
             return;
         }
 
-        VertexConsumer consumer =
-                bufferSource.getBuffer(
-                        ScanRenderTypes.SCAN_DOME
-                );
+        collector.submitCustomGeometry(
+                poseStack,
+                ScanRenderTypes.SCAN_DOME,
+                (pose, consumer) -> renderSphere(consumer, pose, radius, alphaMultiplier)
+        );
+    }
 
-        Matrix4f matrix = poseStack.last().pose();
-
+    private static void renderSphere(
+            VertexConsumer consumer,
+            PoseStack.Pose matrix,
+            float radius,
+            float alphaMultiplier
+    ) {
         float red = 0.10F;
         float green = 1.00F;
         float blue = 0.30F;
@@ -117,7 +122,7 @@ public final class ScanDomeRenderer {
 
     private static void addSphereVertex(
             VertexConsumer consumer,
-            Matrix4f matrix,
+            PoseStack.Pose matrix,
             float radius,
             double latitude,
             double longitude,
@@ -145,8 +150,7 @@ public final class ScanDomeRenderer {
                         * Math.sin(longitude)
         );
 
-        consumer.vertex(matrix, x, y, z)
-                .color(red, green, blue, alpha)
-                .endVertex();
+        consumer.addVertex(matrix, x, y, z)
+                .setColor(red, green, blue, alpha);
     }
 }

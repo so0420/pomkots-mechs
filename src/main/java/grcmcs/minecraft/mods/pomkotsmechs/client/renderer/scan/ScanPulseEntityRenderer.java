@@ -3,23 +3,18 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.renderer.scan;
 import com.mojang.blaze3d.vertex.PoseStack;
 import grcmcs.minecraft.mods.pomkotsmechs.misc.scan.ScanPulseEntity;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.Identifier;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 
 public class ScanPulseEntityRenderer
-        extends EntityRenderer<ScanPulseEntity> {
-
-    private static final Identifier EMPTY_TEXTURE =
-            Identifier.fromNamespaceAndPath(
-                    "pomkotsmechs",
-                    "textures/misc/empty.png"
-            );
+        extends EntityRenderer<ScanPulseEntity, ScanPulseEntityRenderer.State> {
 
     public ScanPulseEntityRenderer(
             EntityRendererProvider.Context context
@@ -27,24 +22,46 @@ public class ScanPulseEntityRenderer
         super(context);
     }
 
+    public static class State extends EntityRenderState {
+        public boolean visible;
+        public float radius;
+        public float maxRadius;
+    }
+
     @Override
-    public void render(
+    public State createRenderState() {
+        return new State();
+    }
+
+    @Override
+    public void extractRenderState(
             ScanPulseEntity pulse,
-            float entityYaw,
-            float partialTick,
-            PoseStack poseStack,
-            MultiBufferSource bufferSource,
-            int packedLight
+            State state,
+            float partialTick
     ) {
+        super.extractRenderState(pulse, state, partialTick);
+
         Player localPlayer = Minecraft.getInstance().player;
 
-        if (localPlayer == null
-                || !pulse.isVisibleTo(localPlayer)) {
+        state.visible = localPlayer != null
+                && pulse.isVisibleTo(localPlayer);
+        state.radius = pulse.getRadius(partialTick);
+        state.maxRadius = pulse.getMaxRadius();
+    }
+
+    @Override
+    public void submit(
+            State state,
+            PoseStack poseStack,
+            SubmitNodeCollector collector,
+            CameraRenderState camera
+    ) {
+        if (!state.visible) {
             return;
         }
 
-        float radius = pulse.getRadius(partialTick);
-        float maxRadius = pulse.getMaxRadius();
+        float radius = state.radius;
+        float maxRadius = state.maxRadius;
 
         /*
          * 最大半径の80%を超えたらフェードアウト開始。
@@ -69,26 +86,17 @@ public class ScanPulseEntityRenderer
 
         ScanDomeRenderer.render(
                 poseStack,
-                bufferSource,
+                collector,
                 radius,
                 alphaMultiplier
         );
 
-        super.render(
-                pulse,
-                entityYaw,
-                partialTick,
+        super.submit(
+                state,
                 poseStack,
-                bufferSource,
-                packedLight
+                collector,
+                camera
         );
-    }
-
-    @Override
-    public Identifier getTextureLocation(
-            ScanPulseEntity entity
-    ) {
-        return EMPTY_TEXTURE;
     }
 
     @Override
@@ -97,7 +105,8 @@ public class ScanPulseEntityRenderer
             Frustum frustum,
             double cameraX,
             double cameraY,
-            double cameraZ
+            double cameraZ,
+            float partialTicks
     ) {
         Player localPlayer = Minecraft.getInstance().player;
 

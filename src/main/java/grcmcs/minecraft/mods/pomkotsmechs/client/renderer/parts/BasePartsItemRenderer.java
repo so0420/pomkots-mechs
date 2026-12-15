@@ -1,36 +1,72 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.renderer.parts;
 
+import com.geckolib.constant.dataticket.DataTicket;
+import com.geckolib.renderer.GeoItemRenderer;
+import com.geckolib.renderer.base.BoneSnapshots;
+import com.geckolib.renderer.base.GeoRenderState;
+import com.geckolib.renderer.base.RenderPassInfo;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import grcmcs.minecraft.mods.pomkotsmechs.client.geo.Bones;
 import grcmcs.minecraft.mods.pomkotsmechs.client.model.parts.BasePartsItemModel;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.BasePartsItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.CachedBoneFinder;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
-import org.joml.Vector3fc;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.cache.object.GeoBone;
-import software.bernie.geckolib.renderer.GeoItemRenderer;
+import org.jspecify.annotations.Nullable;
 
+import java.util.List;
+
+/**
+ * PORT-NOTE(26.3): GeckoLib 5 bones are immutable/shared and animated values are per-pass BoneSnapshots.
+ * The 4.x direct GeoBone copy from the mech is split in two:
+ * 1) the mech renderer calls {@link #captureMechBones} from a BoneUpdater, which stores the mech's values in its CachedBoneFinder;
+ * 2) this renderer captures the CachedBoneFinder (static item context, as in 4.x) during extraction and copies the
+ *    stored values into its own snapshots in adjustModelBonesForRender.
+ */
 public class BasePartsItemRenderer<T extends BasePartsItem> extends GeoItemRenderer<T> {
+    public static final DataTicket<CachedBoneFinder> BONE_FINDER = DataTicket.create("pomkotsmechs_parts_bone_finder", CachedBoneFinder.class);
+    public static final DataTicket<Float> NECK_POS = DataTicket.create("pomkotsmechs_parts_neck_pos", Float.class);
+    public static final DataTicket<Boolean> SHOW_LID = DataTicket.create("pomkotsmechs_parts_show_lid", Boolean.class);
+
+    /** All mech bones any part copies. */
+    private static final List<String> MECH_BONES = List.of(
+            "root", "roll", "hips", "spine", "body", "body_rot",
+            "right_shoulder", "right_upper_arm", "right_lower_arm",
+            "left_shoulder", "left_upper_arm", "left_lower_arm",
+            "right_upper_leg", "right_lower_leg", "right_foot",
+            "left_upper_leg", "left_lower_leg", "left_foot");
+
     public BasePartsItemRenderer(BasePartsItemModel model) {
         super(model);
     }
 
-    protected void copy(CachedBoneFinder mech, BakedGeoModel parts, String boneName) {
-        GeoBone m = mech.getBone(boneName);
-        var pb = parts.getBone(boneName);
+    /** Stores the mech's current bone values for the parts; call from a BoneUpdater of the mech's render pass. */
+    public static void captureMechBones(CachedBoneFinder finder, BoneSnapshots mechSnapshots) {
+        for (String name : MECH_BONES) {
+            mechSnapshots.get(name).ifPresent(m -> finder.setBoneValues(name,
+                    m.getTranslateX(), m.getTranslateY(), m.getTranslateZ(),
+                    Bones.getRotX(m), Bones.getRotY(m), Bones.getRotZ(m)));
+        }
+    }
 
-        if (pb.isPresent()) {
+    @Override
+    public void addRenderData(T animatable, @Nullable RenderData renderData, GeoRenderState renderState, float partialTick) {
+        super.addRenderData(animatable, renderData, renderState, partialTick);
+        var finder = animatable.getCachedBoneFinder();
+        if (finder != null) {
+            renderState.addGeckolibData(BONE_FINDER, finder);
+        }
+    }
+
+    protected void copy(@Nullable CachedBoneFinder mech, BoneSnapshots parts, String boneName) {
+        float[] m = mech == null ? null : mech.getBoneValues(boneName);
+        var pb = parts.get(boneName);
+
+        if (pb.isPresent() && m != null) {
             var p = pb.get();
-            p.setPosX(m.getPosX());
-            p.setPosY(m.getPosY());
-            p.setPosZ(m.getPosZ());
-            p.setRotX(m.getRotX());
-            p.setRotY(m.getRotY());
-            p.setRotZ(m.getRotZ());
+            p.setTranslation(m[0], m[1], m[2]);
+            Bones.setRotX(p, m[3]);
+            Bones.setRotY(p, m[4]);
+            Bones.setRotZ(p, m[5]);
         }
     }
 
@@ -40,39 +76,39 @@ public class BasePartsItemRenderer<T extends BasePartsItem> extends GeoItemRende
         }
 
         @Override
-        public void preApplyRenderLayers(PoseStack poseStack, T animatable, BakedGeoModel model, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
-            var parent = animatable.getCachedBoneFinder();
-            if (parent != null) {
-//                copy(parent, model, "root");
-                copy(parent, model, "roll");
-                copy(parent, model, "hips");
-                copy(parent, model, "spine");
-                copy(parent, model, "body");
-                copy(parent, model, "body_rot");
+        public void addRenderData(T animatable, @Nullable RenderData renderData, GeoRenderState renderState, float partialTick) {
+            super.addRenderData(animatable, renderData, renderState, partialTick);
+            var parentEntity = animatable.getParentEntity();
+            float neckPos = 0;
+            if (parentEntity != null && parentEntity.getBodyParts().getItem() instanceof BasePartsItem.Body body) {
+                neckPos = body.getNeckPos();
             }
-
-            super.preApplyRenderLayers(poseStack, animatable, model, renderType, bufferSource, buffer, partialTick, packedLight, packedOverlay);
+            renderState.addGeckolibData(NECK_POS, neckPos);
         }
 
         @Override
-        public void actuallyRender(PoseStack poseStack, T animatable, BakedGeoModel model, RenderType renderType,
-                                   MultiBufferSource bufferSource, VertexConsumer buffer, boolean isReRender, float partialTick,
-                                   int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
-            var parentEntity = animatable.getParentEntity();
-            if (parentEntity != null && parentEntity.getBodyParts().getItem() instanceof BasePartsItem.Body body && body.getNeckPos() != 0) {
-                poseStack.pushPose();
+        public void adjustModelBonesForRender(RenderPassInfo<GeoRenderState> renderPassInfo, BoneSnapshots snapshots) {
+            var parent = renderPassInfo.getGeckolibData(BONE_FINDER);
+            if (parent != null) {
+//                copy(parent, snapshots, "root");
+                copy(parent, snapshots, "roll");
+                copy(parent, snapshots, "hips");
+                copy(parent, snapshots, "spine");
+                copy(parent, snapshots, "body");
+                copy(parent, snapshots, "body_rot");
+            }
 
-                poseStack.translate(0, body.getNeckPos(), 0);
+            super.adjustModelBonesForRender(renderPassInfo, snapshots);
+        }
 
-                super.actuallyRender(poseStack, animatable, model, renderType,
-                        bufferSource, buffer, isReRender, partialTick,
-                        packedLight, packedOverlay, red, green, blue, alpha);
+        @Override
+        public void adjustRenderPose(RenderPassInfo<GeoRenderState> renderPassInfo) {
+            super.adjustRenderPose(renderPassInfo);
 
-                poseStack.popPose();
-            } else {
-                super.actuallyRender(poseStack, animatable, model, renderType,
-                        bufferSource, buffer, isReRender, partialTick,
-                        packedLight, packedOverlay, red, green, blue, alpha);
+            float neckPos = renderPassInfo.getOrDefaultGeckolibData(NECK_POS, 0f);
+            if (neckPos != 0) {
+                PoseStack poseStack = renderPassInfo.poseStack();
+                poseStack.translate(0, neckPos, 0);
             }
         }
     }
@@ -83,25 +119,32 @@ public class BasePartsItemRenderer<T extends BasePartsItem> extends GeoItemRende
         }
 
         @Override
-        public void preApplyRenderLayers(PoseStack poseStack, T animatable, BakedGeoModel model, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
-            var parent = animatable.getCachedBoneFinder();
-            if (parent != null) {
-                copy(parent, model, "root");
-                copy(parent, model, "roll");
-                copy(parent, model, "hips");
-                copy(parent, model, "spine");
-                copy(parent, model, "body");
-                copy(parent, model, "body_rot");
-            }
-
+        public void addRenderData(T animatable, @Nullable RenderData renderData, GeoRenderState renderState, float partialTick) {
+            super.addRenderData(animatable, renderData, renderState, partialTick);
             var pe = animatable.getParentEntity();
             var showLid = pe != null && pe.getHeadParts().getItem() instanceof BasePartsItem.Head head && head.isFullCovered();
-            var lid = model.getBone("body_lid");
-            if (lid.isPresent()) {
-                lid.get().setHidden(!showLid);
+            renderState.addGeckolibData(SHOW_LID, showLid);
+        }
+
+        @Override
+        public void adjustModelBonesForRender(RenderPassInfo<GeoRenderState> renderPassInfo, BoneSnapshots snapshots) {
+            var parent = renderPassInfo.getGeckolibData(BONE_FINDER);
+            if (parent != null) {
+                copy(parent, snapshots, "root");
+                copy(parent, snapshots, "roll");
+                copy(parent, snapshots, "hips");
+                copy(parent, snapshots, "spine");
+                copy(parent, snapshots, "body");
+                copy(parent, snapshots, "body_rot");
             }
 
-            super.preApplyRenderLayers(poseStack, animatable, model, renderType, bufferSource, buffer, partialTick, packedLight, packedOverlay);
+            var showLid = renderPassInfo.getOrDefaultGeckolibData(SHOW_LID, false);
+            var lid = snapshots.get("body_lid");
+            if (lid.isPresent()) {
+                Bones.setHidden(lid.get(), !showLid);
+            }
+
+            super.adjustModelBonesForRender(renderPassInfo, snapshots);
         }
     }
 
@@ -111,24 +154,24 @@ public class BasePartsItemRenderer<T extends BasePartsItem> extends GeoItemRende
         }
 
         @Override
-        public void preApplyRenderLayers(PoseStack poseStack, T animatable, BakedGeoModel model, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
-            var parent = animatable.getCachedBoneFinder();
+        public void adjustModelBonesForRender(RenderPassInfo<GeoRenderState> renderPassInfo, BoneSnapshots snapshots) {
+            var parent = renderPassInfo.getGeckolibData(BONE_FINDER);
             if (parent != null) {
-//                copy(parent, model, "root");
-                copy(parent, model, "roll");
-                copy(parent, model, "hips");
-                copy(parent, model, "spine");
-                copy(parent, model, "body");
-                copy(parent, model, "body_rot");
-                copy(parent, model, "right_shoulder");
-                copy(parent, model, "right_upper_arm");
-                copy(parent, model, "right_lower_arm");
-                copy(parent, model, "left_shoulder");
-                copy(parent, model, "left_upper_arm");
-                copy(parent, model, "left_lower_arm");
+//                copy(parent, snapshots, "root");
+                copy(parent, snapshots, "roll");
+                copy(parent, snapshots, "hips");
+                copy(parent, snapshots, "spine");
+                copy(parent, snapshots, "body");
+                copy(parent, snapshots, "body_rot");
+                copy(parent, snapshots, "right_shoulder");
+                copy(parent, snapshots, "right_upper_arm");
+                copy(parent, snapshots, "right_lower_arm");
+                copy(parent, snapshots, "left_shoulder");
+                copy(parent, snapshots, "left_upper_arm");
+                copy(parent, snapshots, "left_lower_arm");
             }
 
-            super.preApplyRenderLayers(poseStack, animatable, model, renderType, bufferSource, buffer, partialTick, packedLight, packedOverlay);
+            super.adjustModelBonesForRender(renderPassInfo, snapshots);
         }
     }
 
@@ -138,21 +181,21 @@ public class BasePartsItemRenderer<T extends BasePartsItem> extends GeoItemRende
         }
 
         @Override
-        public void preApplyRenderLayers(PoseStack poseStack, T animatable, BakedGeoModel model, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
-            var parent = animatable.getCachedBoneFinder();
+        public void adjustModelBonesForRender(RenderPassInfo<GeoRenderState> renderPassInfo, BoneSnapshots snapshots) {
+            var parent = renderPassInfo.getGeckolibData(BONE_FINDER);
             if (parent != null) {
-                copy(parent, model, "root");
-                copy(parent, model, "roll");
-                copy(parent, model, "hips");
-                copy(parent, model, "right_upper_leg");
-                copy(parent, model, "right_lower_leg");
-                copy(parent, model, "right_foot");
-                copy(parent, model, "left_upper_leg");
-                copy(parent, model, "left_lower_leg");
-                copy(parent, model, "left_foot");
+                copy(parent, snapshots, "root");
+                copy(parent, snapshots, "roll");
+                copy(parent, snapshots, "hips");
+                copy(parent, snapshots, "right_upper_leg");
+                copy(parent, snapshots, "right_lower_leg");
+                copy(parent, snapshots, "right_foot");
+                copy(parent, snapshots, "left_upper_leg");
+                copy(parent, snapshots, "left_lower_leg");
+                copy(parent, snapshots, "left_foot");
             }
 
-            super.preApplyRenderLayers(poseStack, animatable, model, renderType, bufferSource, buffer, partialTick, packedLight, packedOverlay);
+            super.adjustModelBonesForRender(renderPassInfo, snapshots);
         }
     }
 
@@ -162,10 +205,8 @@ public class BasePartsItemRenderer<T extends BasePartsItem> extends GeoItemRende
         }
 
         @Override
-        public void actuallyRender(PoseStack poseStack, T animatable, BakedGeoModel model, RenderType renderType,
-                                   MultiBufferSource bufferSource, VertexConsumer buffer, boolean isReRender, float partialTick,
-                                   int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
-            super.actuallyRender(poseStack, animatable, model, renderType, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
+        public void adjustModelBonesForRender(RenderPassInfo<GeoRenderState> renderPassInfo, BoneSnapshots snapshots) {
+            super.adjustModelBonesForRender(renderPassInfo, snapshots);
 
             // マズルフラッシュの位置をモデル位置と同期したいんだけど、なんか上手く動かないので無効化。getWorldPositionが常に0ってどういうことだ…。
 //            var mech = animatable.getParentEntity();

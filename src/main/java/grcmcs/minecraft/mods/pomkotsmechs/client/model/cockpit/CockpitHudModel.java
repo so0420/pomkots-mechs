@@ -1,8 +1,9 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.model.cockpit;
 
+import com.geckolib.model.GeoModel;
+import com.geckolib.renderer.base.GeoRenderState;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import net.minecraft.resources.Identifier;
-import software.bernie.geckolib.model.GeoModel;
 
 public class CockpitHudModel extends GeoModel<CockpitHudAnimatable> {
     @Override
@@ -11,12 +12,12 @@ public class CockpitHudModel extends GeoModel<CockpitHudAnimatable> {
     }
 
     @Override
-    public Identifier getModelResource(CockpitHudAnimatable animatable) {
+    public Identifier getModelResource(GeoRenderState renderState) {
         return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "cockpit");
     }
 
     @Override
-    public Identifier getTextureResource(CockpitHudAnimatable animatable) {
+    public Identifier getTextureResource(GeoRenderState renderState) {
         return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/cockpit/cockpit.png");
     }
 }
