@@ -1,0 +1,509 @@
+# 04. 적·전투 (E-xx)
+
+> 기준: 브랜치 `1.20.1` (커밋 `d3b3f76`, mod 0.0.1-alpha.8, MC 1.20.1). 범례와 결과 기록 방법은 [README](README.md) 참고.
+> 기대 결과는 **코드 분석 기반**이며 1.20.1 실기 확인 전이다. 이 파일 끝의 "기준선 메모"는 현재 코드의 버그성 동작으로, 업그레이드 후 회귀로 오인하지 말 것.
+
+## 적·전투 (E) — 몬스터/보스/투사체/AI 파일럿/파티클
+
+> 공통 전제: 별도 언급이 없으면 **서바이벌 모드**에서 테스트한다. 일부 타겟팅 goal(NearestEntityTargetGoal, NearestAttackableTargetGoal)은 크리에이티브 플레이어를 대상에서 뺀다. 소환은 `/summon pomkotsmechs:<id> ~ ~ ~10` 형식을 쓴다. 보스 본체는 /kill 외의 피해를 무시한다. 보스 피해 테스트는 `/damage @e[type=pomkotsmechs:hitbox_pmb03,sort=nearest,limit=1] <양> minecraft:generic`처럼 **히트박스 엔티티**를 대상으로 한다. 히트박스 매핑: pmb01mk2/03/04/05/07 → hitbox_pmb03, pmb02 → hitbox_pmb02, pmb06 → hitbox_pmb06, pmb08 → hitbox_pmb08. NBT 키 접두사는 모두 `pomkotsmechs`이다(PomkotsMechs.nbtName).
+
+### 등록·획득·소환
+- [ ] **E-01 보스 스폰알 9종** 🟡
+  - 준비: `/give @s pomkotsmechs:pmb01_spawn_egg`, `pmb01mk2_spawn_egg`, `pmb02_spawn_egg` ~ `pmb08_spawn_egg`
+  - 절차: 크리에이티브 탭 "Pomkots Mechs"에 알이 보이는지 확인한다. 각 알로 평지에 우클릭해 소환한다.
+  - 기대: 각각 pmb01(레거시), pmb01mk2, pmb02~08 엔티티가 생성된다. 알 색과 아이콘이 정상이어야 한다(ArchitecturySpawnEggItem).
+- [ ] **E-02 소형 몹 스폰알 10종** 🟡
+  - 준비: `/give @s pomkotsmechs:pms01_spawn_egg` ~ `pms10_spawn_egg`
+  - 절차: 각 알을 땅에 사용한다.
+  - 기대: pms01~pms10이 생성된다. 크기: pms01~05 0.9×3, pms06~08 0.9×5, pms09·10 0.9×3(F3+B로 확인).
+- [ ] **E-03 알 없는 엔티티 /summon 소환** 🟢
+  - 준비: OP 권한
+  - 절차: /summon으로 다음을 차례로 소환한다. 몹: `pmss01`, `pmss02`, `pmss03`, `pmc01`, `pmc02`, `pmt01`~`pmt04`, `pmb99`. NPC: `mech_pilot`, `karan`. 히트박스·투사체: `hitbox1`, `hitbox2`, `alert`, `alertred`, `bossbox`, `plate`, `kujira`.
+  - 기대: 모두 "Unknown entity" 없이 생성된다. 크리에이티브 탭에는 이 엔티티들의 알이 없다. mech_pilot와 arena_receptionist 알은 등록은 되어 있지만 탭에서 주석 처리되어 `/give`로만 얻을 수 있다.
+- [ ] **E-04 자연 스폰 / 스폰 배치 규칙** 🟡
+  - 준비: 새 월드(서바이벌), 몬스터 스폰 허용
+  - 절차: 여러 바이옴을 밤낮으로 몇 분씩 돌아다닌다. `/execute if entity @e[type=pomkotsmechs:pms01]`로 확인한다.
+  - 기대: 바이옴 자연 스폰 코드가 없으므로 자연 스폰되지 않아야 한다(현행). SpawnPlacements는 pms01~05에만 ON_GROUND로 등록되어 있고, checkSpawnRules는 항상 true이다.
+- [ ] **E-05 MechCapsule 프리셋으로 적 소환** 🟡
+  - 준비: 크리에이티브 탭에서 "Pmb01Mk2" ~ "Pmb99", "Pms01" ~ "Pms10" 메크 캡슐 템플릿을 꺼낸다(MechCapsuleItem.buildPreset).
+  - 절차: 캡슐을 던져 착탄시킨다.
+  - 기대: 프리셋 ID(pmb03, pmb99, pms01 등)의 엔티티가 착탄 지점에 생성된다. 아이템 NBT(PrimaryColor/SecondaryColor 포함)가 data components로 바뀐 뒤에도 유지되는지 확인한다.
+- [ ] **E-06 enemies.json 스탯 적용** 🟡
+  - 준비: pms01, pmb03, pmt01을 각각 소환한다.
+  - 절차: `/data get entity @e[type=pomkotsmechs:pms01,limit=1,sort=nearest] Health`와 `/attribute ... minecraft:generic.armor get`을 실행한다.
+  - 기대: HP가 pms01 75, pmb03 3840, pmt01 200이다(보스 armor 20, toughness 8). /reload 뒤에도 datapack 값(PomkotsDataPackManager)이 유지된다.
+- [ ] **E-07 속성(Attribute) 등록 차용 확인** 🟢
+  - 준비: pmb08, pms10, karan을 소환한다.
+  - 절차: `/attribute <대상> minecraft:generic.max_health get` 등을 실행한다.
+  - 기대: 크래시 없이 값이 반환된다. pmb08은 Pmb07, pms10은 Pms09, karan은 MechPilot의 attribute supplier를 쓴다(현행). 실제 HP는 enemies.json이 덮어쓴다.
+
+### 몬스터 공통 (GenericPomkotsMonster)
+- [ ] **E-08 피격 스파크·피격음** 🔴
+  - 준비: pms03을 소환한다.
+  - 절차: 검으로 몇 번 때린다.
+  - 기대: 피격 위치(투사체 중심 또는 대상 중심)에서 스파크 파티클 10개가 튀고 SE_HIT가 재생된다. hurt 시그니처가 바뀌어도(hurtServer) 피해와 파티클이 함께 동작해야 한다.
+- [ ] **E-09 사망 연출** 🟡
+  - 준비: pms01을 소환한다.
+  - 절차: 처치하거나 `/kill`을 실행한다.
+  - 기대: deathTime 10틱에 시체가 사라지고 ExplosionEntity 폭발 연출이 생긴다. 바닐라 회전 쓰러짐 애니메이션이 길게 남지 않아야 한다.
+- [ ] **E-10 물·익사 면역** 🟢
+  - 준비: 깊은 물 웅덩이
+  - 절차: pms03을 물속에 소환하고 1분 동안 지켜본다.
+  - 기대: 물에 떠밀리지 않고(isAffectedByFluids false) 공기 게이지가 줄지 않으며 익사 피해도 없다.
+- [ ] **E-11 체력·공격 배율 NBT** 🟡
+  - 준비: `/summon pomkotsmechs:pms01 ~ ~ ~5 {pomkotsmechsMonsterHealthModifier:2.0f}`
+  - 절차: Health를 조회한다. 저장 후 다시 접속해 재조회한다.
+  - 기대: 최초 1회만 75×2=150이 적용된다(AttributeInitialized 플래그). 재접속 뒤 다시 곱해지지 않는다.
+- [ ] **E-12 CoreStone PMB01로 몬스터 탑승 조종** 🔴
+  - 준비: `/give @s pomkotsmechs:corestone_pmb01`, pms01 소환
+  - 절차: 코어스톤을 들고 pms01을 우클릭해 탑승한다. WASD로 이동하고 좌클릭(스윙)을 한다.
+  - 기대: 탑승 시 몹은 NoAi가 되고 이동 입력 xxa/zza×0.5로 움직인다. 스윙하면 rideCoolTick 3 간격으로 tryAttack(점프 돌진 공격)을 한다. 26.x의 ride 입력 처리에서 검증이 필요하다.
+- [ ] **E-13 레이드 중 장애물 폭파** 🟡
+  - 준비: 설정 `enableEntityBlockDestruction=true`, 레이드 플래그 NBT
+  - 절차: `/summon pomkotsmechs:pms01 ~ ~ ~ {pomkotsmechsIsInRaid:1b}`를 실행한 뒤 벽 뒤에 플레이어가 선다.
+  - 기대: 이동이 막히면 100틱 쿨다운으로 (폭+높이)×0.9 강도의 폭발로 지형을 뚫는다. 설정이 false면 폭파하지 않는다.
+- [ ] **E-14 소형 몹 머리 위 HP 바** 🔴
+  - 준비: pms01~10, pmss01~03을 소환한다.
+  - 절차: 근거리에서 몹을 때려 HP를 줄인다.
+  - 기대: 머리 위에 폭 20짜리 흰/검 HP 바가 보이고 감소량이 반영된다. 이벤트 몹(`{pomkotsmechsIsInEvent:1b}`)은 깊이 무시(NO_DEPTH) 빨간 삼각 마커가 벽 너머로 보인다. 터렛과 캐리어에는 바가 없다.
+- [ ] **E-15 미션 태그 몹 드롭 억제 (LivingEntityMixin)** 🔴
+  - 준비: `/summon minecraft:zombie ~ ~ ~ {Tags:["pomkots_mission:test"]}`, 같은 태그의 pmb03(SuppressDeathDrops 없음) 하나와 일반 좀비 하나
+  - 절차: 셋 모두 처치한다.
+  - 기대: 태그가 붙은 비보스 Enemy는 아이템·경험치 드롭이 0이다. 일반 좀비는 정상 드롭한다. `{pomkotsmechsSuppressDeathDrops:1b}` 보스는 사망 드롭이 없다.
+
+### 보스 공통 (BaseBossEntity / BossHitBoxEntity / HateTargetGoal)
+- [ ] **E-16 소환 직후 60틱 대기** 🟢
+  - 준비: pmb03 스폰알
+  - 절차: 소환 직후 3초 동안 공격하지 않고 관찰한다.
+  - 기대: 60틱 동안 NoAi로 정지했다가 AI가 켜진다. 히트박스 엔티티(hitbox_pmb03, 12×16)는 첫 틱에 생성되어 본체를 따라다닌다(F3+B).
+- [ ] **E-17 보스는 히트박스로만 피해를 받음** 🔴
+  - 준비: pmb03 소환(서바이벌)
+  - 절차: ① 본체 대상 `/damage @e[type=pomkotsmechs:pmb03,limit=1] 100 minecraft:generic` ② 히트박스 대상 `/damage @e[type=pomkotsmechs:hitbox_pmb03,limit=1,sort=nearest] 100 minecraft:generic` ③ `/kill @e[type=pomkotsmechs:pmb03]`
+  - 기대: ①은 HP 변화가 없다. ②는 HP가 감소하고 hate가 누적된다(방어력과 배율 적용). ③은 genericKill로 즉사한다. 엔티티 hurt 시그니처 이전 후 회귀가 생기기 쉬운 지점이다.
+- [ ] **E-18 히트박스 수명과 투사체 흡수** 🟡
+  - 준비: pmb02 소환, 메크(Pmvc01)의 총기
+  - 절차: 보스 히트박스에 총탄과 미사일을 쏜다. 보스를 /kill한다. 저장 후 재접속한다.
+  - 기대: PomkotsThrowableProjectile이 히트박스에 맞으면 onHitEntityPublic으로 처리되어 보스 HP가 준다. 보스 자신이 쏜 탄은 자기 히트박스를 통과한다. 보스가 죽으면 히트박스도 사라진다. 히트박스는 저장되지 않고 재로드 때 다시 생성된다.
+- [ ] **E-19 월드 내 보스 HP·스턴 바 (바닐라 보스바 숨김)** 🔴
+  - 준비: pmb03 소환
+  - 절차: 보스를 바라보며 히트박스에 피해를 준다.
+  - 기대: 보스 머리 위(높이 오프셋 7, pmb06은 30, pmb08은 6)에 폭 40 HP 바와 스턴 게이지가 렌더링된다. 화면 상단 바닐라 보스바는 보이지 않고(setVisible(false)) 보스 음악 플래그만 켜진다. INACTIVE 상태이거나 tickCount<5이면 바를 숨긴다.
+- [ ] **E-20 HP%에 따른 페이즈 전환** 🟢
+  - 준비: pmb01mk2 소환(HP 5120)
+  - 절차: 히트박스에 /damage로 HP를 81% → 79% → 59% → 19%까지 차례로 낮추며 행동을 관찰한다.
+  - 기대: 80% 초과 P1, 60% 초과 P2, 20% 초과 P3, 그 이하 P4로 전환된다. 페이즈 조건이 붙은 기술(예: P2 grenade/upper, P4 large_missile)이 해당 페이즈부터 나온다.
+- [ ] **E-21 HP 단계 소다운 + 파편 드롭** 🟡
+  - 준비: pmb03 소환(유일하게 loot_tables/entities/pmb03.json을 가진 보스)
+  - 절차: 히트박스에 피해를 주어 HP 5단계 경계(80/60/40/20%)를 하나씩 넘긴다.
+  - 기대: 경계를 넘을 때마다 모든 goal이 멈추고 hurt(소다운) 애니메이션이 재생된다. heavy_mech armor_shard, circuit_board 등의 아이템이 1개씩 터져 나온다(픽업 지연 40틱). 설계도는 약 1/8 확률이다. 4단계에 진입할 때는 소다운이 없다. `{pomkotsmechsSuppressHealthStageDrops:1b}`이면 드롭이 없다.
+- [ ] **E-22 스턴 게이지와 스턴** 🟡
+  - 준비: pmb03 소환, 스턴 수치가 있는 탄(예: BulletGrenade stun 2~20)
+  - 절차: 스턴 포인트를 200 이상 누적시킨다.
+  - 기대: 200 도달 시 armor 0, 전기 스파크 이펙트 5초(서버→클라 패킷), hurt 다운 유지 애니메이션이 나온다. 5틱마다 5씩 회복하다가 210 부근에서 armor가 복구되고 up 애니메이션이 나온다. 평상시에는 5틱마다 1씩 감소한다.
+- [ ] **E-23 비활성 보스 기동과 "Activated!!" 타이틀** 🟡
+  - 준비: `/summon pomkotsmechs:pmb03 ~ ~ ~20 {pomkotsmechsBossActivated:0b}`
+  - 절차: 히트박스에 피해를 준다. 이어서 미션 이벤트(boss.boot/activateImmediately)로 기동한다. 다른 에이전트 영역의 미션 명령을 쓴다.
+  - 기대: INACTIVE 동안 피해가 0이고 AI가 없으며, 모델은 비활성 자세(모델의 INACTIVE 분기)이다. 기동하면 boot 98틱 + 대기 60틱 뒤 타이틀(이름) / 서브타이틀 "Activated!!"가 20/60/20틱으로 표시되고 보스 음악이 켜진다.
+- [ ] **E-24 /pomkots:reset_boss_pos 명령** 🟢
+  - 준비: pmb04 소환, UUID 확인(`/data get entity @e[type=pomkotsmechs:pmb04,limit=1] UUID`)
+  - 절차: `/pomkots:reset_boss_pos <uuid> ~ ~ ~`
+  - 기대: "Boss moved!" 메시지가 나오고 보스가 블록 중심으로 순간이동해 비활성(INACTIVE)으로 바뀐다. 잘못된 UUID면 "Entity not found"가 나온다.
+- [ ] **E-25 Hate 기반 타겟팅** 🟢
+  - 준비: pmb03 소환, 서바이벌 플레이어 2명(또는 플레이어 1 + 아이언 골렘)
+  - 절차: 보스 근처에 가만히 선다. A가 보스를 때린 뒤 B가 더 많이 때린다.
+  - 기대: 피해를 받기 전에는 공격하지 않는다(현행). 피해×2만큼 hate가 쌓이고 20틱마다 가장 높은 대상으로 타겟이 바뀐다. 거리가 멀수록 hate가 더 빨리 감소한다(최소 1, 상한 1000).
+- [ ] **E-26 Hate 대상 제외 규칙** 🟢
+  - 준비: pmb03 두 마리, pmb99 한 마리, 같은 팀 설정(`/team add t`, `/team join t <보스>`)
+  - 절차: 보스끼리 오사(誤射)가 나도록 배치한다. 같은 팀원이 보스를 때린다.
+  - 기대: 다른 BaseBossEntity는 타겟이 되지 않는다(Pmb99는 예외로 타겟 가능). 같은 팀이나 동맹은 타겟에서 제외된다.
+- [ ] **E-27 보스 지상 이동 (SimpleBossWalkGoal)** 🟢
+  - 준비: 절벽과 물가가 있는 지형, pmb03
+  - 절차: 보스를 어그로시키고 절벽 너머로 이동한다.
+  - 기대: 20~30틱 단위로 APPROACH와 CIRCLE을 번갈아 한다. 절벽과 유체 앞에서는 멈추고, maxUpStep 이내의 단차는 오른다.
+- [ ] **E-28 공중 다이브 (BossAerialDiveGoal2)** 🟢
+  - 준비: pmb03, 10블록 이상 높은 언덕
+  - 절차: 언덕 위로 올라가 보스와 높이차를 10 이상 만든다. 또는 보스를 물에 빠뜨린다.
+  - 기대: jump 애니메이션 10틱 → 20블록 상승 → 비행 → 대상 5블록 이내로 급강하하고, 착지하면 onground 액션(pmb03: 반경 10 피해 30, 넉백 2)이 나온다. 물속이면 반경 50 이내 육지를 찾아 이동한다.
+- [ ] **E-29 보스 내성** 🟢
+  - 준비: pmb04, TNT
+  - 절차: 보스 옆에서 TNT를 터뜨리고 높은 곳에서 떨어뜨린다.
+  - 기대: ignoreExplosion이라 폭발 넉백을 받지 않는다. 낙하 피해도 없다. 블록 내부 판정(checkInsideBlocks)이 무효라 블록에 끼어도 피해가 없다. 컬링 박스가 20 확장되어 화면 가장자리에서 갑자기 사라지지 않는다.
+- [ ] **E-30 보스 사망 드롭** 🔴
+  - 준비: pmb03 소환
+  - 절차: `/kill`하거나 히트박스로 처치한다.
+  - 기대: loot_tables/entities/pmb03.json(→26.x에서 loot_table/ 경로)의 red_boss_box 풀이 굴려져 드롭된다. 다른 보스는 엔티티 루트테이블이 없어 드롭이 없다(현행). 폴더 이름을 바꾼 뒤 드롭이 0이 되면 회귀이다.
+
+### 보스별 공격 패턴
+- [ ] **E-31 Pmb01mk2 근접 3종 (punch1 / punch2 / upper)** 🟢
+  - 준비: `/give @s pomkotsmechs:pmb01mk2_spawn_egg`로 소환한다. punch2를 보려면 HP를 60% 이하(P3)로 낮춘다.
+  - 절차: 보스 30블록 이내에서 근접을 유도한다.
+  - 기대: punch1은 15틱째 ±20 박스 피해 30, 넉백 2이다(쿨 40). upper(P2+)는 12틱째 EarthraiseEntity가 연쇄로 솟아 피해 30을 준다. punch2(P3+)는 15틱째 SlashEntity 12개를 방사해 각 피해 20, 넉백 2를 준다.
+- [ ] **E-32 Pmb01mk2 도약 공격 (jump_attack / aerial_attack)** 🟢
+  - 준비: pmb01mk2, HP P2 이상(aerial)과 P3 이상(jump)
+  - 절차: 50~300블록 떨어져서 aerial_attack을 유도하고, 근거리에서는 jump_attack을 유도한다.
+  - 기대: aerial_attack(쿨 200)은 4블록 도약 후 호밍하다가 35 이내에서 펀치를 날려 폭 30 박스에 피해 50, 넉백 3을 준다. jump_attack(쿨 200)은 20틱째 EarthbreakEntity(60×4)로 피해 60을 주고 위로 띄운다.
+- [ ] **E-33 Pmb01mk2 사격 5종** 🟢
+  - 준비: pmb01mk2(P4로 large_missile까지 확인)
+  - 절차: 중거리에서 관찰한다.
+  - 기대: gatling은 BulletGrenade(폭발 1, 스턴 2, 머즐 플래시)를 5회 반복한다. grenade(P2+)는 BulletGrenadeLarge(scale 5)이다. missile은 수평 MissileGenericEnemy 6발(switchTick 12), missilev는 수직 6발이다. large_missile(P4, 쿨 600)은 MissileGenericLarge로 피해 ×2, 폭발 12를 준다.
+- [ ] **E-34 Pmb02 비행 이동** 🟢
+  - 준비: `pmb02_spawn_egg`, 물이 있는 지형
+  - 절차: 보스를 어그로시킨 뒤 가까이 접근하고 멀어지기를 반복한다.
+  - 기대: 수평 40블록 이내에 6틱 이상 머무르면 이탈해 46블록 간격을 회복하고 고도를 지면/대상+12로 유지한다. 그 외에는 반경 40~100, 고도 10~30으로 선회 비행(OrbitalFly)하며 수면 위로 내려오지 않는다.
+- [ ] **E-35 Pmb02 미사일 패턴** 🟢
+  - 준비: pmb02. P2/P3 기술을 보려면 HP를 조정한다.
+  - 절차: 장시간 회피하며 관찰한다.
+  - 기대: missile_straight 8발, missile_horizontal 8발(±30°), missile_pod 2기(쿨 200), oni 계열(3, 6, 9, 12, 15, 18틱 연사)이 나온다. vertical과 straight_oni(P2+)가 추가되고, P3+에서는 missile_full(쿨 1000) 81발 돔이 나온다. 미사일 속도는 ×2.25이다.
+- [ ] **E-36 Pmb02 세이버 돌진·캐논·분열탄** 🟢
+  - 준비: pmb02, HP P3 이하
+  - 절차: 15블록 이내로 유도한다.
+  - 기대: saber_horizontal(쿨 60/105틱)은 최대 속도 9로 호밍 돌진한 뒤 피해 100(generic)을 준다. canon(P2+)은 BulletGrenade 2발(scale 3)이다. splitting(P3+, 쿨 160)은 24틱 뒤 또는 대상 40블록 이내에서 자탄 9발로 분열한다.
+- [ ] **E-37 Pmb03 전 패턴** 🟢
+  - 준비: `pmb03_spawn_egg`
+  - 절차: 근거리(20 이내)와 중거리를 번갈아 서며 P3까지 HP를 낮춘다.
+  - 기대: stomp(쿨 40)는 22틱째 ±20 박스 피해 60이다. gatling은 2발×5에 스턴 2이다. missile은 수평 8발, missilev는 6발이다. P3+에서 grenade(쿨 80) 대형 2발과 missilepod 2기가 나온다. 착지(onground) 시 반경 10에 피해 30을 준다.
+- [ ] **E-38 Pmb04 세이버 근접 / 대시 / 파동** 🟢
+  - 준비: `pmb04_spawn_egg`
+  - 절차: 30블록 이내에서 관찰한 뒤 P2로 낮춘다.
+  - 기대: saber_tate는 8틱째 근접 피해 60이다. saber_circle은 피해×2/3을 2회 준다. BossDash(속도×8)는 대상 20 이내에서 세이버로 이어진다. P2+에서 wave_horizontal(WaveHorizontalEntity 24×3, 피해 20)이 나온다.
+- [ ] **E-39 Pmb04 점프 베기·돌진 공격·기타** 🟢
+  - 준비: pmb04, HP P3 이하
+  - 절차: 거리를 바꿔가며 관찰한다.
+  - 기대: saber_jump(P2+, 쿨 80/60)는 포물선 도약 후 ±20에 피해×1.5이다. BossDashAttack(P3+, ×6)은 20블록 이내에 10틱마다 피해 60과 넉백 10을 준다. missile(P2+) 8발, missilev, gatling(P2+), saber_upper(Earthraise)가 나온다. 착지 시 피해 30이다.
+- [ ] **E-40 Pmb05 단발 레이저 (leaser_short)** 🔴
+  - 준비: `pmb05_spawn_egg`
+  - 절차: 50블록 이상 떨어져 측면으로 이동한다.
+  - 기대: 3회 연사하며 17틱째 펄스 레이저(폭 1.5, 사거리 200, 피해 60, 표시 12틱)를 쏜다. 착탄 지점에는 폭발 6 수준(scale 6 > 5라 ExplosionEntity) 폭발이 난다. 빔이 굵어졌다가(4틱) 가늘어지는(5틱) 렌더가 정상이어야 한다.
+- [ ] **E-41 Pmb05 지속 레이저 (leaser_long)** 🔴
+  - 준비: pmb05, HP P3 이하
+  - 절차: 레이저를 맞으며 원을 그리며 이동한다.
+  - 기대: 18~49틱 동안 지속 빔이 대상 위치를 5샘플 지연으로 따라온다. 피해는 60/3이며 간격마다 들어간다. 빔이 블록에 막히면 길이가 줄어든다(raycast). 빨간 halo가 렌더링된다.
+- [ ] **E-42 Pmb05 보조 패턴** 🟢
+  - 준비: pmb05
+  - 절차: 근거리 20 이내와 중거리에서 관찰한다.
+  - 기대: stomp(근거리), missile(P2+) 8발, gatling(P3+) 2발이 나온다(스턴 없음). walk 7 / dive 5 가중치로 이동한다.
+- [ ] **E-43 Pmb06 소형 몹 사출 (gen_mobs)** 🟢
+  - 준비: `pmb06_spawn_egg`(24×32 히트박스, 넓은 평지)
+  - 절차: 어그로시킨 뒤 사출된 몹을 모두 처치하고, 다음 사출을 기다린다.
+  - 기대: 쿨 200/35틱 동안 5틱 간격으로 좌우 쌍을 사출한다. 사출 세트는 spawnIndex%6 순환이다(A: pms01/03/04/05, B: pms06/07/08, C: pms02, D: pms09, E: pms08×3, F: pms05/03). 지상 몹은 닫힌 상태로 날아와 착지 20틱 뒤 열린다. 기존 사출 몹이 살아 있으면 다음 사출은 없다. 저장/재접속 뒤에도 목록(SpawnedMonstersPmb06)이 유지된다.
+- [ ] **E-44 Pmb06 사격·하도포** 🔴
+  - 준비: pmb06, HP P3 이하
+  - 절차: 중거리 이상에서 관찰한다.
+  - 기대: gatling은 BulletMachine 6발×10회(피해/2, 스턴 2, 애니메이션 없음)이다. small_canon은 2발×5이다. P2+에서 missile/vmissile 각 8발(life 150)이 나온다. P3+에서 large_canon(scale 5)과 hadoho(쿨 600/70)가 나오는데, hadoho는 높이 10.5에서 폭 3 지속 레이저를 36~73틱 동안 쏜다.
+- [ ] **E-45 Pmb07 세이버·대시·점프** 🟢
+  - 준비: `pmb07_spawn_egg`
+  - 절차: 20블록 이내에 머무른다. P2 이후 점프를 확인한다.
+  - 기대: saber_tate/circle은 반경 20 원형 피해 60, 넉백 10/2이다(Utils.doCircleAoeDamageAndKnockback). BossDash는 ×4이다. saber_jump(P2+)는 전방 40에 Earthbreak를 만든다. impact3/4 키프레임에서 먼지 파티클이 나온다.
+- [ ] **E-46 Pmb07 지뢰 살포** 🟢
+  - 준비: pmb07, HP P2 이하
+  - 절차: missile 패턴 뒤 지뢰 위를 걷는다.
+  - 기대: ±60 범위에 40 간격 격자로 MineEntity(10×5) 9개가 깔린다. 착지 5틱 뒤 플레이어가 AABB에 들어오면 +1 높이에서 폭발한다. 160틱 뒤 소멸한다.
+- [ ] **E-47 Pmb07 바위 던지기** 🟢
+  - 준비: pmb07
+  - 절차: 중거리에서 관찰한다.
+  - 기대: 10틱째 RockLargeEntity(15×15)를 들어 올리고 22틱째 던진다. 명중하거나 착탄하면 폭발(2.0, 블록 파괴 없음)과 함께 RockSmall이 흩어진다.
+- [ ] **E-48 Pmb07 드릴 돌진·니들** 🟡
+  - 준비: pmb07, HP P3 이하, 설정 enableEntityBlockDestruction=true/false 둘 다
+  - 절차: 돌진 경로에 블록 벽을 세운다.
+  - 기대: BossDashAttackDrill은 18틱 차지 뒤 5틱마다 피해, 10틱마다 반경 11 구 형태로 블록을 파괴한다(설정 true일 때만). gatling은 NeedleEntity로, 블록에 박힌 뒤 20틱 후 +2 높이에서 scale 5 폭발한다.
+- [ ] **E-49 Pmb08 헬리콥터형 보스** 🟢
+  - 준비: `pmb08_spawn_egg`(3×8, 히트박스 16×12)
+  - 절차: 어그로시킨 뒤 P3까지 관찰한다.
+  - 기대: 로터 애니메이션(rotor 컨트롤러)이 상시 재생되며 Pmb02처럼 비행한다. gatling 2발, missile_straight/horizontal이 나오고, P2+에서 vertical/splitting, P3+에서 pod가 추가된다. oni 계열은 Pmb02와 같은 단계 조건을 따른다. 미사일 속도는 ×2이다.
+- [ ] **E-50 Pmb99 소환과 합체(GATTAI)** 🔴
+  - 준비: `/summon pomkotsmechs:pmb99`(알 없음, 또는 MechCapsule "Pmb99"), CoreDrill 확장이 장착된 Pmvc01에 탑승
+  - 절차: Pmb99 위에서 확장(Extension) 키를 누른다.
+  - 기대: Pmb99는 타겟팅 goal이 없어 단독으로는 공격하지 않는다. 메크가 ACT_GATTAI로 Pmb99 위에 내려앉아 startRiding하고, gattai 애니메이션 → startriding(boot2) → RIDING 상태가 된다. 우클릭(mobInteract)은 Pmvc01로 전달된다.
+- [ ] **E-51 Pmb99 탑승 조작** 🔴
+  - 준비: E-50의 합체 상태, 표적 몹 여러 마리
+  - 절차: 각 무기 키를 누른다. 순서는 리로드 → 오른손 → 왼손 → 오른어깨 → 왼어깨(뗄 때) → 회피 → 점프(공중 유지)이다.
+  - 기대: 리로드는 드릴 토글(시선 방향 4블록/틱, 5틱마다 피해 100, 블록 파괴), 오른손은 니들 개틀링(스턴 10), 왼손은 반경 20 펀치이다. 오른어깨는 바위 투척, 왼어깨는 멀티락 대상에 미사일을 쏜다. 회피는 대시, 점프는 추진 5이고 공중에서 홀드하면 상승한다. 이동 방향은 카메라를 따른다. 스턴 누적은 1/4로 받는다.
+- [ ] **E-52 레거시 Pmb01 패턴** 🟢
+  - 준비: `pmb01_spawn_egg`(0.7×19, HP 1024)
+  - 절차: 40 미만 근거리와 40~200 원거리를 번갈아 서며 관찰한다(서바이벌).
+  - 기대: 플레이어를 NearestAttackableTarget으로 즉시 노린다(hate 없음). punch(12 슬래시), upper, jump(earthbreak), msl(MissileEnemy 10발, 피해 15), lmsl(쿨 600), gat(Grenade×10), grn이 공격 확률 0.6으로 나온다. 바닐라 상단 보스바가 보인다.
+- [ ] **E-53 레거시 Pmb01 부위 파괴** 🟢
+  - 준비: pmb01, F3+B
+  - 절차: 가슴 히트박스(hitbox1, y+9)를 플레이어 공격으로 누적 39 이상 때린다. 다리(hitbox2)에 누적 100 피해를 준다.
+  - 기대: 가슴은 파괴 전에는 피해가 절반만 들어가다가, 파괴되면 bodyfrontbreak 유지 애니메이션이 나오고 이후 전량이 들어간다. 다리 100마다 lbrk(다운 95틱)가 나오고, 이때 hitbox1이 지면으로 내려온다.
+- [ ] **E-54 레거시 Pmb01 탑승 조종** 🔴
+  - 준비: `/give @s pomkotsmechs:corestone_pmb01`, pmb01
+  - 절차: 우클릭으로 탑승한다. 오른손/왼손/오른어깨/왼어깨 무기 키와 모드 전환 키를 차례로 누른다.
+  - 기대: 메인 모드에서는 각각 punch, upper, jump, jump이고, 서브 모드에서는 gat, grn, msl, lmsl이다. 모드 전환 키로 main/sub이 토글된다. 키 입력 패킷(DriverInput)과 ride 입력이 이전 후에도 동작해야 한다.
+
+### 소형 몹 (BaseSmallMonsterEntity, pms01~10)
+- [ ] **E-55 pms01 돌진 근접** 🟢
+  - 준비: `pms01_spawn_egg`, 서바이벌
+  - 절차: 몹 정면 가까이 선다.
+  - 기대: 점프(+2) 뒤 15틱째 ×10 호밍 돌격을 해서 범위(inflate 2) 안의 플레이어나 탑승 메크에 피해 20(generic), 넉백 2를 주고 스파크를 낸다. 쿨다운은 80틱이다.
+- [ ] **E-56 pms02 비행 사격** 🟢
+  - 준비: `pms02_spawn_egg`
+  - 절차: 지상에서 비행하는 pms02를 관찰한다.
+  - 기대: FlyingMobGoal로 날며 30틱마다 1/3 확률로 MissileGenericEnemy 4발, 나머지 확률로 BulletMiddle 2발(각 피해 10)을 쏜다.
+- [ ] **E-57 pms03 소총** 🟢
+  - 준비: `pms03_spawn_egg`
+  - 절차: 30 미만과 30~100 거리에서 각각 관찰한다.
+  - 기대: 거리별 SimpleMobGoal(근/원)로 이동하며 20틱마다 BulletMiddle(피해 10)을 쏜다.
+- [ ] **E-58 pms04 수직 미사일** 🟢
+  - 준비: `pms04_spawn_egg`
+  - 절차: 중거리에서 관찰한다.
+  - 기대: −89°(거의 수직)로 미사일을 발사하고, switchTick 32 이후 대상에게 꺾여 내려온다. 피해 10, 쿨다운 20틱이다.
+- [ ] **E-59 pms05 유탄** 🟢
+  - 준비: `pms05_spawn_egg`
+  - 절차: 중거리에서 관찰한다.
+  - 기대: GrenadeEntity(피해 10, 폭발 scale 2)를 20틱마다 포물선으로 던진다.
+- [ ] **E-60 pms06 롤러 사격** 🟢
+  - 준비: `pms06_spawn_egg`(0.9×5, 히트박스 5×5)
+  - 절차: 100블록 이내에서 관찰한다.
+  - 기대: RollerDashGoal로 미끄러지듯 이동한다. 1/5 확률로 미사일 2발(shoot_m), 나머지는 BulletMiddle 2발(shoot_g)을 쏜다. 속도 0.95이다.
+- [ ] **E-61 pms07 롤러 근접** 🟢
+  - 준비: `pms07_spawn_egg`
+  - 절차: 12블록 이내로 접근한다.
+  - 기대: 돌진한 뒤 5틱 지연 후 파일(전방 18) 또는 세이버(±18) 범위에 피해 10, 넉백 3을 준다. 속도 1.25이다.
+- [ ] **E-62 pms08 자폭** 🟡
+  - 준비: `pms08_spawn_egg`, enableEntityBlockDestruction true/false
+  - 절차: 5블록 이내로 접근하게 둔다. 다른 개체는 원거리에서 처치한다.
+  - 기대: 접근하면 ExplosionEntity scale 10으로 자폭한다. 처치되어도 폭발한다. 블록 파괴 여부는 설정을 따른다.
+- [ ] **E-63 pms09 핀 펀넬** 🟢
+  - 준비: `pms09_spawn_egg`
+  - 절차: 장거리 → 중거리 → 근거리로 다가간다.
+  - 기대: FinFunnelGoal에 따라 원거리 접근, 중거리 구면 궤도 선회, 근거리 호버를 하며 30틱마다 BulletMiddle(피해 10)을 쏜다.
+- [ ] **E-64 pms10 탐색 드론 (BLUE/YELLOW/RED)** 🟡
+  - 준비: `/summon pomkotsmechs:pms10 ~ ~25 ~ {pomkotsmechsDroneSearchMode:0}`, 같은 명령으로 `1`과 `2`. 레이드 확인용으로 `{pomkotsmechsDroneSearchMode:2,pomkotsmechsDroneStartRaidName:"yellow_cube_mini"}`. 주변에 pms03 여러 마리
+  - 절차: 드론의 follow range(50)의 50% 이내로 접근해 발견되게 한다.
+  - 기대: 0은 경보가 없다. 1은 "Detected!" + "Nearby Enemies Converging"(AlertEntity)이 뜨고, 50틱 뒤 200×40 범위의 소형 몹이 플레이어를 타겟한다. 2는 "Mech Dropship Summoned"(AlertRedEntity)가 뜨고, raid.json에 있는 이름이면 RaidControllerEntity가 시작된다. 이후 드론은 자멸한다. 크기 0.5, 고도는 지면 위 20~30이다.
+- [ ] **E-65 소형 몹 인지 조건** 🟢
+  - 준비: pms03, `/give @s pomkotsmechs:carton`, 탈것 메크(Pmvc01 등)
+  - 절차: ① 맨몸으로 몹 등 뒤에 접근한다 ② 정면에서 follow range의 25% 이내로 들어간다 ③ 카톤을 들고 걷는다/달린다 ④ 메크에 탑승한다.
+  - 기대: ①은 무시한다. ②는 공격한다. ③은 달릴 때만 발견된다. ④는 거리나 방향과 관계없이 항상 타겟이 된다(PomkotsVehicleBase). 맞으면 HurtByTarget으로 반격한다.
+- [ ] **E-66 소형 몹 별도 히트박스·전기 스턴** 🟡
+  - 준비: pms01, pms07, F3+B, Kintoki(GiantTomahawk) 무기를 단 메크
+  - 절차: 히트박스(small_mob_hitbox)를 공격한다. 토마호크를 몹 근처 블록에 박아 넣는다.
+  - 기대: 히트박스는 기본 3×3, pms06~08은 5×5이다. 히트박스에 준 피해가 본체로 전달된다. 저장되지 않는다. 전기 스턴을 맞으면 40틱 동안 정지하고 스파크가 튄다.
+
+### 초소형 몹 (pmss01~03, 별도 히트박스 없음)
+- [ ] **E-67 pmss01 근접** 🟢
+  - 준비: `/summon pomkotsmechs:pmss01`(0.9×2, HP 20)
+  - 절차: 근접을 허용한다.
+  - 기대: MeleeAttackGoal2로 10틱째 전방 2 지점, 반경 2.5에 피해 5를 준다. 쿨다운 60이다. 죽으면 용암 파티클과 폭발음이 난다.
+- [ ] **E-68 pmss02 원거리** 🟢
+  - 준비: `/summon pomkotsmechs:pmss02`
+  - 절차: 20블록 이내로 다가가서 관찰한다.
+  - 기대: 바닐라 RangedAttackGoal(간격 60~80틱, 반경 20)으로 BulletRifle(피해 5, 거리 감쇠)을 쏜다. 내부 쿨다운은 40이다.
+- [ ] **E-69 pmss03 자폭병** 🟢
+  - 준비: `/summon pomkotsmechs:pmss03` 2기
+  - 절차: 한 기는 접근을 허용한다. 다른 한 기는 점화 중에 때린다.
+  - 기대: 퓨즈 40틱 뒤 scale 2 폭발(MOB interaction)이 난다. 점화 중 피해를 받으면 퓨즈가 취소된다. 쿨다운은 80이다.
+
+### 수송기 (carrier)
+- [ ] **E-70 pmc01 드롭쉽 수송·투하** 🟢
+  - 준비: `/summon pomkotsmechs:pmc01 ~ ~40 ~-80 {pomkotsmechsContainerType:"pomkotsmechs:pmb03",pomkotsmechsDropDistance:100f}`(서바이벌, 물이 아닌 지면)
+  - 절차: 드롭쉽이 다가오도록 기다린다.
+  - 기대: 화물(보스)이 10블록 아래에 매달려 CARRYING(-3) 모드가 된다. StraightRushGoal로 고도를 고정한 채 직진(속도 2 상한, 최대 200틱)한다. 대상 100블록 이내이고 아래가 물이 아니면 투하한다. 투하 60틱 뒤 또는 수명 600틱이면 소멸한다. 피격으로 죽으면 폭발한다.
+- [ ] **E-71 pmc02 드롭 포드** 🟢
+  - 준비: `/summon pomkotsmechs:pmc02 ~ ~30 ~ {pomkotsmechsSpawnTargetMobs:["pomkotsmechs:pms01","pomkotsmechs:pms03"]}`
+  - 절차: 낙하하여 착지하는지 본다.
+  - 기대: 착지 시 onground 애니메이션과 흙 파티클이 나온다. ongroundTicks 50에 open 애니메이션과 함께 목록의 몹이 ±4 무작위 위치에 생성되고 포드는 사라진다. NoAi이고 수명 4000틱이다.
+- [ ] **E-72 pmc01 → pmc02 연계** 🟢
+  - 준비: `/summon pomkotsmechs:pmc01 ~ ~40 ~-80 {pomkotsmechsContainerType:"pomkotsmechs:pmc02",pomkotsmechsSpawnTargetMobs:["pomkotsmechs:pms05"]}`
+  - 절차: 투하를 지켜본다.
+  - 기대: pmc02가 isCarrying 상태로 매달려 운반되다가 투하된 뒤 착지해 pms05를 생성한다.
+
+### 터렛 (pmt01~04)
+- [ ] **E-73 pmt01 연사 포탑** 🟢
+  - 준비: `/summon pomkotsmechs:pmt01`(3×3), 서바이벌로 300블록 이내
+  - 절차: 시야를 가린 곳과 트인 곳에 번갈아 선다.
+  - 기대: 대상을 향해 회전하며 액션 100틱 동안 10틱마다(9발) 좌우 교대로 BulletGrenade(피해 10, 폭발 3, 스턴 2, 속도 4)를 쏜다. 장애물이 있으면 쏘지 않는다(Utils.isObstructed). 크리에이티브 플레이어는 타겟하지 않는다.
+- [ ] **E-74 pmt02 미사일 포탑** 🟢
+  - 준비: `/summon pomkotsmechs:pmt02`
+  - 절차: 중거리에서 회피한다.
+  - 기대: 16틱 액션에서 4틱 간격으로 3발, MissileGenericEnemy(피해 10, 속도 1.9×2.25, 선회 2°/틱)를 쏜다.
+- [ ] **E-75 pmt03 대형 유탄 포탑** 🟢
+  - 준비: `/summon pomkotsmechs:pmt03`
+  - 절차: 중거리에 선다.
+  - 기대: 41틱 액션에서 20틱 간격으로 2발, BulletGrenadeLarge(피해 20, scale 4, 속도 3.9)를 쏜다. 발사할 때마다 attack 애니메이션이 나온다.
+- [ ] **E-76 pmt04 VLS 미사일** 🟢
+  - 준비: `/summon pomkotsmechs:pmt04`(6×1)
+  - 절차: 중거리에서 회피한다.
+  - 기대: 3×2 슬롯에서 3틱 간격으로 6발이 수직(−90°) 발사되어 선회율 7°/틱으로 추적한다(피해 15, 속도 1.5×2.25). 포탑 몸체는 대상을 향해 회전하지 않는다(alwaysLookAtTarget false).
+- [ ] **E-77 터렛 표적 유형 NBT** 🟡
+  - 준비: `/summon pomkotsmechs:pmt01 ~ ~ ~ {pomkotsmechsTargetEntityType:"hostile_mechs"}`, pms03 여러 마리. 다른 개체는 `"allied_mechs"`와 NPC 파일럿이 탑승한 Pmvc01로 준비한다.
+  - 절차: 동작과 HP를 확인한다.
+  - 기대: hostile_mechs는 터렛이 아닌 GenericPomkotsMonster를 공격하고 HP가 ×1.5(300)이다. allied_mechs는 적대 파일럿이 아니고 고장나지 않은 Pmvc01을 공격한다. 알 수 없는 값은 경고 로그를 남기고 player로 처리한다. 정수 값(0~3)도 읽는다.
+- [ ] **E-78 터렛 고정·회전 조작** 🟢
+  - 준비: 크리에이티브, pmt02
+  - 절차: Shift+우클릭으로 터렛을 조작한다. 이후 멀리 이동해 청크를 언로드했다가 돌아온다.
+  - 기대: Shift+우클릭하면 플레이어 쪽으로 회전한다. travel이 비어 있어 이동하지 않고 낙하 피해도 없다. 영속 엔티티라 디스폰되지 않는다.
+
+### 투사체 공통·개별
+- [ ] **E-79 커스텀 투사체 기본 동작 (PomkotsCustomThrowableProjectile)** 🟡
+  - 준비: pms03, pmt01, 물웅덩이
+  - 절차: 물 너머로 탄을 맞게 한다. 투사체를 벽과 몹에 착탄시킨다.
+  - 기대: 중력 0으로 직진하며 레이캐스트로 블록과 엔티티 중 가까운 쪽에 명중한다(고속 탄이 관통하지 않음). 수면 첫 접촉 시 water_splash 파티클이 200블록 이내 플레이어에게 표시된다. 소멸 시 클라이언트에 스파크가 나온다. 클라이언트 선형 예측(PREDICTION_VELOCITY 동기화)으로 탄이 떨리지 않는다.
+- [ ] **E-80 거리 감쇠 피해** 🟢
+  - 준비: 메크 무기 또는 pmss02(BulletRifle). 비교용 BulletMachine(pmb06 gatling)과 BulletBeam
+  - 절차: 근거리와 원거리에서 각각 맞아 피해량을 비교한다.
+  - 기대: 비행 거리 = 수명틱×초속이다. Rifle은 100 미만 ×1.0, Machine은 50 미만 ×1.0, Beam은 80 미만 ×1.0이고, 그 이상은 0.8/0.5/0.1로 단계 감소한다.
+- [ ] **E-81 범용 미사일 호밍 (MissileGenericEntity)** 🟡
+  - 준비: pms02 또는 pmt02
+  - 절차: 미사일을 유도한 뒤 급격히 방향을 바꿔 회피하고, 오래 도망친다.
+  - 기대: 발사 3틱 후부터 호밍한다. 선회율은 플레이어(또는 플레이어 탑승체) 대상 최소 3°/틱, 일반 몹 7°, 소형 몹 9°이다. switchTick+1 틱에는 90°로 꺾인다. 누적 회전 200°를 넘으면 직진한다. 60틱 이후 종말 단계에서 호밍을 멈추고, 수명 80틱에 폭발한다. 연기(missilesmoke)는 200블록 밖에서 밀도가 낮아지고 250블록 밖에서는 생략된다.
+- [ ] **E-82 분열 미사일** 🟢
+  - 준비: pmb02 또는 pmb08(P2/P3)
+  - 절차: splitting 패턴을 관찰한다.
+  - 기대: 발사 24틱 뒤 또는 대상 40 이내에서 원뿔형 자탄 9발(중앙 1 + 원주 8, 선회 7°)로 분열하고 모탄은 사라진다.
+- [ ] **E-83 미사일 포드** 🟢
+  - 준비: pmb02(missile_pod) 또는 pmb03(P3 missilepod)
+  - 절차: 포드 비행을 관찰한다.
+  - 기대: DOWN 모드는 생성 10틱 후 5틱마다 좌우 2×2 슬롯에서 직진 미사일을 70° 하향으로 발사하고, 60틱 뒤 소멸한다. SPHERE 모드는 대상 XZ 20 이내 또는 블록 충돌 시 황금각 구면 10방향으로 발사한다. 포드 자체가 엔티티에 맞으면 피해 없이 사라진다.
+- [ ] **E-84 폭발 투사체와 블록 파괴 설정** 🟡
+  - 준비: 설정 `enableEntityBlockDestruction`(기본 false)과 `enablePlayerVehicleBlockDestruction`(기본 true)
+  - 절차: 각 설정 값으로 pmb01mk2의 grenade와 large_missile, pmt03을 블록 지형에 착탄시킨다.
+  - 기대: 적 탄은 enableEntityBlockDestruction=true일 때만 블록을 파괴한다(false면 ExplosionInteraction.NONE). 대형 미사일은 폭발 12와 ExplosionEntity 연출을 낸다. BulletGrenade는 scale ≥2면 EXPLOSION_EMITTER 파티클을 쓴다.
+- [ ] **E-85 재사용 레이저 렌더·판정 (ReusableLaserEntity)** 🔴
+  - 준비: pmb05와 pmb06(P3)
+  - 절차: 빔 경로에 블록, 소형 몹, 다른 보스, 플레이어를 배치한다.
+  - 기대: 빔은 블록에서 끊긴다(raycast 길이 동기화). 소형 몹은 히트박스를 통해 피해를 받는다. 보스 본체는 후보에서 빠지고 히트박스로만 피해를 받는다. 발사자와 같은 탑승 계열은 무시한다. 펄스는 1회, 지속은 간격마다 피해를 준다. 빨강/파랑 halo 쿼드가 렌더링된다(vertex().endVertex() 기반).
+- [ ] **E-86 지면 공격 엔티티 (Earthbreak / Earthraise / Slash / Wave)** 🟢
+  - 준비: pmb01mk2(upper/jump/punch2), pmb04(wave)
+  - 절차: 각 공격에 맞는다. 근처에 다른 몹도 둔다.
+  - 기대: Earthbreak는 첫 틱에 박스 안의 모든 LivingEntity에 피해 60(generic)을 주고 위로 +2 띄운다. 블록 파괴가 허용되면 반경 35, 높이 15를 지운다. Earthraise는 3틱마다 연쇄 생성되며 피해 30, 넉백 3이다. Slash와 Wave는 피해 20, 무적 20틱, 넉백 2이다. 다른 몹도 휘말린다(현행).
+- [ ] **E-87 지연 폭발체 (Mine / Needle / RockLarge)** 🟢
+  - 준비: pmb07
+  - 절차: 지뢰, 박힌 니들, 바위 착탄을 각각 관찰한다.
+  - 기대: Mine은 착지 5틱 후 플레이어 접촉 시 폭발하고 160틱 뒤 사라진다. Needle은 엔티티에 맞으면 즉시 피해를 주고 사라지며, 블록에 박히면 20틱 뒤 폭발한다(60틱 수명). RockLarge는 착탄하면 폭발 2와 함께 RockSmall로 분열한다.
+- [ ] **E-88 폭발 연출 엔티티 (explosion)** 🟡
+  - 준비: `/summon pomkotsmechs:explosion`
+  - 절차: 근처에서 관찰한다.
+  - 기대: GeckoLib 폭발 모델과 애니메이션이 재생되고 50틱 뒤 소멸한다. 폭발 피해는 설정에 따라 BLOCK 또는 NONE interaction이다.
+- [ ] **E-89 경보·보스박스 연출 엔티티 (alert / alertred / bossbox)** 🔴
+  - 준비: `/summon pomkotsmechs:alert ~ ~3 ~`, `alertred`, `bossbox`
+  - 절차: 근처에서 관찰한다.
+  - 기대: alert는 10틱 idle → start → alert 루프(SE_ALERT 재생) → 50틱 end 순서로 진행되고 60틱에 소멸한다. bossbox는 10틱 후 start→open 애니메이션이 나오고, raise1/raise2 키프레임에서 흙 파티클과 효과음이 나며 100틱에 소멸한다.
+- [ ] **E-90 판재·고래·선물상자 (plate / kujira / present)** 🟡
+  - 준비: `/summon pomkotsmechs:plate`, `kujira`. Wada 무기를 단 메크
+  - 절차: plate를 때린다. kujira를 관찰한다. Wada로 선물상자를 쏜다.
+  - 기대: plate는 영속 엔티티이고 90° 단위로 정렬된다. 맞으면 break 애니메이션 후 낙하해 300틱 뒤 소멸한다. kujira는 happy 애니메이션으로 떠 있다가 300틱 뒤 사라진다. PresentBox는 kujira를 생성하는 경로가 있다(Wada).
+- [ ] **E-91 자이언트 토마호크 전기 스턴** 🟡
+  - 준비: Kintoki 무기를 단 Pmvc01(아이템 영역 연계), pms01 여러 마리, pmb03
+  - 절차: 토마호크를 몹 무리 근처 블록에 박는다. 몹에게 직접 맞힌다.
+  - 기대: 블록에 박힌 뒤 지연 시간이 지나면 전기화되어, 반경 5 확장 박스 안의 소형 몹과 Pmvc01에 1회씩 전기 스턴을 건다(전기 스파크 160개). 직격은 피해와 스턴 5를 준다. 착탄음은 SE_TOMAHAWK_IMPACT이다.
+- [ ] **E-92 투사체 커스텀 모델 렌더러** 🔴
+  - 준비: pmb06(gatling: BulletMachine), pmss02(BulletRifle), 미사일을 쏘는 몹, Mashu 무기(BulletBeam)
+  - 절차: 각 탄을 가까이서 육안으로 확인한다. F1로 HUD를 끈다.
+  - 기대: Beam/Machine/Missile ProjectileModel의 수동 정점 메시가 깨지지 않고 방향대로 회전한다. 미사일 크기는 Large 10배이다. ModRenderTypes.ENTITY_CULL 기반 렌더도 정상이어야 한다.
+- [ ] **E-93 자기 탄 히트박스 통과** 🟢
+  - 준비: pmb03, pms06
+  - 절차: 보스와 소형 몹의 사격을 근접 시점으로 관찰한다.
+  - 기대: 발사자 본인의 BossHitBox와 SmallMobHitBox는 탄이 통과한다(isRelatedShooter, isAttachedTo). 자기 탄이 자기 몸에 막혀 바로 터지지 않는다.
+
+### AI 파일럿 (MechPilotEntity / MechAutoController)
+- [ ] **E-94 메크 파일럿 NPC 기본 동작** 🟡
+  - 준비: `/give @s pomkotsmechs:mech_pilot_spawn_egg` 또는 `/summon pomkotsmechs:mech_pilot`. `/summon pomkotsmechs:karan`
+  - 절차: 주변을 걸어 다니며 관찰한다. 물에 빠뜨린다.
+  - 기대: 플레이어를 바라보고(8블록) 주위를 둘러본다. 랜덤 배회와 자동 탑승(FindAndEnterMechGoal)은 주석 처리되어 동작하지 않는다(현행). 익사하지 않고 디스폰되지 않는다. 기본 텍스처는 wide_john이다. karan은 고정 모델과 텍스처를 쓴다.
+- [ ] **E-95 파일럿 컨피규레이터로 탑승·하차** 🔴
+  - 준비: `/give @s pomkotsmechs:pilot_configurator_item`, 근처에 무장 Pmvc01과 mech_pilot
+  - 절차: 아이템으로 파일럿을 우클릭해 메뉴를 열고 버튼을 누른다. 같은 아이템으로 메크를 우클릭한다.
+  - 기대: PilotMenu가 열리고, 버튼을 누르면 가장 가까운 고장나지 않은 메크에 탑승한다. 탑승 중에는 파일럿이 NoAi이고 피해 면역이며 sit 애니메이션을 한다. 메크를 우클릭하면 하차하고 AI가 복구된다. (`/ride <pilot> mount <mech>`로도 탑승 가능)
+- [ ] **E-96 AI 파일럿 GUARD (기본 역할)** 🟢
+  - 준비: 파일럿 오프핸드를 비우거나 `pomkotsmechs:pilot_role_guardian`으로 한다(`/item replace entity <pilot> weapon.offhand with ...`). 무기를 장착한 Pmvc01에 탑승시킨 뒤 pms03을 100블록 이내에 소환한다.
+  - 절차: 관찰한다.
+  - 기대: 대기 중에는 순찰(PatrolPattern)한다. 100틱마다 시야가 닿는 100블록 이내 GenericPomkotsMonster를 찾는다(비활성 보스 제외). 찾으면 COMBAT으로 전환해 선회, 돌진, 후퇴, 공중 회피 패턴으로 이동하며 무기를 자동 사격한다.
+- [ ] **E-97 AI 파일럿 RAIDER와 반격** 🟢
+  - 준비: 오프핸드 `pilot_role_raider`인 파일럿 메크, 플레이어 탑승 메크와 GUARD 파일럿 메크
+  - 절차: 관찰한다. 플레이어가 RAIDER를 공격한다.
+  - 기대: RAIDER는 RAIDER가 아닌 파일럿이 탄 메크를 공격한다. 피격되면 공격자(Enemy 제외)를 100틱 동안 우선 반격 대상으로 삼는다. hostile 파일럿 판정(PilotDisposition)에 따라 allied_mechs 터렛은 RAIDER 메크를 쏘지 않는다.
+- [ ] **E-98 AI 파일럿 WINGMAN 지휘** 🟡
+  - 준비: 오프핸드 `pilot_role_wingman`이고 WingmanMaster UUID가 설정된 파일럿 메크(미션 스포너 경로, 다른 에이전트 영역 연계)
+  - 절차: 마스터 플레이어가 공격/재집결 지휘를 한다.
+  - 기대: 대기 중에는 플레이어를 따라간다(FollowPlayerPattern). 공격 명령을 받으면 지정 대상과 교전하고, 재집결 명령을 받으면 20블록 이내로 도착한 뒤 200틱 동안 따라간다. 근처 적 몹과 RAIDER 메크도 스스로 찾는다.
+- [ ] **E-99 파일럿 등급과 무기 프로파일** 🟢
+  - 준비: 메인핸드에 `pilot_license_novice` / `intermediate` / `advanced` / `legend`를 든 파일럿 4명과 같은 무장의 메크
+  - 절차: 같은 표적에 대한 발사 빈도를 비교한다.
+  - 기대: 발사 지연 배율은 NOVICE 2.5, INTERMEDIATE 2, ADVANCED 1.5, LEGEND 1이다. 무기 카테고리별 사거리는 RIFLE 5~150, MG 0~80(점사 60틱+), GRENADE 40~200, MISSILE 20~200이다. 미사일은 LONG_RANGE 스타일에서 지연이 0.5배이고, 발사할 때 멀티락을 모두 대상에게 건다. 최대 사거리×2를 넘으면 쏘지 않는다.
+- [ ] **E-100 전투 스타일 자동 판정** 🟢
+  - 준비: 근접 2개 / MG 1개 / 원거리 2개 이상 등 장비 조합이 다른 메크 3대
+  - 절차: 각 메크에 파일럿을 태워 교전시키고 교전 거리를 관찰한다.
+  - 기대: 근접 2개 이상이면 CLOSE_RANGE(30), MG나 샷건이 있으면 MID(70, 근접이 섞이면 MID_MELEE), 원거리 2개 이상이면 LONG(120)이다. 실제 선호 거리는 장착 무기 사거리 교집합의 중간값이다.
+
+### 파티클·렌더링
+- [ ] **E-101 커스텀 단순 파티클 15종** 🔴
+  - 준비: OP
+  - 절차: 다음 각각에 대해 `/particle pomkotsmechs:<id> ~ ~2 ~ 0.5 0.5 0.5 0.1 20`을 실행한다: fire, missilesmoke, explosioncore, spark, spark_orange, spark_red, electric_spark, sparkb, magazine, magazine_right, magazine_left, dust, dust_heavy, water_splash, water_wake.
+  - 기대: 모두 텍스처가 있는 파티클로 표시된다(보라·검정 체크 없음). 수명: fire/explosioncore/spark/magazine 20, dust 10, electric_spark 6, sparkb 30~39. electric_spark와 water_splash는 거리 무시(alwaysShow)이다.
+- [ ] **E-102 부착형 머즐 플래시 (muzzle_flash)** 🔴
+  - 준비: pmb01mk2(gatling) 또는 메크 사격
+  - 절차: 발사 중 총구를 관찰한다. `/particle pomkotsmechs:muzzle_flash <엔티티ID> 0 1.0 0 0 0 ~ ~ ~` 명령 파싱도 확인한다.
+  - 기대: 플래시가 6틱 동안 발사체(부모 엔티티)의 무기 포인트를 따라다닌다. 명령어 인자 6개(parent_entity_id, weapon_point, size, local xyz)가 파싱된다. 26.x에서는 Codec과 Deserializer를 MapCodec과 StreamCodec으로 전환해야 한다.
+- [ ] **E-103 서버발 전기 스파크 이펙트** 🔴
+  - 준비: 보스 스턴(E-22) 또는 토마호크 전기화(E-91)
+  - 절차: 멀티플레이(전용 서버)에서 두 클라이언트로 관찰한다.
+  - 기대: ServerElectricSparkEffect가 NetworkManager.sendToPlayer로 패킷을 보내면, 클라이언트 ClientElectricSparkEmitter가 지속 시간 동안 electric_spark를 분산 생성한다. 두 클라이언트 모두에서 보인다.
+- [ ] **E-104 적 GeckoLib 모델·애니메이션 일괄** 🔴
+  - 준비: E-01~E-03의 모든 몹, 보스, 터렛, 캐리어 소환
+  - 절차: 정지, 이동, 공격, 피격, 사망을 관찰한다. 비활성 보스(`{pomkotsmechsBossActivated:0b}`)도 확인한다.
+  - 기대: 모든 모델의 텍스처, 뼈대, 애니메이션 키프레임 사운드(saber, missile, stomp 등)가 정상 재생된다. 비활성 보스는 대기 자세이다. 파일럿 sit/run/walk 애니메이션이 정상이다. Pmb04 렌더러(RenderSystem 사용)에 아티팩트가 없다.
+- [ ] **E-105 F3+B 히트박스 렌더러** 🟡
+  - 준비: pmb06, pms07
+  - 절차: F3+B를 켜고 끈다.
+  - 기대: hitbox_pmb06(24×32)과 small_mob_hitbox(5×5)의 박스가 표시된다. 평소에는 아무것도 렌더링하지 않는다(텍스처 null 렌더러). 크래시가 없어야 한다.
+
+### 기준선 메모 (E)
+- 바닐라 보스바 숨김: `BaseBossEntity.java:458` `bossInfo.setVisible(false)`. HP는 월드 내 RenderUtils 바로만 표시된다. 레거시 Pmb01만 바닐라 바가 보인다.
+- 보스 본체는 genericKill(/kill) 외의 피해를 무시한다: `Utils.java:525-526` isSystemicDamage. 모든 실피해는 히트박스 → hurtFromAdditionalHitBox 경로로 들어온다.
+- 보스는 피격 전에는 공격하지 않고, hate는 1 아래로 내려가지 않는다(엔트리가 영구 잔존): `HateTargetGoal.java:294-296` `Math.max(1, hate - amount)`.
+- HP 4단계 진입 시 소다운과 드롭이 생략된다: `BaseBossEntity.java:325` `afterStage != 4`.
+- 설계도 드롭 확률 식 `random.nextInt() % 8 < 7`은 음수 나머지까지 스킵 쪽으로 처리해서 실제 확률이 1/8보다 낮다(약 1/16): `BaseBossEntity.java:372`.
+- pmb08은 Pmb07, pms10은 Pms09의 attribute supplier를 차용한다: `PomkotsMechs.java:1440`, `:1457`.
+- pmb99, pmss01~03, pmc01/02, pmt01~04는 스폰알이 없다. mech_pilot와 arena_receptionist 알은 탭에서 주석 처리되어 있다(`PomkotsMechs.java:893-894`). 자연 스폰 코드는 없고 SpawnPlacements는 pms01~05만 있다(`PomkotsMechs.java:1505-1509`).
+- pms02/04/06은 MissileGenericEnemyEntity 클래스를 MISSILE_ENEMY 엔티티 타입으로 생성한다(타입과 클래스 불일치): `Pms02Entity.java:69`, `Pms04Entity.java:50`, `Pms06Entity.java:76`.
+- Pms10과 PomkotsCube는 빨강 경보를 `new AlertEntity(ALERTRED)`로 만든다. 모델은 `instanceof AlertRedEntity`일 때만 빨강 텍스처를 쓰므로 실제로는 노랑 텍스처가 표시될 가능성이 있다: `Pms10Entity.java:99`, `AlertEntityModel.java:22`.
+- Pms10 RED 모드에서 raidName이 비어 있으면 getRaidData("")가 null이라 타이틀만 뜨고 레이드는 시작되지 않는다: `Pms10Entity.java:78-79, 134-136`.
+- Pmb99.rotlerp는 클램프한 delta를 버리고 target을 그대로 반환한다(회전 속도 제한 무효): `Pmb99Entity.java:286-294`.
+- BossDashAttack 넉백의 z 성분에 `-knockback.y`를 쓴다: `BossDashAttackGoal.java:67`(Drill goal도 같은 패턴).
+- Pmb01mk2 착지(onground)는 피해가 주석 처리되어 넉백만 있다: `Pmb01mk2Entity.java:504-510`. 다른 보스는 피해 30이다.
+- Earthbreak 60, Earthraise 30, Slash/Wave 20은 하드코딩이며 enemies.json의 영향을 받지 않는다. 박스 안의 다른 몬스터와 보스 소환물도 맞는다(Pmb01 레거시만 넉업 제외): `EarthbreakEntity.java:76-81`, `EarthraiseEntity.java:108-113`, `SlashEntity.java:85`.
+- MissilePod 본체는 엔티티에 맞아도 피해 없이 사라진다: `MissilePodEntity.java:190-191`.
+- MineEntity는 Player 클래스만 감지한다(몹이나 빈 메크로는 발동하지 않음): `MineEntity.java:75-79`.
+- hostile_mechs 터렛은 매 firstTick(청크 재로드 포함)마다 HP를 health×1.5로 리셋한다. 재로드하면 풀피가 된다: `BaseTurretEntity.java:98-104`.
+- ContinuousAttackGoal의 쿨다운은 canUse()가 호출될 때만 감소하므로 실제 간격이 명목 60틱보다 길다: `ContinuousAttackGoal.java:29-31`. pmt02는 슬롯이 4개인데 한 버스트에 3발만 쏜다(16틱/4간격): `Pmt02Entity.java:42`.
+- LongRangeTargetGoal은 사용처가 없고 `System.out.println` 디버그 출력이 남아 있다: `LongRangeTargetGoal.java:42`.
+- NearestEntityTargetGoal(터렛, 캐리어)은 크리에이티브 플레이어를 제외한다: `NearestEntityTargetGoal.java:62-64`.
+- MechPilot의 자동 탑승(FindAndEnterMechGoal)과 배회가 주석 처리되어 있다: `MechPilotEntity.java:59-71`.
+- PilotConfiguratorItem은 임의의 Mob(바닐라 좀비 포함)에 메뉴를 열 수 있다. 그 Mob이 메크에 타면 MechAutoController가 붙는다: `PilotConfiguratorItem.java:26-37`, `Pmvc01Entity.java:300-303`.
+- 공통 엔티티 코드에서 클라이언트 전용 `Minecraft.getInstance()`를 참조한다(전용 서버 위험): `GenericPomkotsMonster.java:565`, `PomkotsThrowableProjectile.java:75`, `MechPilotEntity.java:335`.
+- BulletGrenade 기본 생성자의 스턴은 15, (shooter, damage) 생성자의 스턴은 20으로 서로 다르다: `BulletGrenadeEntity.java:21,25`.
+- 미사용·데드 코드: Pmb04 saber_jump2, Pmb05/Pmb06 fireLaser 레거시, Pmb02bEntity(미등록), BossAerialDiveGoal(v1), HelicopterHoverMoveGoal. Pmb06 gatling은 애니메이션 없이 발사한다.
+- pmb_series 태그에 pmb99가 빠져 있다: `data/pomkotsmechs/tags/entity_types/pmb_series.json`.
+- 엔티티 루트테이블은 pmb03 하나뿐이다. 다른 보스의 소다운과 사망 드롭은 비어 있다: `data/pomkotsmechs/loot_tables/entities/pmb03.json`.
+
+### 업그레이드 고위험 포인트 (E)
+- `RenderUtils.java`: renderBossBars/renderMobBars가 `vertex().endVertex()`, `Tesselator.getBuilder`, `RenderType.create`, `RenderSystem.setShader`를 쓴다. 1.21 정점 API와 26.x 렌더 파이프라인에서 전면 재작성이 필요하다.
+- `ReusableLaserEntityRenderer.java`: 수동 쿼드 `buffer.vertex(...).color().endVertex()`가 있고 정점 API가 바뀌었다.
+- `model/projectile/BeamProjectileModel.java`, `MachineProjectileModel.java`, `MissileProjectileModel.java`: 수동 정점 메시를 쓴다(endVertex 제거).
+- `ModRenderTypes.java`: `RenderType.create`와 RenderStateShard 구성이 26.x RenderPipeline 체계로 바뀌었다.
+- `Pmb04EntityRenderer.java`: RenderSystem 직접 호출이 남아 있다.
+- `Pmb0x/Pms*/Pmss*/Pmt*/Pmc*EntityRenderer.java`, `client/model/*Model.java`: GeckoLib 4 → 최신 GeckoLib으로 바뀌면서 GeoRenderer.actuallyRender 시그니처, RenderState 분리, triggerableAnim/사운드 키프레임 API가 변경된다.
+- `LivingEntityMixin.java`: 드롭 억제 mixin 타깃 메서드(dropAllDeathLoot 등)의 이름과 시그니처가 바뀌었다.
+- `BaseBossEntity.java`: `hurt(DamageSource,float)` → `hurtServer(ServerLevel,…)`가 필요하다. `getLootData().getLootTable` → reloadableRegistries, defineSynchedData(Builder), ClientboundSetTitle 등도 바뀌었다.
+- `BossHitBoxEntity.java` / `SmallMobHitBoxEntity.java`: hurt 포워딩 시그니처, `getAddEntityPacket`(ServerEntity 인자), 저장 제외 플래그가 바뀌었다.
+- `GenericPomkotsMonster.java`: hurt, travel(라이드 입력 xxa/zza), finalizeSpawn, MobSpawnType→EntitySpawnReason, `setMaxUpStep`→STEP_HEIGHT 속성, NBT getter(Optional 반환), 클라이언트 클래스 참조가 영향을 받는다.
+- `BaseSmallMonsterEntity.java`: NearestAttackableTargetGoal predicate 시그니처(ServerLevel 인자 추가)가 바뀌었다.
+- `Pmss01Entity.java`(MeleeAttackGoal2): `checkAndPerformAttack(LivingEntity,double)` 시그니처가 1.20.5에서 바뀌었다.
+- `Pmss03Entity.java`: hurt override로 퓨즈를 취소하는데 hurtServer로 이전해야 한다.
+- `PomkotsMechs.java`(엔티티, 알, 파티클 등록): `EntityType.Builder.build(String)` → ResourceKey, ArchitecturySpawnEggItem, SpawnPlacements.Type → SpawnPlacementType, attribute 키 이름(generic.* 접두사 제거)이 바뀌었다.
+- `AttachedMuzzleFlashOptions.java`: `ParticleOptions.Deserializer`, Codec 기반 → MapCodec + StreamCodec(1.20.5+)으로 바꿔야 한다.
+- `client/particles/*Particle.java`: ParticleRenderType 상수와 `render(VertexConsumer,Camera,float)` 경로, SpriteSet Provider 시그니처가 바뀌었다.
+- `ServerElectricSparkEffect.java` / `ClientElectricSparkEmitter.java`: Architectury NetworkManager의 FriendlyByteBuf 패킷 → CustomPacketPayload로 바꿔야 한다.
+- `PomkotsCustomThrowableProjectile.java`: `lerpTo` 시그니처, `checkInsideBlocks()`, `shootFromRotation`, defineSynchedData(Builder)가 바뀌었고 ThrowableProjectile 이동 로직도 바뀌었다.
+- `MissileGenericEntity.java`: `lerpTo` override와 `addAlwaysVisibleParticle`, 클라이언트 보간이 Entity 보간(InterpolationHandler) 변경의 영향을 받는다.
+- `ReusableLaserEntity.java`: `getAddEntityPacket`, `EntityType.create(level)` → `create(level, reason)`, OPTIONAL_UUID 직렬화가 바뀌었다.
+- `Pmb99Entity.java`: Pmvc01 DriverInput 기반 탑승 입력, startRiding, 카메라 추종이 ride 입력 처리 변경의 영향을 받는다.
+- `legacy/Pmb01Entity.java`: 탑승 조작, 바닐라 ServerBossEvent, 레거시 hurt 배율 경로가 영향을 받는다.
+- `Pmc01Entity.java` / `Pmc02Entity.java` / `Pms10Entity.java`: NBT `getUUID` 계열과 ListTag 문자열 읽기 API가 바뀌었다(CompoundTag getter가 Optional로 바뀜).
+- `BaseTurretEntity.java`: `compound.contains(key, Tag.TAG_STRING)` 형식 검사 API가 바뀌었다.
+- `PilotMenu.java` / `PilotMenuProvider.java`: Menu와 Screen API, openMenu 경로가 바뀌었다.
+- `MechPilotEntity.java`: defineSynchedData, putUUID/hasUUID, hurt 시그니처가 바뀌었다.
+- `data/pomkotsmechs/loot_tables/entities/pmb03.json`: 폴더 이름이 `loot_table/`로 바뀌었다.
+- `data/pomkotsmechs/tags/entity_types/*.json`: 폴더 이름이 `tags/entity_type/`로 바뀌었다(`tags/blocks/scan_targets` → `tags/block/`).

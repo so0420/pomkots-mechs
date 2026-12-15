@@ -1,0 +1,522 @@
+# 03. 커스터마이징·아이템·블록·경제 (I-xx)
+
+> 기준: 브랜치 `1.20.1` (커밋 `d3b3f76`, mod 0.0.1-alpha.8, MC 1.20.1). 범례와 결과 기록 방법은 [README](README.md) 참고.
+> 기대 결과는 **코드 분석 기반**이며 1.20.1 실기 확인 전이다. 이 파일 끝의 "기준선 메모"는 현재 코드의 버그성 동작으로, 업그레이드 후 회귀로 오인하지 말 것.
+
+> 대상: Pomkots Mechs 1.20.1(Architectury: Fabric/Forge, GeckoLib 4.4.9)을 MC 26.3으로 올린 뒤 게임 안에서 확인하는 회귀 테스트.
+> 공통 준비: 크리에이티브 테스트 월드, 치트 허용, `/gamerule keepInventory false`. 서버 동기화 확인용으로 데디케이티드 서버 1회 + 싱글 1회를 권장한다.
+> 표기: `pm:` = `pomkotsmechs:`. 레벨·수치는 `data/pomkotsmechs/parts.json` 기준이다.
+
+## 공통: 파츠 데이터·레벨·툴팁
+### 데이터 로드
+- [ ] **I-01 parts.json 로드와 서버→클라이언트 동기화** 🔴
+  - 준비: 데디케이티드 서버에 접속한다. `/give @s pomkotsmechs:shakuji`
+  - 절차: 인벤토리에서 툴팁을 열고, `/reload` 후 다시 연다.
+  - 기대: 설명 "Rifle on arm", Weight 250, attack 값이 레벨에 맞게 표시된다(Lv1=30 … Lv5=50). 서버가 보낸 `udp` 패킷 덕분에 클라이언트에도 같은 값이 보인다. 값이 0이거나 빈 칸이면 실패다.
+- [ ] **I-02 파츠 레벨 NBT 기본값** 🔴
+  - 준비: `/give @s pomkotsmechs:denebhead` (NBT 없음)
+  - 절차: 툴팁의 Level을 확인한 뒤 `/data get entity @s SelectedItem` 을 실행한다.
+  - 기대: NBT가 없으면 maxLevel(=level_param 개수, deneb=5)로 간주하고 기록한다. 키는 `pomkotsmechsLevel`(콜론 없음)이다. 26.x에서는 custom_data 컴포넌트에 같은 값이 있어야 한다.
+- [ ] **I-03 enablePartsLevelCompatibility 설정** 🟡
+  - 준비: Cloth Config 화면에서 enablePartsLevelCompatibility=true로 바꾸고, 파츠 작업대에서 Lv1 파츠 1개를 만든다.
+  - 절차: 툴팁의 Level을 본다. 그다음 설정을 false로 되돌리고 다시 본다.
+  - 기대(현재 동작): true일 때는 "Level" 키를 읽는데, 쓰기는 늘 `pomkotsmechsLevel`에 하므로 항상 최대 레벨로 보인다. false로 돌리면 실제 레벨(1)이 보인다. 기준선 메모를 참고한다.
+### 툴팁 공통
+- [ ] **I-04 파츠 툴팁 항목 구성** 🟡
+  - 준비: `/give @s pomkotsmechs:deneblegs`, `pomkotsmechs:chiba`, `pomkotsmechs:narita`, `pomkotsmechs:protosbunit`
+  - 절차: 각 아이템 툴팁을 본다.
+  - 기대: 설명(파랑) / Level / Weight가 공통으로 나온다. 다리는 durability·maxweight·speed·jump, 발전기는 maxenergy·enchargepertick·worksecperfuel, 부스터는 speedmodevasion·speedmodvertical·enconsumeevasion·enconsumevertical, 프로토 SB 유닛은 enconsumepertick이 추가된다.
+- [ ] **I-05 청사진 툴팁** 🟡
+  - 준비: `/give @s pomkotsmechs:blue_print_deneb`, `pomkotsmechs:blue_print_shakuji`
+  - 절차: 툴팁을 본다.
+  - 기대: 대응 파츠의 툴팁 내용(설명·수치)이 청사진에도 표시된다.
+
+## 기체 파츠(머리/몸통/팔/다리)
+### 아이템·렌더
+- [ ] **I-06 7개 시리즈 × 4부위 아이템 렌더** 🔴
+  - 준비: 크리에이티브 탭 "parts"를 연다. ID 형식은 `pomkotsmechs:<rusty|deneb|altair|vega|sirius|aldebaran|muknvali><head|body|arm|legs>` 이다.
+  - 절차: 인벤토리 아이콘, 손에 든 1인칭/3인칭, 땅에 떨어진 상태, 아이템 액자를 각각 본다.
+  - 기대: GeckoLib 3D 모델이 기본 색 텍스처(`textures/entity/parts/<색>.png`)로 그려진다. 기본 색은 rusty=rusty, deneb=blue, altair=red, vega=orange, sirius=white, aldebaran=green, muknvali=darkgray. 보라·검정 체커(텍스처 누락)나 빈 아이콘이 없어야 한다.
+- [ ] **I-07 다리 스탯 수치** 🟢
+  - 준비: 파츠 작업대에서 Lv1 deneblegs를 만든다(I-50 참조). 비교용으로 `/give` 한 Lv5도 준비한다.
+  - 절차: 두 툴팁을 비교한다.
+  - 기대: deneb legs는 Lv1에서 durability 50, maxweight 1800, speed 1.0, jump 0.9이고, Lv5에서 90 / 2100 / 1.5 / 1.5이다. Weight 225. rusty legs는 2레벨뿐이다(Lv1 8/1900, Lv2 90/2350).
+- [ ] **I-08 풀커버 머리일 때 몸통 뚜껑(body_lid) 표시** 🔴
+  - 준비: pmvc01 기체(I-96)와 메카 작업대(I-56)를 준비한다.
+  - 절차: 머리를 rustyhead로 장착한 상태와 denebhead로 장착한 상태를 번갈아 본다.
+  - 기대: isFullCovered인 머리(deneb/vega/sirius/aldebaran/muknvali)를 달면 body_lid 본이 보이고, rusty/altair 머리면 숨겨진다(BasePartsItemRenderer.Body).
+- [ ] **I-09 vega/muknvali 몸통의 목 위치 오프셋** 🔴
+  - 준비: 기체에 vegabody 또는 muknvalibody를 장착한다.
+  - 절차: 여러 머리 파츠로 바꿔 끼우며 측면에서 본다.
+  - 기대: 머리가 몸통의 neckPos만큼(vega 0.4, muknvali 0.3) 올라가 떠 있지 않고 맞물린다. 다른 몸통에서는 오프셋이 0이다.
+- [ ] **I-10 기체 색에 따른 파츠 텍스처** 🔴
+  - 준비: 기체에 아무 파츠나 장착한 상태.
+  - 절차: 메카 작업대의 Color 드롭다운에서 9가지 색을 차례로 고른다.
+  - 기대: 순서는 gray/darkgray/white/red/green/lightgreen/blue/orange/rusty(인덱스 0~8). 장착한 모든 파츠와 무기의 텍스처가 고른 색으로 바뀌고, 재접속한 뒤에도 유지된다(NBT `pomkotsmechsTextureColor`).
+
+## 발전기·부스터·확장·연료·탄창
+- [ ] **I-11 발전기 3종 수치** 🟢
+  - 준비: `/give @s pomkotsmechs:chiba`, `pomkotsmechs:shiga`, `pomkotsmechs:saga`
+  - 절차: 툴팁을 보고, 메카 작업대에 장착한 뒤 Specs의 Energy 값을 확인한다.
+  - 기대: 최대 에너지는 chiba 300, shiga 200, saga 125. 충전량은 chiba·shiga 모두 1.5/tick, 연료 1개당 가동 시간은 chiba 5초, shiga 8초. Specs에는 "<최대>/<충전량>" 형식으로 나온다(예: `200/1.5`).
+- [ ] **I-12 부스터 3종 수치** 🟢
+  - 준비: `/give @s pomkotsmechs:kansai`, `pomkotsmechs:narita`, `pomkotsmechs:haneda`
+  - 절차: 툴팁을 보고, 장착한 뒤 Specs의 boost 값을 확인한다.
+  - 기대: 회피 에너지 소모는 kansai 40, narita 50, haneda 60. narita는 회피 속도 1.2, 수직 속도 1.2, 수직 소모 6. Specs의 boost는 회피 속도 배율이다.
+- [ ] **I-13 확장 유닛 아이템과 글라이더 애니메이션** 🔴
+  - 준비: `/give` 로 `pm:hoverunit`, `pm:railslider`, `pm:protosbunit`, `pm:builderunit`, `pm:coredrill`, `pm:gliderunit`, `pm:flightunit`, `pm:circuitsoftlock`, `pm:circuithardlock` 을 받는다.
+  - 절차: 아이콘과 손에 든 모델을 보고, 글라이더를 기체에 달아 날개 open/close를 확인한다.
+  - 기대: 9종 모두 모델이 정상으로 보인다. gliderunit은 open/close 트리거 애니메이션을 재생한다. protosbunit 툴팁에는 enconsumepertick(Lv1 6 → Lv2 4)이 있다.
+- [ ] **I-14 확장 슬롯 동시 장착 제한** 🟢
+  - 준비: EXT1에 hoverunit을 단 기체.
+  - 절차: EXT2 탭에서 flightunit, gliderunit, builderunit, railslider를 각각 장착해 본다.
+  - 기대: 서버 슬롯 판정(areExtensionUnitsCompatible)은 flight/hover/glider/builder 중 2개 조합을 막는다. 다만 작업대 카드 클릭 장착 경로(I-58)에서는 이 판정이 실행되지 않으므로 현재 동작을 기록한다(기준선 메모). railslider처럼 이 계열이 아닌 유닛은 함께 달 수 있다.
+- [ ] **I-15 탄창·연료 스택과 탄 수** 🟢
+  - 준비: `/give` 로 `pm:magazinerifle`, `magazinemachinegun`, `magazinemissile`, `magazinemissilelarge`, `magazinegrenade`, `magazinegatling`, `magazineshotgun`, `pellet`, `repairkit` 을 각각 64개 받는다.
+  - 절차: 인벤토리 스택 수와 툴팁을 확인한다.
+  - 기대: 최대 스택은 rifle/mg/gatling/shotgun 32, missile/grenade 12, missilelarge 1, pellet 64, repairkit 8. 탄창 1개당 탄 수는 rifle 12, missile 12, missilelarge 2, mg 60, shotgun 45, grenade 6, gatling 60. pellet 1개는 에너지 10이다.
+
+## 무기 27종(아이템 측면)
+> 발사 입력이나 탑승 조작 자체는 전투 담당 문서 영역이다. 여기서는 장착, 툴팁, 무기별 고유 동작의 결과만 확인한다. 데미지는 Lv1 → Lv5 값이다.
+### 공통
+- [ ] **I-16 무기 툴팁과 아이템 렌더 27종** 🔴
+  - 준비: 크리에이티브 탭 "parts_weapons"를 연다(gassan은 탭에 없으므로 `/give @s pomkotsmechs:gassan`).
+  - 절차: 27종의 아이콘, 손에 든 모델, 툴팁을 확인한다.
+  - 기대: 툴팁에 attack이 나오고, 미사일류는 maxmissilenum과 lockinterval이 추가된다. 무기 모델은 BasePartsItemRenderer.Weapon으로 그려진다. 모델이 빠진 무기가 없어야 한다.
+- [ ] **I-17 팔/어깨 슬롯 구분** 🟢
+  - 준비: 메카 작업대 GUI(ASSEMBLE 모드)를 연다.
+  - 절차: 오른팔(R-Arm) 탭과 오른어깨(R-Shoulder) 탭의 후보 목록을 비교한다.
+  - 기대: 팔 탭에는 WeaponArm(shakuji, shinobazu, senzoku, kasumi, kagami, uguisu, mashu, tenpou, tsurugi, kagenobu, takao, jinba, amagi, daigomaru, shoutou, wada, gassan)만, 어깨 탭에는 WeaponShoulder(kutara, mitake, kintoki, biwa, suwa, kawasemi, nosuri, tsubame, mukudori, dodo)만 나온다. 예외로 arm_weapon_rack 회로가 있으면 어깨 탭에 팔 무기도 나온다(I-46).
+- [ ] **I-18 근접 무기는 비행 중 사용 불가** 🟢
+  - 준비: flightunit을 단 기체에 tenpou를 장착한다.
+  - 절차: 비행 모드에서 공격 키를 누른다.
+  - 기대: 카테고리가 MELEE인 무기는 비행 중에 발동하지 않는다. amagi(MISC)도 비행 중에는 쓸 수 없다.
+### 사격 무기
+- [ ] **I-19 라이플 shakuji / 빔 라이플 mashu** 🟡
+  - 준비: 기체에 shakuji와 magazinerifle을, 다른 팔에 mashu를 장착한다.
+  - 절차: 각각 발사한다.
+  - 기대: shakuji는 쿨타임 20틱, 탄창 탄 1발 소모, 탄속 7, SE_GUN_2와 머즐 플래시, 데미지 30→50. mashu는 탄 대신 에너지 50을 쓰고 BULLET_BEAM과 SE_BEAM1, 데미지 50→90.
+- [ ] **I-20 기관총 shinobazu / kasumi / suwa** 🟡
+  - 준비: shinobazu(magazinemachinegun), kasumi(팔, magazinegatling), suwa(어깨, magazinegatling)를 장착한다.
+  - 절차: 연사한다.
+  - 기대: 셋 다 쿨타임 20틱. kasumi는 대형 탄(속도 6)을 쓰고 5틱마다 SE_GATLING 소리를 낸다. 데미지는 shinobazu·suwa 8→12, kasumi 10→14.
+- [ ] **I-21 샷건 senzoku** 🟡
+  - 준비: senzoku와 magazineshotgun 1스택.
+  - 절차: 1회 발사한다.
+  - 기대: 30° 범위로 10발이 퍼지고 탄 10발이 줄어든다. 쿨타임 40틱, SE_GUN_3, 데미지 8→12.
+- [ ] **I-22 유탄 kagami / biwa** 🟡
+  - 준비: kagami(팔)와 biwa(어깨)에 magazinegrenade를 장착한다.
+  - 절차: 각각 발사한다.
+  - 기대: 둘 다 쿨타임 100틱, 데미지 40→60. biwa는 발사할 때 기체가 반동(knockBack 5)으로 밀린다.
+- [ ] **I-23 멀티락 미사일 5종** 🟡
+  - 준비: uguisu(팔), kawasemi, nosuri, tsubame, mukudori(어깨)와 magazinemissile을 장착한다. 적 몹 6마리 이상을 소환한다.
+  - 절차: 락온한 뒤 발사한다.
+  - 기대: 최대 락 수는 uguisu 4, kawasemi 4, nosuri 6, tsubame 3, mukudori 6이다. 락한 타깃마다 미사일이 나가고 쿨타임은 uguisu 60, 나머지 100틱. 데미지는 14→30.
+- [ ] **I-24 대형 미사일 dodo** 🟡
+  - 준비: 어깨에 dodo와 magazinemissilelarge를 장착한다.
+  - 절차: 타깃 1개를 락한 뒤 발사한다.
+  - 기대: MISSILE_GENERIC_LARGE가 -80° 각도로 솟구쳤다가 내려온다. 쿨타임 100틱, 데미지 120→200, 무게 2000(I-61에서 과적재 시험에 사용).
+- [ ] **I-25 차지 레이저 kutara 3단계** 🔴
+  - 준비: 어깨에 kutara를, 발전기 chiba를 장착한다.
+  - 절차: 버튼을 짧게, 20틱 이상, 40틱 이상 각각 눌렀다가 뗀다.
+  - 기대: 1단계는 단발(에너지 50). 2단계는 3틱 간격 3연발 펄스(에너지 100). 3단계는 80틱 동안 지속 레이저로 데미지 ×0.5, 3틱 간격, 사거리 200, 지속 소모 67. 애니메이션 charge1/2/3/fire/fire_sustain과 SE_BEAM2_LOOP 루프음이 재생된다. 데미지 40→80.
+### 근접·작업 무기
+- [ ] **I-26 펀치 tenpou / kagenobu** 🟡
+  - 준비: 기체에 tenpou(팔)와 kagenobu(팔)를 장착하고, 대상 몹과 돌벽을 준비한다.
+  - 절차: 몹과 벽을 각각 친다.
+  - 기대: tenpou는 넉백 2(SB 중 ×1.5), 3×6 큐브 범위 블록 파괴, 쿨타임 30, 데미지 45→65. kagenobu는 넉백 4(SB 중 ×2), 쿨타임 60, 데미지 80→120. 대상이 Pmvc01이면 둘 다 ×1.5. 보스 스턴은 50틱이다.
+- [ ] **I-27 세이버 tsurugi 대시 베기** 🟡
+  - 준비: tsurugi를 장착한다.
+  - 절차: 몹 앞 5~10블록 거리에서 사용한다.
+  - 기대: 2틱째에 전방으로 대시(속도 5)하며 SE_SABER가 난다. 에너지 50 소모, 쿨타임 60, 보스 스턴 30, 데미지 60→100.
+- [ ] **I-28 어깨 블레이드 mitake / 토마호크 kintoki** 🟡
+  - 준비: 어깨에 mitake와 kintoki를 장착한다.
+  - 절차: 주변 몹 무리 근처에서 mitake를 쓰고, kintoki는 원거리 몹을 향해 쓴다.
+  - 기대: mitake는 반경 5 안의 몹을 타격한다(스턴 30, SB 중 ×2, 데미지 50→90). kintoki는 GiantTomahawk를 속도 4로 던지고 SE_RELOAD가 난다(데미지 30→50).
+- [ ] **I-29 차지 해머 takao 블록 파괴** 🟡
+  - 준비: takao를 장착하고 평지에 선다.
+  - 절차: 짧게, 40틱 넘게, 60틱 넘게 충전한 뒤 내려친다. 공중에서도 한 번 해 본다.
+  - 기대: 충전량에 따라 데미지가 ×1/×2/×3이 되고, 파괴 반경이 5/10/15가 된다. 지상에서는 큐브 형태, 공중에서는 구 형태로 파인다. 데미지 60→100.
+- [ ] **I-30 드릴 jinba** 🟡
+  - 준비: jinba를 장착한다.
+  - 절차: 몹과 지형에 대고 연속 사용한다.
+  - 기대: 대상의 무적 시간을 0으로 만들어 매 틱 피해를 준다. 스턴 10, 반경 5 구 형태 블록 파괴, 쿨타임 20, 데미지 11→15.
+- [ ] **I-31 니들 daigomaru 원거리 블록 파괴** 🟡
+  - 준비: daigomaru를 장착하고, dropItemsWhenDestroyBlock을 true와 false로 각각 설정한다.
+  - 절차: 50블록 떨어진 돌을 조준해 쏜다.
+  - 기대: 시선 100블록 안의 블록이 파괴되고 SE_NEEDLE이 난다. 설정이 true면 아이템이 떨어지고 false면 떨어지지 않는다. 쿨타임 11.
+- [ ] **I-32 설치기 shoutou** 🟡
+  - 준비: shoutou를 장착하고 플레이어가 손에 돌 64개를 든다. consumeBlocksWhenPlacing을 true와 false로 각각 설정한다.
+  - 절차: 먼 벽면을 조준해 사용한다.
+  - 기대: 조준한 면에 손에 든 블록이 설치되고 SE_PLACE가 난다. 설정이 true면 1개 줄고 false면 줄지 않는다. 장착 시 HUD에 플레이어 인벤토리 슬롯 표시가 켜진다(SHOW_PLAYER_INV_SLOT).
+- [ ] **I-33 로드롤러 amagi** 🟡
+  - 준비: amagi를 장착하고 손에 돌을 든다. 셜커박스도 따로 준비한다.
+  - 절차: 지상에서 사용하고, 셜커박스를 든 채로도 사용한다.
+  - 기대: 전방 5블록 앞 5×5 바닥이 손에 든 블록으로 바뀐다. 셜커박스는 쓰이지 않는다. consumeBlocksWhenPlacing 설정이 적용되고, 비행 중에는 쓸 수 없다. 쿨타임 60.
+- [ ] **I-34 들어올리기·던지기 wada** 🟡
+  - 준비: wada를 장착하고 소 1마리와 엔더 드래곤을 준비한다.
+  - 절차: 소 앞에서 1회 사용하고, 다시 사용한다. 드래곤에게도 해 본다.
+  - 기대: 첫 사용 때 전방 5블록 안 3×3×3 범위의 엔티티가 머리 위 7.5 높이로 떠오르고 noGravity가 되며 SE_LIFT가 난다. 두 번째 사용 때 전방 6블록 앞에 내려놓으며 SE_THROW가 난다. BossHitBox와 엔더 드래곤은 대상에서 빠진다.
+- [ ] **I-35 창 gassan(숨겨진 무기)** 🟡
+  - 준비: `/give @s pomkotsmechs:gassan`
+  - 절차: 장착해 사용하고, 크리에이티브 탭과 파츠 작업대 제작 목록을 확인한다.
+  - 기대: YARI 모션, 쿨타임 20, 데미지 50(레벨 1단계뿐), 회로 스킬 데미지 보정 미적용. 탭과 작업대 목록 어디에도 없다(현재 동작).
+
+## 회로(Circuit)
+- [ ] **I-36 회로 지급과 자동 감정** 🔴
+  - 준비: `/give @s pomkotsmechs:circuits/circuit{Circuit:{Identified:0b,Prefix:"pomkotsmechs:defence",Rarity:"common"}}`
+  - 절차: 받는 순간 툴팁을 보고, 1틱 뒤 다시 본다.
+  - 기대: 서버의 inventoryTick에서 감정되어 "Unidentified"가 사라지고 스킬 1개(armor_up_1 또는 stability_1)가 표시된다. NBT는 `Circuit.Identified=1b`, `Skills` 리스트. NBT 없이 /give 하면 Balanced/Common으로 감정된다.
+- [ ] **I-37 크리에이티브 탭의 회로 샘플** 🟡
+  - 준비: "parts" 탭 끝의 회로들(prefix 6종 × rarity 3종)을 확인한다.
+  - 절차: 탭에서 마우스를 올려 툴팁을 보고, 생존 인벤토리로 옮긴 뒤 다시 본다.
+  - 기대: 탭에서는 "Unidentified", Type, Rarity만 보인다. 인벤토리에 들어오면 감정되어 스킬이 생긴다.
+- [ ] **I-38 회로 모델 프로퍼티와 희귀도 틴트** 🔴
+  - 준비: Offence/Defence/Energy/Mobility/Utility/Balanced × Common/Rare/Epic 회로.
+  - 절차: 아이콘을 비교한다.
+  - 기대: prefix에 따라 모델이 6종(circuit_offence 등)으로 바뀐다. tintIndex 0 색은 COMMON `0xFFFFFF`, RARE `0x4A8DFF`, EPIC `0xC05CFF`. 희귀도 글자색은 흰색/파랑/연보라이다.
+- [ ] **I-39 회로 툴팁 서식** 🟢
+  - 준비: 감정된 회로 여러 개.
+  - 절차: 스킬 줄을 확인한다.
+  - 기대: " - <스킬명>" 아래에 효과가 나온다. MULTIPLY는 `+3%` 형태, ADD는 `+10`, OVERRIDE는 `= x` 이다. 이로운 값은 짙은 초록, 해로운 값은 빨강(ENERGY_COST는 반대). 기능형 효과는 AQUA 색으로 `tooltip.pomkotsmechs.feature.enabled` 를 쓴다.
+- [ ] **I-40 희귀도별 스킬 수와 티어** 🟢
+  - 준비: 같은 prefix로 Common, Rare, Epic 회로를 각각 10개씩 감정한다.
+  - 절차: 스킬 개수와 스킬 ID를 통계로 정리한다.
+  - 기대: Common은 1개, Rare는 1~2개, Epic은 1~3개. 스킬 tier는 희귀도 최대 티어 이하이고 minimum_rarity 조건을 지킨다. 같은 스킬은 겹치지 않는다.
+- [ ] **I-41 prefix 메인 카테고리 규칙** 🟢
+  - 준비: Offence Epic 회로 10개.
+  - 절차: 첫 번째 스킬의 카테고리를 확인한다.
+  - 기대: 첫 스킬은 항상 offence 카테고리다. 두 번째부터 다른 카테고리(가중치상 mobility 10%)가 나오면 한 단계 낮은 희귀도 풀에서 뽑힌다. Balanced는 모든 스킬이 한 단계 낮은 풀에서 뽑힌다(기준선 메모 참고).
+- [ ] **I-42 작업대의 회로 슬롯** 🔴
+  - 준비: 메카 작업대 GUI(ASSEMBLE)와 prefix별 회로.
+  - 절차: "Circuit" 버튼을 누르고, 각 행에 회로를 넣거나 쉬프트클릭으로 옮긴다.
+  - 기대: 버튼을 누르면 회로 패널이 켜지고 3D 모델이 숨는다. 행 순서는 Balanced/Offence/Defence/Mobility/Energy/Utility이고, 행마다 3칸 중 3번째 칸은 배치할 수 없다(칸당 1개, prefix가 같아야 함). 쉬프트클릭하면 맞는 prefix의 빈 칸으로 자동 이동한다. VIEW 모드에서는 넣지도 빼지도 못한다.
+- [ ] **I-43 스탯 효과 적용** 🟢
+  - 준비: 파츠를 다 단 기체와 armor_up 계열 회로(health +10/+20/+30) 1개.
+  - 절차: 회로를 넣기 전과 후의 Specs HP 최대값을 비교한다.
+  - 기대: 최대 HP가 스킬 값만큼 오른다. all_in이나 untouchable(health −200)을 넣으면 최대 HP가 줄고, 현재 체력도 최대값 이하로 잘린다. MULTIPLY 효과는 (기본값 + ADD 합) × (1 + MULTIPLY 합)으로 합쳐진다.
+- [ ] **I-44 기능 효과: 타깃 어시스트** 🟡
+  - 준비: target_assist_soft 스킬이 있는 Utility 회로(Common 감정에서 나올 수 있음).
+  - 절차: 회로를 장착한 뒤 탑승해 소프트락이 되는지 본다.
+  - 기대: circuitsoftlock 확장 없이도 HAS_LOCK_SOFT가 켜진다.
+- [ ] **I-45 기능 효과: 슈퍼부스트 에너지 무료** 🟡
+  - 준비: super_boost_energy_free_demo 스킬(Epic Utility, 가중치 1)이 있는 회로.
+  - 절차: 슈퍼부스트를 쓴다.
+  - 기대: 슈퍼부스트를 써도 에너지가 줄지 않는다.
+- [ ] **I-46 기능 효과: 팔 무기 랙** 🟡
+  - 준비: arm_weapon_rack 스킬(Rare 이상 Utility) 회로를 장착한 기체.
+  - 절차: 어깨 탭을 연다.
+  - 기대: 어깨 탭 후보에 팔 무기도 나와 장착할 수 있다(ARM_WEAPON_RACK 동기화). 회로를 빼면 다시 어깨 무기만 나온다.
+
+## 파츠 작업대(Parts Workbench)
+- [ ] **I-47 설치, 파괴 불가, 스패너 회수** 🟡
+  - 준비: `/give @s pomkotsmechs:partsworkbench_block_item`, `/give @s pomkotsmechs:pomkots_spanner`
+  - 절차: 설치하고, 서바이벌에서 곡괭이로 캐 보고, 스패너로 우클릭한다.
+  - 기대: 플레이어 방향으로 설치된다. 서바이벌에서는 파괴 진행도가 0이라 캘 수 없다. 스패너로 우클릭하면 안에 든 아이템과 블록 아이템이 떨어지고 블록이 사라지며 ANVIL_BREAK 소리가 난다.
+- [ ] **I-48 GUI 열기와 탭** 🔴
+  - 준비: 설치한 작업대.
+  - 절차: 우클릭한 뒤 제작 탭과 강화 탭을 오간다.
+  - 기대: 400×180 화면에 "Parts Workbench: Level 1" 제목이 보인다. 우측에 플레이어 인벤토리 36칸이 있고, 제작 탭에서는 출력 슬롯, 강화 탭에서는 입력 슬롯만 활성화된다. 쉬프트클릭은 동작하지 않는다(quickMoveStack=EMPTY).
+- [ ] **I-49 제작 목록 표시 조건** 🟡
+  - 준비: 서바이벌 플레이어 인벤토리에 `pm:blue_print_deneb` 1개만 넣는다.
+  - 절차: 제작 탭 목록을 본다. 그다음 크리에이티브로 바꿔 다시 본다.
+  - 기대: 서바이벌에서는 청사진이 있는 시리즈(deneb 4부위)만 4열 24px 타일로 나온다. 크리에이티브에서는 전부 나오지만 rusty, kutara, gassan, coredrill, flightunit은 목록에 없다. 휠로 스크롤된다. 항목을 고르면 액션바에 "Selected: …"가 뜨고, 3D 프리뷰가 회전하며, 필요 재료가 보유/필요 수량으로 표시된다(충분하면 초록, 부족하면 빨강).
+- [ ] **I-50 파츠 제작 성공** 🔴
+  - 준비: `/give` 로 `pm:blue_print_deneb 1`, `pm:p_titanium_ingot 12`, `minecraft:iron_ingot 12`, `minecraft:coal 12`, `minecraft:redstone 12`, `pm:materials/heavy_mech_armor_shard 4`, `pm:materials/heavy_mech_circuit_board 3` 을 받는다.
+  - 절차: denebhead를 선택하고 제작 버튼을 누른다.
+  - 기대: 재료가 정확히 위 수량만큼 줄고(청사진 포함), 출력 슬롯에 Lv1 denebhead(durability 10, Weight 75)가 생긴다. NBT는 `pomkotsmechsLevel:1`.
+- [ ] **I-51 제작 실패 메시지** 🟢
+  - 준비: I-50 직후(출력 슬롯이 찬 상태). 재료가 부족한 상태도 따로 준비한다.
+  - 절차: 다시 제작 버튼을 누른다.
+  - 기대: 출력 슬롯이 차 있으면 "Output slot is full"(partsworkbench.01), 재료가 부족하면 "Not enough materials in your inventory"(03)가 뜨고 재료는 줄지 않는다.
+- [ ] **I-52 파츠 강화 성공** 🔴
+  - 준비: 입력 슬롯에 Lv1 denebhead를 넣고, `p_titanium_ingot 3, iron_ingot 3, coal 3, redstone 3, materials/heavy_mech_armor_shard 1` 을 준비한다.
+  - 절차: 강화 탭에서 강화 버튼을 누른다.
+  - 기대: recipes[1]만큼 재료가 줄고 Lv2가 된다(durability 15). 레벨별 행 목록에서 현재 레벨에 "Current"가 표시된다.
+- [ ] **I-53 강화 실패 조건** 🟢
+  - 준비: Lv5 파츠 1개, chiba 1개(레벨 1단계뿐), 재료가 부족한 Lv1 파츠 1개.
+  - 절차: 각각 강화를 시도한다.
+  - 기대: Lv5는 "Already max level"(06). chiba는 maxLevel이 1이라 06이 뜬다(레시피 5개가 정의돼 있어도). 재료가 부족하면 03이 뜨고 아이템은 바뀌지 않는다.
+- [ ] **I-54 작업대 슬롯 저장** 🔴
+  - 준비: 출력 슬롯과 강화 입력 슬롯에 아이템을 둔 채 GUI를 닫는다.
+  - 절차: 월드를 저장하고 다시 접속해 GUI를 연다.
+  - 기대: 2칸 컨테이너의 내용이 그대로 남아 있다(BlockEntity NBT). 블록에서 거리² ≤64일 때만 유효하다.
+- [ ] **I-55 목록 클릭 판정 오프셋** 🔴
+  - 준비: 제작 목록이 2행 이상인 상태.
+  - 절차: 각 타일의 위쪽 3px 부분을 클릭한다.
+  - 기대(현재 동작): 클릭 판정 기준 Y가 렌더 기준보다 3px 아래(+48 대 +45)라서 타일 맨 위를 클릭하면 선택이 안 되거나 윗줄이 선택된다. 26.x에서 GUI 좌표계를 고칠 때 이 차이를 기록해 둔다.
+
+## 메카 작업대(Mech Workbench)
+- [ ] **I-56 열기 조건과 메카 탐지** 🟡
+  - 준비: `/give @s pomkotsmechs:mechworkbench_block_item` 으로 설치하고, 작업대 뒤쪽(정면 반대 방향)에 pmvc01을 둔다(I-96).
+  - 절차: 작업대를 우클릭하고, 기체를 15블록 밖으로 옮긴 뒤 다시 우클릭한다. 키카드로 잠근 상태에서도 해 본다.
+  - 기대: 작업대 뒤 10×6×10 범위에서 기체를 찾아 GUI를 연다. 범위 밖이면 반응이 없다. 기체가 잠겨 있으면 FAIL이라 열리지 않는다.
+- [ ] **I-57 GUI 레이아웃과 3D 모델 조작** 🔴
+  - 준비: I-56에서 연 GUI(탑승자 없음 → ASSEMBLE 모드).
+  - 절차: 위쪽 탭 6개(Head/Body/Arm/Legs/Generator/Booster)와 아래쪽 탭 6개(R/L-Arm, R/L-Shoulder, EXT1/2)를 누르고, 모델을 드래그한다.
+  - 기대: 탭 아이콘, 파츠 카드 목록, 스크롤바, 소모품 패널(탄약×4, 연료, 수리킷), 화물 4×9, 플레이어 인벤토리, Specs 패널이 겹치지 않게 그려진다. 모델은 드래그하면 회전한다. 배경 텍스처는 background_hangar.png이다.
+- [ ] **I-58 파츠 장착(카드 클릭)** 🔴
+  - 준비: 플레이어 인벤토리나 기체 화물칸에 denebhead를 둔다.
+  - 절차: Head 탭에서 denebhead 카드를 클릭한다.
+  - 기대: `mwbcp` 패킷(CMD_EQUIP)으로 원래 위치와 기체 슬롯 0이 서로 바뀐다(이미 장착된 파츠는 원래 위치로 감). 모델과 Specs가 바로 갱신된다. 장착된 카드는 선택 테두리로 표시된다.
+- [ ] **I-59 파츠 해제(빈 카드)** 🟡
+  - 준비: 파츠를 장착한 상태에서 플레이어 인벤토리에 빈칸 1개 이상.
+  - 절차: 목록 마지막의 빈 카드를 클릭한다.
+  - 기대: 장착된 파츠가 기체 화물칸(2행부터)이나 플레이어 인벤토리로 옮겨지고 슬롯이 빈다. 플레이어 인벤토리가 가득 차 있으면 클라이언트에서 막혀 아무 일도 없다.
+- [ ] **I-60 Specs 계산(HP·에너지·중량)** 🟢
+  - 준비: deneb 4부위 Lv1, shiga, narita를 장착하고 무기는 달지 않는다.
+  - 절차: Specs 패널을 읽는다.
+  - 기대: HP는 "<현재>/<최대>"이고 최대 = 파츠 내구도 합(10+90+30+50) + 100 = 280. Energy "200/1.5". Weight는 "<무게>/<최대 적재>"로 75+300+150+225+300+30 = 1080 / 1800. speed 1.0, jump 0.9, boost 1.2.
+- [ ] **I-61 적재율에 따른 속도 보정** 🟢
+  - 준비: I-60 기체.
+  - 절차: 어깨에 dodo(2000)를 하나 단다.
+  - 기대: 무게 3080/1800(비율 1.71)이 되어 Weight 줄이 빨간색으로 바뀌고, speed와 jump가 ×0.2/(1+0.71⁴)≈0.16으로 떨어진다(표시는 `0.2`, `0.1` 수준). 비율 0.5 이하면 ×1.0, 1.0이면 ×0.8.
+- [ ] **I-62 기체 이름 변경** 🟡
+  - 준비: ASSEMBLE GUI.
+  - 절차: 이름 칸에 33자 이상을 입력하고 Rename을 누른다. 그다음 칸을 비우고 Rename을 누른다. 이름 칸에 포커스가 있을 때 인벤토리 키(E)도 눌러 본다.
+  - 기대: 최대 32자만 들어가고 기체 이름표에 반영된다. 비운 채 누르면 이름이 지워진다(`ccn`). 포커스 중에는 E를 눌러도 GUI가 닫히지 않고, ESC를 누르면 포커스만 풀린다.
+- [ ] **I-63 키카드 발급** 🟡
+  - 준비: 빈칸이 있는 인벤토리와, 꽉 찬 인벤토리를 각각 준비한다.
+  - 절차: "Get Card" 버튼을 누른다.
+  - 기대: 빈칸에 `pm:keycard` 가 생기고 툴팁에 "Mech Name : <이름|NO_NAME>"이 나온다(NBT `pomkotsmechsMechUUID`, `pomkotsmechsMechNAME`). 인벤토리가 가득 차 있으면 채팅에 "Inventory is full!"이 뜨고 카드가 생기지 않는다.
+- [ ] **I-64 수리** 🟡
+  - 준비: 체력을 깎은 기체를 작업대 경유로 GUI에서 연다.
+  - 절차: Repair를 누르고 GUI를 닫은 뒤 기다린다. 한 번은 기체를 작업대에서 8블록 이상 떨어뜨린다.
+  - 기대: "COM: Started mech repairing"이 뜨고 20틱마다 10씩 회복한다(회복 이펙트 포함). 만피가 되거나 거리²가 50을 넘으면 목록에서 빠져 멈춘다. 수리 목록은 블록 NBT `pomkotsmechsRepairingMechList` 에 저장된다.
+- [ ] **I-65 자동 보급** 🟡
+  - 준비: 무기 4개를 단 기체. 화물칸 2행 이후나 플레이어 인벤토리에 맞는 탄창, pellet, repairkit을 둔다.
+  - 절차: Auto Supply를 누른다.
+  - 기대: 무기 슬롯마다 대응 탄약 슬롯(무기 슬롯+6)에 맞는 탄창이 최대 스택까지 채워진다. 맞지 않는 탄창이 들어 있으면 서로 바뀐다. 연료 슬롯은 pellet으로 채워지고, ASSEMBLE 모드일 때만 수리킷도 채운다. "COM: Restocked the supplies."가 뜬다. 화물칸 1행(9칸)은 공급원으로 쓰이지 않는다(기준선 메모).
+- [ ] **I-66 소모품 슬롯 제약** 🟢
+  - 준비: ASSEMBLE GUI.
+  - 절차: 탄약 슬롯에 파츠를 넣어 보고, 연료 슬롯에 탄창을 넣어 보고, 수리킷 슬롯에 pellet을 넣어 본다.
+  - 기대: 탄약 4칸은 Magazine만, 연료 칸은 Fuel만, 수리킷 칸은 RepairKitItem만 받는다. 파츠 슬롯(0~11)은 숨겨져 있어 직접 클릭으로 다룰 수 없다(ViewOnlySlot).
+- [ ] **I-67 VIEW 모드(탑승 중)** 🟡
+  - 준비: 기체에 탑승한 상태에서 데이터패드로 Mech 버튼을 눌러 연다(I-85). 또는 다른 플레이어가 탑승한 기체를 작업대로 연다.
+  - 절차: 파츠 카드를 클릭하고, 탄약/연료/수리킷 슬롯을 조작한다.
+  - 기대: 카드를 클릭해도 장착되지 않는다. 탄약과 연료는 넣고 뺄 수 있지만 수리킷 칸은 뺄 수 없다. 회로 칸은 조작할 수 없다. Auto Supply를 눌러도 수리킷은 채우지 않는다.
+- [ ] **I-68 쉬프트클릭 이동** 🟡
+  - 준비: ASSEMBLE GUI.
+  - 절차: 플레이어 인벤토리의 철과 회로를 쉬프트클릭하고, 기체 화물칸의 아이템도 쉬프트클릭한다.
+  - 기대: 일반 아이템은 플레이어 ↔ 화물칸으로 옮겨진다. 회로는 prefix가 맞는 빈 회로 칸으로 우선 이동한다. 소모품 칸에서 쉬프트클릭하면 플레이어 인벤토리로 간다.
+- [ ] **I-69 메카 작업대 스패너 회수** 🟡
+  - 준비: 설치한 메카 작업대와 스패너.
+  - 절차: 스패너로 우클릭한다.
+  - 기대: 블록 아이템이 떨어지고 블록이 사라지며 ANVIL_BREAK 소리가 난다. 수리 중이던 목록은 사라진다.
+
+## 메카 회수기(Mech Salvager)
+- [ ] **I-70 GUI와 빈 상태 메시지** 🔴
+  - 준비: `/give @s pomkotsmechs:mechsalvager_block_item` 으로 설치한다.
+  - 절차: 데이터패드 없이 연다. 그다음 키카드가 없는 데이터패드를 들고 연다.
+  - 기대: 480×270 화면에 "Select a mech to summon"이 보인다. 데이터패드가 없으면 빨간 글씨로 "No data pad in your inventory", 카드가 없으면 "No key card in your data pad"가 뜬다. Summon 버튼은 비활성이다.
+- [ ] **I-71 로드된 기체 호출** 🟡
+  - 준비: 데이터패드 키카드 칸(I-86)에 기체 키카드를 넣고, 기체는 같은 차원의 로드된 청크에 둔다.
+  - 절차: 목록에서 "Name : … / ID : …"를 고르고 Summon을 누른다.
+  - 기대: 기체가 회수기 정면 앞(중심 + facing×2, 다시 +0.5)으로 순간이동하며 warp 이펙트가 나온다. 메시지는 01("Mech detected") 다음 08("Mech retrieved")이다.
+- [ ] **I-72 언로드·다른 차원 기체 호출** 🔴
+  - 준비: 기체를 2000블록 밖(언로드)에 두거나 네더에 둔다.
+  - 절차: Summon을 누른다.
+  - 기대: 언로드된 경우 06("Searching for Mech...")이 뜨고, SavedData 위치에 FORCED 티켓을 건 뒤 최대 60틱 안에 불러온다. 다른 차원이면 07("Cross-dimensional retrieval not possible"), 기체를 못 찾으면 04가 뜬다. 호출 중에 다시 눌러도 무시된다.
+- [ ] **I-73 회수기 GUI의 데이터패드 보호** 🟢
+  - 준비: 인벤토리에 데이터패드가 있는 상태로 GUI를 연다.
+  - 절차: 플레이어 인벤토리 칸의 데이터패드를 집어 본다.
+  - 기대: 데이터패드 칸은 집을 수 없다. 다른 칸은 평소처럼 움직이고, 쉬프트클릭은 동작하지 않는다.
+
+## 상인(Mech Trader)
+- [ ] **I-74 소환과 외형** 🔴
+  - 준비: `/summon pomkotsmechs:mech_trader ~ ~ ~5` (스폰 에그 없음)
+  - 절차: 주변을 돌며 관찰한다.
+  - 기대: 6×3 크기의 GeckoLib 트레일러가 "opened" 루프 애니메이션으로 나타난다. 몸통은 돌지 않고 머리만 플레이어를 본다. 밀리지 않고, 물에 영향받지 않으며, 멀리 가도 사라지지 않는다. 최대 체력 500.
+- [ ] **I-75 기본 상품 풀이 비어 있음** 🟡
+  - 준비: I-74의 상인.
+  - 절차: 우클릭으로 GUI를 연다.
+  - 기대(현재 동작): `data/pomkotsmechs/trader_pool.json` 의 `entries` 가 비어 있어서 4개 카테고리(Blue Print/Material/Consumable/Food) 모두 상품이 없다. "Time Left: mm:ss"와 Buy 버튼만 보인다.
+- [ ] **I-76 커스텀 풀로 구매** 🔴
+  - 준비: 데이터팩으로 trader_pool.json을 덮어쓴다. 예: `{"entries":[{"category":"BLUEPRINT","offer_item":"pomkotsmechs:blue_print_deneb","offer_count":1,"price_item":"pomkotsmechs:pom_coin_silver","price_count":2,"weight":10}]}`. 서버를 재시작한 뒤(정적 POOL 캐시) 상인을 새로 소환하고 은화 2개를 준비한다.
+  - 절차: 카드를 선택하고 Buy를 누른다.
+  - 기대: 은화 2개가 빠지고 청사진을 받는다. 그 칸은 `pm:sold` 로 바뀌고 "Purchased" 액션바와 SE_REGISTER가 나온다. 파츠 상품은 Lv1 NBT가 붙는다.
+- [ ] **I-77 구매 실패** 🟢
+  - 준비: I-76 환경에서 재화 0개 상태. 인벤토리 가득 상태도 따로 준비한다.
+  - 절차: Buy를 누른다.
+  - 기대: 재화가 없으면 "Not enough currency", 인벤토리가 가득 차면 "Inventory full"이 SE_BEEP과 함께 뜨고, 재화는 줄지 않는다. 이미 SOLD인 칸은 클라이언트가 요청을 보내지 않는다.
+- [ ] **I-78 퇴장 타이머와 저장** 🟡
+  - 준비: 상인을 소환한 뒤 GUI를 연다.
+  - 절차: `/time add 11990` 을 실행하고 지켜본다. 별도로 소환 직후 저장 → 재접속도 해 본다.
+  - 기대: 남은 시간이 소환 시점 dayTime + 12000을 기준으로 줄어든다. 0이 되면 departure 애니메이션과 문 닫힘·시동 소리가 나고, 40틱 뒤 전진, 120틱 뒤 구름 파티클과 함께 사라진다. 거리가 8 이상이거나 퇴장 중이면 GUI가 닫힌다. 재접속해도 상품(Items)과 `pomkotsmechsDespawnGameTime` 이 유지된다.
+
+## 파일럿 설정
+- [ ] **I-79 파일럿 설정 GUI** 🔴
+  - 준비: `/give @s pomkotsmechs:pilot_configurator_item`, `/summon minecraft:zombie ~ ~ ~3 {NoAI:1b}`
+  - 절차: 좀비에 대고 우클릭한다.
+  - 기대: "Pilot Config" 화면이 열리고 Mob Equipments 패널에 Pilot License, Pilot Role, Head, Chest, Legs, Feet 슬롯 6칸이 보인다. 슬롯은 몹의 실제 장비와 연동되어, 넣으면 몹이 그 장비를 착용한다.
+- [ ] **I-80 라이선스·역할 슬롯 제한** 🟢
+  - 준비: `pm:pilot_license_novice|intermediate|advanced|legend`, `pm:pilot_role_guardian|raider|wingman|gladiator`
+  - 절차: License 칸에 역할 아이템을, Role 칸에 라이선스 아이템을 넣어 본다.
+  - 기대: License 칸(메인핸드)은 PilotLicenseItem만, Role 칸(오프핸드)은 PilotRoleItem만 받는다. 방어구 칸에는 제한이 없다(현재 동작).
+- [ ] **I-81 Ride Mech 버튼** 🟡
+  - 준비: 좀비 반경 32블록 안에 빈 pmvc01을 둔다.
+  - 절차: Ride Mech를 누른다.
+  - 기대: 가장 가까운 비어 있고 파괴되지 않은 기체에 좀비가 탄다. 후보가 없으면 아무 일도 없다.
+- [ ] **I-82 몹이 탄 기체에서 하차** 🟡
+  - 준비: I-81로 좀비가 탄 기체.
+  - 절차: 그 기체에 configurator로 우클릭한다.
+  - 기대: 좀비가 내리고 setNoAi(false)로 AI가 다시 켜진다.
+
+## 데이터패드·키카드·레이더
+- [ ] **I-83 키카드 잠금 토글** 🔴
+  - 준비: I-63에서 받은 키카드와, 다른 기체용 키카드.
+  - 절차: 대응 기체에 우클릭하고, 다른 기체에도 우클릭한다. 잠긴 기체에 탑승하거나 작업대로 열어 본다.
+  - 기대: 대응 기체는 "COM: Locked the mech"와 "COM: Unlocked the mech"를 번갈아 띄운다. 다른 기체는 반응하지 않는다. 잠긴 기체는 작업대·인벤토리 메뉴가 열리지 않는다(createMenu=null).
+- [ ] **I-84 데이터패드 메인 화면** 🔴
+  - 준비: `/give @s pomkotsmechs:pomkots_datapad`
+  - 절차: 우클릭한다.
+  - 기대: 480×270 "Pomkots Datapad" 화면에 140×28 버튼 6개(Mech / Mech Key Cards / Arena / Radar / Quests / Teams)가 보인다. 탑승하지 않았으면 Mech가 비활성, 등록된 아레나가 없으면 Arena가 비활성, Teams는 항상 비활성이다. 아레나 요청이 있으면 빨간 숫자 배지가 붙는다(99 초과는 "!").
+- [ ] **I-85 데이터패드 Mech 버튼** 🟡
+  - 준비: 기체에 탑승하고 인벤토리에 데이터패드를 둔다.
+  - 절차: 데이터패드에서 Mech를 누른다. 탑승한 채 기체 인벤토리 키도 눌러 본다.
+  - 기대: 메카 작업대 화면이 VIEW 모드로 열린다. 운전자에게 데이터패드가 있으면 기체 인벤토리 키로는 데이터패드 메뉴가 열린다.
+- [ ] **I-86 키카드 보관함(8칸)** 🔴
+  - 준비: 키카드 3장과 철괴.
+  - 절차: Mech Key Cards에서 카드를 넣고 빼며, 쉬프트클릭도 하고, 철괴도 넣어 본다. 닫은 뒤 다시 연다.
+  - 기대: "Put mech Key Cards here" 칸에는 키카드만 들어가고, 각 칸 옆에 기체 이름이 보인다. 데이터패드 자신은 집을 수 없다. 닫으면 데이터패드 NBT `pomkotsmechsKeyCards{Items}` 에 저장되어 다시 열어도 유지된다.
+- [ ] **I-87 Arena / Quests / Teams 버튼** 🟡
+  - 준비: FTB Quests 설치 여부를 각각 준비한다.
+  - 절차: Quests를 누른다.
+  - 기대: FTB Quests가 있으면 `ftbquests open_book` 이 실행되어 퀘스트 북이 열린다. 없으면 아무 일도 없다. 데이터패드 메뉴를 열면 만료된 아레나 요청이 정리된다(Arena 상세는 아레나 담당 문서 영역).
+- [ ] **I-88 레이더 타깃 등록과 선택** 🔴
+  - 준비: 인벤토리에 데이터패드를 둔다. `/pomkots:register_radartarget @s "Base" coord 100 64 100`
+  - 절차: 데이터패드에서 Radar를 누르거나 레이더 아이템을 우클릭한 뒤 "Base"를 선택하고, 메인핸드에 데이터패드를 든다.
+  - 기대: "Select Radar Target" 목록에 Base가 보이고, 선택하면 `radar_select_target` 으로 인덱스가 저장된다(`pomkotsmechsRadarSelectedIndex`). 플레이어 앞 4블록에 파란 원뿔 화살표가 목표 방향으로 회전하며 위아래로 흔들린다. 위치를 구할 수 없으면 빨간 X가 깜빡인다.
+- [ ] **I-89 레이더 아이템 단독 사용** 🟡
+  - 준비: `/give @s pomkotsmechs:pomkots_radar` (데이터패드는 없음)
+  - 절차: 등록 명령을 실행하고 레이더를 우클릭한다.
+  - 기대(현재 동작): 명령은 데이터패드에만 등록하므로 레이더 단독으로는 목록이 비어 있다. 대상을 고르는 순서는 메인핸드 → 오프핸드 → 인벤토리의 첫 데이터패드이다.
+- [ ] **I-90 사망 시 키카드·레이더 유지** 🟡
+  - 준비: keepInventory false. 인벤토리에 키카드, 레이더, 데이터패드, 철을 둔다.
+  - 절차: `/kill @s` 후 리스폰한다.
+  - 기대: KEYCARD와 RADAR는 새 인벤토리에 복사되어 남는다. 데이터패드와 철은 떨어진다(PLAYER_CLONE 처리).
+
+## 기타 도구·소모품·코인
+- [ ] **I-91 렌치 수리** 🟡
+  - 준비: `/give @s pomkotsmechs:pomkots_wrench`, 체력이 깎인 기체.
+  - 절차: 렌치로 기체를 때린다.
+  - 기대: 대미지 대신 체력이 300 회복되고 재생 효과가 붙는다(PomkotsVehicleBase 대상).
+- [ ] **I-92 수리 키트** 🟡
+  - 준비: `/give @s pomkotsmechs:repairkit 8`, 체력이 깎인 pmvc01과 만피 pmvc01.
+  - 절차: 각각 우클릭한다.
+  - 기대: 깎인 기체는 체력 +100, HAPPY_VILLAGER 파티클 10개, PLAYER_LEVELUP 소리가 나오고 키트가 1개 줄어든다. 만피 기체는 반응이 없다.
+- [ ] **I-93 터렛 설치** 🟡
+  - 준비: `/give @s pomkotsmechs:turret01`, `/setblock ~ ~-1 ~3 minecraft:netherite_block`
+  - 절차: 네더라이트 블록을 바라보며(20블록 이내) 우클릭한다. 다른 블록에 대고도 해 본다.
+  - 기대: 네더라이트 블록 위에 Pmt01 터렛이 생기고 아이템이 1개 줄어든다. 터렛은 POMKOTS_MONSTERS를 노린다. 다른 블록에서는 설치되지 않는다.
+- [ ] **I-94 프리셋 캡슐(MechCapsule) 투척** 🔴
+  - 준비: 크리에이티브 탭 "items_spawn"에서 Rusty와 Aldebaran 프리셋 캡슐을 꺼낸다.
+  - 절차: 아이콘 색을 확인하고 던진다.
+  - 기대: 아이콘은 PrimaryColor/SecondaryColor NBT로 2색 틴트된다. 이름 뒤에 (Model:/Mob:/Boss:)가 붙는다. 던지면 속도 1.5로 날아가고, 맞은 자리에 POOF·EXPLOSION 파티클과 폭발음이 나며 프리셋 기체가 생긴다. Rusty는 shakuji/tenpou/kawasemi×2/shiga/narita, Aldebaran은 kasumi×2/suwa×2/chiba/haneda. 서바이벌이면 캡슐이 1개 줄어든다.
+- [ ] **I-95 저장 캡슐(MechCapsule2) 보관·복원** 🔴
+  - 준비: `/give @s pomkotsmechs:mech_capsule2`, 파츠·이름·색을 설정한 pmvc01.
+  - 절차: 빈 캡슐로 기체를 우클릭한 뒤, 땅을 보고 저장된 캡슐을 우클릭한다.
+  - 기대: 기체가 사라지고 " (Saved)"(초록) 캡슐 1개가 생긴다. 틴트 1은 `0x7DFF70`. NBT는 `StoredMech` (UUID/Pos/Motion/Passengers 제거). 복원하면 20블록 레이캐스트 위치에 플레이어를 향해 나타나고, 파츠·인벤토리·이름·색이 같다. 캡슐은 1개 줄고 쿨다운은 10틱이다.
+- [ ] **I-96 코어스톤 아이템 6종** 🟡
+  - 준비: `/give` 로 `pm:corestone_pmvc01`, `corestone_pmv01`, `corestone_pmv01b`, `corestone_pmv02`, `corestone_pmv03`, `corestone_pmb01` 을 받는다.
+  - 절차: 각각 2번씩 우클릭한다.
+  - 기대: 첫 사용 때 플레이어 위치에 pmvc01(파츠 없는 빈 기체), pmv01, pmv01b, pmv02, pmv03이 생기고 NBT `"pomkotsmechs:corestone:used":1b` 가 붙는다. 두 번째는 실패한다. 아이템은 줄지 않는다. pmv01/02/03 코어스톤으로 해당 기체를 때리면 20 회복한다. pmb01은 기능이 없는 아이템이다.
+- [ ] **I-97 폼 코인 교환** 🟡
+  - 준비: `/give @s pomkotsmechs:pom_coin 64`, `pomkotsmechs:pom_coin_silver 1`, `pomkotsmechs:pom_coin_gold 1`
+  - 절차: 은화 1개를 우클릭하고, 동화 64개를 들고 쉬프트+우클릭하고, 금화를 우클릭하고, 동화 63개를 들고 쉬프트+우클릭한다.
+  - 기대: 은화 1 → 동화 64, 동화 64 → 은화 1, 금화 1 → 은화 64가 되고 SE_COIN이 난다. 63개로는 바뀌지 않는다. 동화는 우클릭해도 하위 코인이 없고, 금화는 쉬프트 교환 대상이 없다. 인벤토리가 가득 차면 "Inventory is full" 액션바가 뜬다. 툴팁에는 교환 안내 2줄이 있다.
+- [ ] **I-98 스패너 툴팁과 내구도** 🟢
+  - 준비: 스패너.
+  - 절차: 툴팁을 보고, 작업대를 여러 번 회수한다.
+  - 기대: "Retrieves Pomkots functional blocks (such as the Mech Workbench)." 툴팁이 나온다. 내구도 막대는 보이지 않고 줄지도 않는다(현재 동작).
+- [ ] **I-99 단순 아이템류** 🔴
+  - 준비: `/give` 로 `pm:carton`, `pm:quest_sheet_01`, `pm:world_log_fragment`, `pm:folklore_compendium`, `pm:villagers_journal`, `pm:p_titanium_ingot`, `pm:p_titanium_nugget`, `pm:large_steel_plate`, `pm:materials/heavy_mech_armor_shard`, `pm:cubekey`, `pm:cubekeyfragment`, `pm:cubekey_purple` 을 받는다.
+  - 절차: 아이콘, 이름, 툴팁을 확인한다. FlavorText 아이템 1개에는 `{pomkotsmechsFlavorTextNo:3}` NBT를 붙인다.
+  - 기대: 텍스처가 빠진 아이템이 없다. carton은 GeckoLib "use" 애니메이션이 계속 재생된다. FlavorText는 이름 뒤에 ": 3"이 붙는다.
+- [ ] **I-100 Pomkots / Wanderer 방어구** 🔴
+  - 준비: `/give` 로 `pm:pomkotsarmorhelmet|chestplate|leggings|boots`, `pm:wandererarmorhelmet|…` 을 받는다.
+  - 절차: 착용하고 3인칭으로 본다.
+  - 기대: GeoArmorRenderer 모델이 부위별로 보인다. 방어 수치는 네더라이트와 같다(ArmorMaterials.NETHERITE).
+- [ ] **I-101 크리에이티브 탭 구성** 🟡
+  - 준비: 크리에이티브 인벤토리를 연다.
+  - 절차: item_group, items_spawn, parts, parts_weapons, zmaterials, experimental 탭을 차례로 연다.
+  - 기대: 탭 6개가 있다. parts_weapons에는 gassan을 뺀 무기 26종과 탄창, pellet, repairkit이 있다. items_spawn에는 프리셋 캡슐, 코어스톤, 스폰 에그가 있다. experimental에는 데이터패드, 레이더, 코인, 키카드, 큐브키, 파츠 작업대, 회수기, 코어스톤 블록 등이 있다.
+
+## 블록(장식·특수)
+- [ ] **I-102 개인 폼코츠 큐브** 🔴
+  - 준비: `/give @s pomkotsmechs:personal_pomkots_cube` (스택 1). 두 번째 플레이어(또는 다른 계정)도 준비한다.
+  - 절차: 설치하고 열어 54칸에 아이템을 넣는다. 다른 플레이어가 열어 본다. 소유자가 스패너로 회수한 뒤 다시 설치한다.
+  - 기대: 열고 닫을 때 GeckoLib 애니메이션이 나온다. 다른 플레이어는 "Only the owner can use this Personal Pomkots Cube."를 본다. 파괴되지 않는다(strength -1). 스패너로 회수하면 BlockEntityTag에 내용물이 담긴 아이템이 되고, 다시 설치하면 내용물이 그대로 돌아온다.
+- [ ] **I-103 코어스톤 블록과 레이드 시작** 🟡
+  - 준비: `/give @s pomkotsmechs:corestone_block_item` 을 설치한다.
+  - 절차: 반경 100 안에서 `/pomkots:raidstart raid_01 "say ok" "say ng"` 을 실행한다. 서바이벌에서 블록도 캐 본다.
+  - 기대: 가장 가까운 코어스톤 블록에서 RaidController가 생긴다. 블록 NBT에 StartTargetRaidName이 저장된다. 블록은 베드록처럼 부서지지 않고 드롭도 없다(레이드 진행은 레이드 담당 문서 영역).
+- [ ] **I-104 Exchange / Cask 장식 블록** 🟡
+  - 준비: `/give @s pomkotsmechs:exchange`, `pomkotsmechs:cask`
+  - 절차: 네 방향으로 설치하고 곡괭이로 캔다.
+  - 기대: 플레이어 방향을 따라 회전 설치된다. 경도 2.5로 캘 수 있다. 모델과 텍스처가 정상이다.
+
+## 바닐라 제작 레시피(data/pomkotsmechs/recipes, 11개)
+- [ ] **I-105 소모품·재료 레시피** 🔴
+  - 준비: 작업대와 재료.
+  - 절차: 레시피 북과 제작대에서 아래 조합을 만든다.
+  - 기대: cubekeyfragment×4(2×2) → cubekey×1, coal×6 + iron_ingot×3 → pellet×8, p_titanium_nugget×5 + iron_ingot×4 → repairkit×1, p_titanium_nugget×9 → p_titanium_ingot×1. 26.x에서는 폴더 이름(recipes→recipe)과 result 형식(`"id"`)이 바뀌므로 하나도 빠지지 않고 인식되는지 확인한다.
+- [ ] **I-106 탄창 레시피 7종** 🔴
+  - 준비: iron_ingot, gunpowder, p_titanium_nugget
+  - 절차: 각 패턴으로 만든다(C=너깃, B=화약, A=철).
+  - 기대: rifle [CCC/BBB/AAA], machinegun [ACA/BBB/AAA], shotgun [CBC/BBB/ABA], grenade [BCB/BBB/AAA], gatling [CAC/BBB/AAA], missile [CCC/ABA/AAA], missile_large [CCC/CBC/AAA]. 결과는 모두 1개이고 획득 알림이 뜬다(show_notification).
+
+## 엔드투엔드
+- [ ] **I-107 E2E-1: 파츠 제작부터 출격까지** 🔴
+  - 준비: 서바이벌. `corestone_pmvc01`, 파츠 작업대, 메카 작업대, 그리고 I-50 수량대로 deneb 4부위 + shakuji + shiga + narita 제작 재료와 청사진(`blue_print_deneb/shakuji/shiga/narita`), `magazinerifle 8`, `pellet 16`
+  - 절차: ① 파츠 작업대에서 7개 파츠를 모두 제작하고 denebhead는 Lv2로 강화한다. ② 메카 작업대 뒤에 코어스톤으로 pmvc01을 소환한다. ③ 작업대 GUI에서 탭별로 장착하고, Auto Supply, 색 blue, 이름 "TEST-01"을 설정한다. ④ Get Card로 키카드를 받는다. ⑤ 탑승해 shakuji를 쏜다. ⑥ 하차한 뒤 키카드로 잠근다.
+  - 기대: 재료가 레시피 수량만큼 정확히 줄어든다. Specs는 HP 285(head Lv2 15 + 90 + 30 + 50 + 100), Energy 200/1.5, Weight 1330/1800. 탄약 슬롯에 rifle 탄창이 자동으로 들어가고, 쏘면 탄이 1발씩 준다. 기체 전체가 파란 텍스처가 된다. 잠근 뒤에는 다른 플레이어가 작업대로 열 수 없다.
+- [ ] **I-108 E2E-2: 보관·원격 호출·회로 강화** 🔴
+  - 준비: I-107의 기체와 키카드, 데이터패드, mech_capsule2, 회수기 블록, Defence Common 회로.
+  - 절차: ① 작업대에서 회로를 Defence 행에 넣고 최대 HP 변화를 본다. ② 키카드를 데이터패드 보관함에 넣는다. ③ 기체를 500블록 밖으로 보내고 청크를 언로드한 뒤, 회수기에서 Summon을 누른다. ④ 회수된 기체를 mech_capsule2에 담는다. ⑤ 재접속한 뒤 다른 장소에서 복원한다.
+  - 기대: ①에서 armor_up_1이면 최대 HP +10, stability_1이면 넉백 저항 +0.05. ③에서 "Searching for Mech..." 다음 "Mech retrieved"가 뜨고 기체가 회수기 앞에 나타난다. ⑤에서 복원한 기체의 파츠 레벨, 회로, 탄약, 이름 "TEST-01", 색이 모두 그대로다. UUID는 새로 받는다(기존 키카드와 연결이 끊기는지 기록).
+
+### 기준선 메모 (I)
+- `items/parts/BasePartsItem.java:168-198` getLevel은 호환 모드일 때 "Level" 키를 읽지만 setLevel은 늘 `pomkotsmechsLevel` 에 쓴다. 그래서 호환 모드에서는 항상 최대 레벨로 보인다.
+- `PomkotsMechs.java:1681-1707` 파츠 작업대 패킷(pwt/pwc/pwu)은 context.queue 없이 네트워크 스레드에서 실행된다. pwu는 버퍼에서 읽은 item을 쓰지 않는다.
+- `PomkotsMechs.java:1791-1835` ccn/ctx/sgc(이름·색·키카드 발급)는 UUID만 받고 열린 메뉴나 잠금을 확인하지 않는다. 클라이언트를 조작하면 임의의 기체 키카드를 발급받을 수 있다.
+- `PomkotsMechs.java:1844-1846` 기체를 직접 열어 작업대 accessor가 null이어도 "Started mech repairing" 메시지가 나가지만 실제 수리는 일어나지 않는다.
+- `client/gui/MechWorkbenchMenu.java:633,760,852,967` 컨테이너 인덱스 상수 `CONTAINER_GENERAL_ITEM_START_INDEX(27)` 를 메뉴 슬롯 인덱스로 쓴다. 그래서 화물칸 1행(메뉴 슬롯 18~26)은 자동 보급·해제·자동 장전 대상에서 빠지고, 대상 범위에 플레이어 인벤토리와 회로 칸이 들어간다.
+- `client/gui/MechWorkbenchMenu.java:578-614` equipParts는 원본 아이템의 종류를 확인하지 않고 바꾼다(필터는 클라이언트 목록만 함). 확장 유닛 비행 계열 중복 제한도 카드 장착 경로에서는 실행되지 않는다.
+- `client/gui/PartsWorkbenchScreen.java:664` 클릭 판정 listTop이 +48이고 렌더는 +45여서 3px 어긋난다.
+- `client/gui/PartsWorkbenchMenu` quickMoveStack이 EMPTY를 돌려줘 쉬프트클릭이 안 된다. MechSalvager, MechTrader, Pilot 메뉴도 마찬가지다.
+- `data/pomkotsmechs/parts.json` railslider의 level_param에 레시피 데이터가 들어가 있고 recipes가 없다. 발전기와 부스터는 레벨이 1단계뿐인데 강화 레시피가 5개다. kutara는 레시피에 청사진이 없다. gassan, coredrill, flightunit, circuitsoft/hardlock은 레시피가 없다.
+- `PomkotsMechs.java` 크리에이티브 탭 parts_weapons와 파츠 작업대 목록에 gassan이 없다(kutara, rusty, coredrill, flightunit도 작업대 목록에 없음).
+- `items/MechCapsuleItem.java:134` `nbtName("empty")="pomkotsmechsempty"` 와 저장값 `"pomkotsmechs:empty"` 를 비교해 늘 다르다. 결과적으로 레지스트리 조회가 AIR로 떨어진다.
+- `items/MechCapsule2Item.java:34-51` 잠금이나 소유자 확인 없이 남의 기체도 캡슐에 담을 수 있다.
+- `items/radar/PomkotsRadarItem.java:28-29` 레이더 NBT 키는 네임스페이스 없는 "RadarTargets"인데, 등록 명령은 데이터패드에만 쓴다. 그래서 레이더 단독으로는 타깃이 생기지 않는다.
+- `items/parts/weapons/MukudoriItem.java:64-66` i<6 분기의 미사일은 회로 데미지 보정(applySkillDamageModifier)을 받지 않는다. gassan도 보정을 받지 않는다.
+- `items/CoreStonePMVC01Item.java` 등 코어스톤은 1회 사용 플래그만 세우고 아이템을 줄이지 않는다. 플래그는 클라이언트에서도 기록된다.
+- `items/PomkotsSpannerItem.java` 내구도가 없다(hurtAndBreak가 효과 없음).
+- `items/circuits/core/generator/CircuitGenerator.java:145-147` 주석에는 "Balanced는 페널티 없음"이라고 적혀 있지만, 코드는 모든 스킬을 baseRarity.lower()에서 뽑는다.
+- `entity/npc/trader/MechTraderEntity.java:579-580` DESPAWN_TIME과 IS_LEAVING을 `GenericPomkotsMonster.class` 기준으로 defineId한다(엔티티 데이터 ID 충돌 위험).
+- `data/pomkotsmechs/trader_pool.json` entries가 비어 있어 상인은 상품이 없다. POOL은 static이라 서버를 재시작해야 바뀐다.
+- `block/MechSalvagerBlockEntity.java:206` 목표 위치가 atCenterOf에 다시 +0.5를 더한 이중 오프셋이다. `PomkotsMechs.java:1764-1772` 호출 패킷은 키카드를 가지고 있는지 검사하지 않는다(메시지 02 "Insufficient funds"와 03 "Invalid key card"는 쓰이지 않음).
+- `client/gui/MechWorkbenchScreen.java:651-664`, `MechTraderScreen.java:124-131` 대상 엔티티를 UUID.hashCode()를 short로 자른 값으로 찾는다. 해시가 충돌하면 다른 기체를 보여 줄 수 있고, 못 찾으면 화면이 비어 있다.
+- `items/datapad/PomkotsDatapadItem3` 쓰이지 않는 코드다. `block/MechSalvagerHelper` 는 빈 클래스다.
+
+### 업그레이드 고위험 포인트 (I)
+- `items/parts/BasePartsItem.java`: 레벨 NBT(getOrCreateTag)를 데이터 컴포넌트로 옮겨야 하고, GeoItem 렌더러 등록(Fabric makeRenderer / Forge regForForge)도 바뀐다.
+- `client/renderer/parts/BasePartsItemRenderer.java`: GeoItemRenderer의 preApplyRenderLayers, actuallyRender 시그니처와 본 복사 로직이 GeckoLib 5.x에서 바뀐다.
+- `client/model/parts/BasePartsItemModel.java`: ResourceLocation 생성자와 텍스처 경로, 부모 엔티티 색 의존.
+- `client/gui/MechWorkbenchScreen.java`: 2188줄짜리 GuiGraphics/RenderSystem.setShaderColor/blit/pose 사용, 엔티티 인벤토리 렌더, EditBox 입력. 26.x 렌더 파이프라인 변경의 영향을 가장 크게 받는다.
+- `client/gui/PartsWorkbenchScreen.java`: 3D 아이템 프리뷰(GROUND 디스플레이)와 좌표 계산.
+- `client/gui/ImageButton.java`: Button.renderWidget, 4단 상태 텍스처 blit, GLFW 직접 조회.
+- `client/gui/MechWorkbenchMenu.java`: DataSlot, ShortDataSlot, Slot.isActive, quickMoveStack, ItemStack.isSameItemSameTags(26.x에서 isSameItemSameComponents로 바뀜).
+- `PomkotsMechs.java`(패킷 pw*/mwbcp/ccn/ctx/sgc/rpm/asp/smm/radar_select_target): FriendlyByteBuf 등록을 CustomPacketPayload와 StreamCodec으로 옮겨야 한다.
+- `PomkotsMechs.java` MenuType과 MenuRegistry.ofExtended, 크리에이티브 탭 생성, PLAYER_CLONE 이벤트.
+- `items/circuits/CircuitItemStackHelper.java`: Circuit 복합 NBT를 데이터 컴포넌트와 코덱으로 옮겨야 한다. CircuitItemProperties(ItemProperties)는 26.x 아이템 모델 정의(items/*.json select/condition)로 바뀐다.
+- `PomkotsMechsClient.java:416-463`: ColorHandlerRegistry 아이템 틴트(PrimaryColor/SecondaryColor/희귀도)를 26.x 아이템 모델 tint source로 옮겨야 한다.
+- `items/MechCapsule2Item.java` / `MechCapsuleData.java`: saveWithoutId 엔티티 NBT를 통째로 아이템에 넣는다. 26.x에서는 엔티티 데이터 컴포넌트, ValueOutput, 레지스트리 접근이 바뀐다.
+- `items/datapad/PomkotsDatapadItem.java`, `KeycardItem.java`, `items/radar/PomkotsRadarItem.java`: 중첩 NBT(KeyCards Items, RadarTargets, Arena)를 컴포넌트로 옮겨야 한다.
+- `config/datapack/PomkotsDataPackManager.java`: parts.json, trader_pool.json 리소스 로드와 Java 직렬화 기반 `udp` 동기화.
+- `data/pomkotsmechs/recipes/*.json`: 폴더 이름 recipe, result의 `"id"`, 키 형식이 바뀐다. loot_tables, advancements, tags의 폴더 이름도 함께 바뀐다.
+- `block/PersonalPomkotsCubeBlock*`: ChestBlock 파생과 BlockEntityTag 아이템 저장을 block_entity_data 컴포넌트로 옮겨야 한다.
+- `block/MechSalvagerBlockEntity.java`: FORCED 티켓, PomkotsMechsSaveData(SavedData)의 26.x API 변경.
+- `entity/npc/trader/MechTraderEntity.java`: finalizeSpawn 시그니처, defineSynchedData(Builder), Minecraft.getInstance()를 common 엔티티에서 직접 사용.
+- `items/PomkotsArmorItem.java` / `WandererArmorItem.java`: ArmorMaterials 레지스트리화(26.x ArmorMaterial 레코드와 equippable 컴포넌트), GeoArmorRenderer.
