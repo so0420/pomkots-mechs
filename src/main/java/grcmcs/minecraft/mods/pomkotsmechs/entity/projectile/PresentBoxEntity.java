@@ -8,7 +8,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -77,7 +77,7 @@ public class PresentBoxEntity extends LivingEntity implements GeoEntity, GeoAnim
             openCount++;
             if (openCount > 80) {
                 openCount = -1;
-                if (!this.level().isClientSide) {
+                if (!this.level().isClientSide()) {
                     KujiraEntity blockMass = new KujiraEntity(PomkotsMechs.KUJIRA.get(), this.level());
                     var rot = this.getYRot();
                     blockMass.setYRot(rot);

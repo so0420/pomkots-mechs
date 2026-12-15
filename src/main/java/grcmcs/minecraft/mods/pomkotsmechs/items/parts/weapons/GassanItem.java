@@ -49,7 +49,7 @@ public class GassanItem extends BasePartsItem.WeaponArm {
                 }
             }
 
-            if (world.isClientSide) {
+            if (world.isClientSide()) {
                 mechInterface.playSoundEffect(PomkotsMechs.SE_PILEBUNKER_EVENT.get());
             }
         }

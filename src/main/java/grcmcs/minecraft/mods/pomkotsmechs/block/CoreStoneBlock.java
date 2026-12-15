@@ -42,7 +42,7 @@ public class CoreStoneBlock extends BaseEntityBlock implements PomkotsUnbreakabl
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide ? null : (lvl, pos, st, be) -> {
+        return level.isClientSide() ? null : (lvl, pos, st, be) -> {
             if (be instanceof CoreStoneBlockEntity entity) {
                 CoreStoneBlockEntity.tick(lvl, pos, st, entity);
             }

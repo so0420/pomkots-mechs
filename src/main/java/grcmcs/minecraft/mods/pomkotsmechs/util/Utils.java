@@ -1,6 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.util;
 
-import dev.architectury.registry.registries.RegistrySupplier;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.RegistrySupplier;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.block.PomkotsUnbreakableBlock;
 import grcmcs.minecraft.mods.pomkotsmechs.config.PomkotsConfig;
@@ -23,7 +23,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -153,9 +153,9 @@ public class Utils {
         if (ent == null) {
             return false;
         } else if (ent instanceof PomkotsVehicleBase) {
-            return !ent.level().isClientSide && PomkotsMechs.CONFIG.enablePlayerVehicleBlockDestruction;
+            return !ent.level().isClientSide() && PomkotsMechs.CONFIG.enablePlayerVehicleBlockDestruction;
         } else {
-            return !ent.level().isClientSide && PomkotsMechs.CONFIG.enableEntityBlockDestruction;
+            return !ent.level().isClientSide() && PomkotsMechs.CONFIG.enableEntityBlockDestruction;
         }
     }
 
@@ -229,7 +229,7 @@ public class Utils {
             if (prevDestConfig != null && !prevDestConfig.isEmpty()) {
                 resetNonDestructiveBlocks();
                 for (var blockId: prevDestConfig.split(",")) {
-                    Block block = BuiltInRegistries.BLOCK.get(new ResourceLocation(blockId));
+                    Block block = BuiltInRegistries.BLOCK.get(Identifier.parse(blockId));
                     if (!Blocks.AIR.equals(block)) {
                         Utils.addNonDestructiveBlock(block);
                     }
@@ -265,7 +265,7 @@ public class Utils {
             if (prevDropConfig != null && !prevDropConfig.isEmpty()) {
                 resetNonDroppableBlocks();
                 for (var blockId: prevDropConfig.split(",")) {
-                    Block block = BuiltInRegistries.BLOCK.get(new ResourceLocation(blockId));
+                    Block block = BuiltInRegistries.BLOCK.get(Identifier.parse(blockId));
                     if (!Blocks.AIR.equals(block)) {
                         Utils.addNonDroppableBlock(block);
                     }
@@ -589,7 +589,7 @@ public class Utils {
     }
 
     public static RegistrySupplier<EntityType<?>> getEntityType(String typeId) {
-        ResourceLocation rl = new ResourceLocation(typeId);
+        Identifier rl = Identifier.parse(typeId);
 
         RegistrySupplier<EntityType<?>> et = null;
         for (RegistrySupplier<EntityType<?>> entityType : PomkotsMechs.ENTITIES) {
@@ -841,7 +841,7 @@ public class Utils {
         explosion.finalizeExplosion(true);
     }
 
-    public static boolean completeAdvancement(ResourceLocation advancementId, Player player) {
+    public static boolean completeAdvancement(Identifier advancementId, Player player) {
         if (player instanceof ServerPlayer serverPlayer) {
             Advancement adv = player.getServer().getAdvancements().getAdvancement(advancementId);
             if (adv == null) {
@@ -874,7 +874,7 @@ public class Utils {
             return null;
         }
 
-        ResourceLocation id =
+        Identifier id =
                 BuiltInRegistries.ITEM.getKey(
                         bluePrintItem
                 );

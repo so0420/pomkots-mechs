@@ -15,7 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -118,7 +118,7 @@ public class MechTraderEntity extends Mob implements GeoEntity, GeoAnimatable, M
     public SpawnGroupData finalizeSpawn(
             ServerLevelAccessor level,
             DifficultyInstance difficulty,
-            MobSpawnType reason,
+            EntitySpawnReason reason,
             @Nullable SpawnGroupData spawnData,
             @Nullable CompoundTag tag
     ) {
@@ -131,7 +131,7 @@ public class MechTraderEntity extends Mob implements GeoEntity, GeoAnimatable, M
                         tag
                 );
 
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             if (POOL == null) {
                 generatePool(PomkotsDataPackManager.getInstance().getDataPack().getTraderPoolItems());
             }
@@ -269,8 +269,8 @@ public class MechTraderEntity extends Mob implements GeoEntity, GeoAnimatable, M
                 default -> cat = TraderCategory.FOOD;
             }
 
-            Item offer = BuiltInRegistries.ITEM.get(new ResourceLocation(ent.offer_item));
-            Item price = BuiltInRegistries.ITEM.get(new ResourceLocation(ent.price_item));
+            Item offer = BuiltInRegistries.ITEM.get(Identifier.parse(ent.offer_item));
+            Item price = BuiltInRegistries.ITEM.get(Identifier.parse(ent.price_item));
 
             POOL.add(new TraderPoolEntry(
                     cat,

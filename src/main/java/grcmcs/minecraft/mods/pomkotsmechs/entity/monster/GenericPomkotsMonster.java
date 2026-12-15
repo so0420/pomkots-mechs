@@ -129,7 +129,7 @@ public abstract class GenericPomkotsMonster extends Monster {
     @Override
     public void tick() {
         this.soundEffectVolume = -1;
-        if (!level().isClientSide && !attributeInitialized) {
+        if (!level().isClientSide() && !attributeInitialized) {
             initializeHealthAttribute();
             attributeInitialized = true;
         }
@@ -149,7 +149,7 @@ public abstract class GenericPomkotsMonster extends Monster {
 
         super.tick();
 
-        if (!level().isClientSide && shouldStayAboveWaterSurface()) {
+        if (!level().isClientSide() && shouldStayAboveWaterSurface()) {
             keepAboveWaterSurface();
         }
 
@@ -159,7 +159,7 @@ public abstract class GenericPomkotsMonster extends Monster {
 
         LivingEntity target = this.getTarget();
 
-        if (!level().isClientSide && target != null && alwaysLookAtTarget) {
+        if (!level().isClientSide() && target != null && alwaysLookAtTarget) {
             this.getLookControl().setLookAt(target, 30F, 30F);
         }
 
@@ -193,14 +193,14 @@ public abstract class GenericPomkotsMonster extends Monster {
 
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
-        if (!this.level().isClientSide && player.getMainHandItem().getItem() instanceof CoreStonePMB01Item) {
+        if (!this.level().isClientSide() && player.getMainHandItem().getItem() instanceof CoreStonePMB01Item) {
             player.setYRot(this.getYRot());
             player.setXRot(this.getXRot());
             player.startRiding(this);
             this.setNoAi(true);
         }
         this.rideCoolTick = 3;
-        return InteractionResult.sidedSuccess(this.level().isClientSide);
+        return InteractionResult.sidedSuccess(this.level().isClientSide());
     }
 
     @Override
@@ -209,7 +209,7 @@ public abstract class GenericPomkotsMonster extends Monster {
     }
 
     public void rotateToTarget(LivingEntity target) {
-        if (this.level().isClientSide || target == null) {
+        if (this.level().isClientSide() || target == null) {
             return; // サーバー側のみで処理する
         }
 
@@ -278,7 +278,7 @@ public abstract class GenericPomkotsMonster extends Monster {
 
     protected abstract int getMaxAttackCooltime();
 
-    public static boolean canSpawnCommon(EntityType<? extends GenericPomkotsMonster> type, ServerLevelAccessor world, MobSpawnType reason, BlockPos pos, RandomSource random) {
+    public static boolean canSpawnCommon(EntityType<? extends GenericPomkotsMonster> type, ServerLevelAccessor world, EntitySpawnReason reason, BlockPos pos, RandomSource random) {
         return true;
         //        return Monster.checkMonsterSpawnRules(type, world, reason, pos, random)
         //                && world.getBlockState(pos.below()).isSolidRender(world, pos.below())
@@ -286,7 +286,7 @@ public abstract class GenericPomkotsMonster extends Monster {
     }
 
     @Override
-    public boolean checkSpawnRules(LevelAccessor level, MobSpawnType spawnType) {
+    public boolean checkSpawnRules(LevelAccessor level, EntitySpawnReason spawnType) {
         // Monster の暗さチェックをスキップして常にスポーン許可
         return true;
     }
@@ -294,7 +294,7 @@ public abstract class GenericPomkotsMonster extends Monster {
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level,
                                         DifficultyInstance difficulty,
-                                        MobSpawnType spawnType,
+                                        EntitySpawnReason spawnType,
                                         SpawnGroupData spawnData,
                                         CompoundTag tag) {
         return super.finalizeSpawn(level, difficulty, spawnType, spawnData, tag);

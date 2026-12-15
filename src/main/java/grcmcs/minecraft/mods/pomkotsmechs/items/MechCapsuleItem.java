@@ -8,7 +8,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -58,7 +58,7 @@ public class MechCapsuleItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
 
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             MechCapsuleProjectileEntity projectile = new MechCapsuleProjectileEntity(level, player);
             projectile.setItem(stack);
             projectile.shootFromRotation(
@@ -77,7 +77,7 @@ public class MechCapsuleItem extends Item {
             stack.shrink(1);
         }
 
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
     }
 
     public static LivingEntity generateEntity(Level level, ItemStack deployItem) {
@@ -94,7 +94,7 @@ public class MechCapsuleItem extends Item {
         }
 
         String entityTypeId = preset.getString(PomkotsMechs.nbtName("EntityType"));
-        var entType = getEntityType(new ResourceLocation(entityTypeId));
+        var entType = getEntityType(Identifier.parse(entityTypeId));
         var ent = entType.create(level);
 
         if (ent instanceof LivingEntity livingEntity) {
@@ -109,7 +109,7 @@ public class MechCapsuleItem extends Item {
         }
     }
 
-    public static EntityType<?> getEntityType(ResourceLocation id) {
+    public static EntityType<?> getEntityType(Identifier id) {
         return BuiltInRegistries.ENTITY_TYPE.get(id);
     }
 
@@ -132,7 +132,7 @@ public class MechCapsuleItem extends Item {
 
             ItemStack partStack = ItemStack.EMPTY;
             if (!PomkotsMechs.nbtName("empty").equals(itemId)) {
-                Item item = BuiltInRegistries.ITEM.get(new ResourceLocation(itemId));
+                Item item = BuiltInRegistries.ITEM.get(Identifier.parse(itemId));
                 int count = p.getInt(PomkotsMechs.nbtName("Count"));
 
                 partStack = new ItemStack(item, count);
@@ -151,7 +151,7 @@ public class MechCapsuleItem extends Item {
 
     public static CompoundTag createPresetTag(
             String modelName,
-            ResourceLocation mechType,
+            Identifier mechType,
             int color,
             List<PresetPart> parts
     ) {
@@ -188,7 +188,7 @@ public class MechCapsuleItem extends Item {
 
     public record PresetPart(
             int slot,
-            ResourceLocation item,
+            Identifier item,
             int count,
             CompoundTag tag
     ) {}

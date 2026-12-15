@@ -7,7 +7,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 
@@ -17,18 +17,18 @@ public class ArenaBattleResultScreen extends AbstractContainerScreen<ArenaBattle
     // TEXTURES
     // =========================================================
 
-    private static final ResourceLocation TEXTURE_BG_1 = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/background_hangar.png");
-    private static final ResourceLocation TEXTURE_BG_2 = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/background_gradient.png");
-    private static final ResourceLocation TEXTURE_BUTTON = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/button_normal.png");
-    private static final ResourceLocation TEXTURE_PANEL_INV_PLAYER = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/inventory_player.png");
-    private static final ResourceLocation TEXTURE_PANEL_INV_REWARDS = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/inventory_arena_rewards.png");
+    private static final Identifier TEXTURE_BG_1 = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/background_hangar.png");
+    private static final Identifier TEXTURE_BG_2 = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/background_gradient.png");
+    private static final Identifier TEXTURE_BUTTON = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/button_normal.png");
+    private static final Identifier TEXTURE_PANEL_INV_PLAYER = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/inventory_player.png");
+    private static final Identifier TEXTURE_PANEL_INV_REWARDS = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/inventory_arena_rewards.png");
 
-    private static final ResourceLocation TEXTURE_OFFERS_PANEL = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/mech_trader_offers.png");
-    private static final ResourceLocation TEXTURE_CARD = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/arena_fighter_card.png");
-    private static final ResourceLocation TEXTURE_CARD_SELECTED = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/mech_trader_card_selected.png");
-    private static final ResourceLocation TEXTURE_SCROLL_BAR_BG = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/scroll_bar_background.png");
-    private static final ResourceLocation TEXTURE_SCROLL_BAR = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/scroll_bar.png");
-    private static final ResourceLocation TEXTURE_ITEM_CONTAINER = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/item_container.png");
+    private static final Identifier TEXTURE_OFFERS_PANEL = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/mech_trader_offers.png");
+    private static final Identifier TEXTURE_CARD = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/arena_fighter_card.png");
+    private static final Identifier TEXTURE_CARD_SELECTED = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/mech_trader_card_selected.png");
+    private static final Identifier TEXTURE_SCROLL_BAR_BG = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/scroll_bar_background.png");
+    private static final Identifier TEXTURE_SCROLL_BAR = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/scroll_bar.png");
+    private static final Identifier TEXTURE_ITEM_CONTAINER = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/item_container.png");
 
     // =========================================================
     // Component Settings
@@ -425,7 +425,7 @@ public class ArenaBattleResultScreen extends AbstractContainerScreen<ArenaBattle
 
 
     private void renderBgTexture(
-            ResourceLocation texture,
+            Identifier texture,
             int x, int y,
             int width, int height,
             GuiGraphics guiGraphics) {
@@ -438,7 +438,7 @@ public class ArenaBattleResultScreen extends AbstractContainerScreen<ArenaBattle
     }
 
     private void renderBgTexture(
-            ResourceLocation texture,
+            Identifier texture,
             int x, int y,
             int width, int height,
             float alpha,

@@ -5,16 +5,16 @@ import grcmcs.minecraft.mods.pomkotsmechs.client.model.parts.BasePartsItemModel;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.weapons.JinbaItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.weapons.KagenobuItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.weapons.TsurugiItem;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class TsurugiItemModel extends BasePartsItemModel<TsurugiItem> {
     @Override
-    public ResourceLocation getModelResource(TsurugiItem animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "geo/tsurugi.geo.json");
+    public Identifier getModelResource(TsurugiItem animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/tsurugi.geo.json");
     }
 
     @Override
-    public ResourceLocation getAnimationResource(TsurugiItem animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "animations/tsurugi.animation.json");
+    public Identifier getAnimationResource(TsurugiItem animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/tsurugi.animation.json");
     }
 }

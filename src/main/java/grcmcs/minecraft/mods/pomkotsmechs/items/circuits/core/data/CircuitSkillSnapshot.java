@@ -8,7 +8,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.core.mechstats.MechStat
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,7 +20,7 @@ public final class CircuitSkillSnapshot {
     private static final String TAG_FALLBACK_NAME = "FallbackName";
     private static final String TAG_EFFECTS = "Effects";
 
-    private final ResourceLocation id;
+    private final Identifier id;
 
     private final String nameKey;
 
@@ -29,7 +29,7 @@ public final class CircuitSkillSnapshot {
     private final List<SkillEffect> effects;
 
     public CircuitSkillSnapshot(
-            ResourceLocation id,
+            Identifier id,
             String nameKey,
             String fallbackName,
             List<SkillEffect> effects
@@ -49,7 +49,7 @@ public final class CircuitSkillSnapshot {
         );
     }
 
-    public ResourceLocation id() {
+    public Identifier id() {
         return id;
     }
 
@@ -84,8 +84,8 @@ public final class CircuitSkillSnapshot {
     }
 
     public static CircuitSkillSnapshot load(CompoundTag tag) {
-        ResourceLocation id =
-                ResourceLocation.tryParse(
+        Identifier id =
+                Identifier.tryParse(
                         tag.getString(TAG_ID)
                 );
 

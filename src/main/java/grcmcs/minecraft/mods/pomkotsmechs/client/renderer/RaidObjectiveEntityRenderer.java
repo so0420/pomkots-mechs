@@ -6,7 +6,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.BossHitBoxEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class RaidObjectiveEntityRenderer extends EntityRenderer<RaidObjectiveEntity> {
     public RaidObjectiveEntityRenderer(EntityRendererProvider.Context context) {
@@ -19,7 +19,7 @@ public class RaidObjectiveEntityRenderer extends EntityRenderer<RaidObjectiveEnt
     }
 
     @Override
-    public ResourceLocation getTextureLocation(RaidObjectiveEntity entity) {
+    public Identifier getTextureLocation(RaidObjectiveEntity entity) {
         return null;
     }
 }

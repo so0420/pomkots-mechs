@@ -7,7 +7,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.block.mission.MissionAnchorBlockEntity
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -90,7 +90,7 @@ public final class MissionPositionResolver {
                 yield new ResolvedPosition((ServerLevel) entity.level(), entity.position().add(offset));
             }
             case "absolute" -> {
-                ResourceLocation id = new ResourceLocation(GsonHelper.getAsString(json, "dimension"));
+                Identifier id = Identifier.parse(GsonHelper.getAsString(json, "dimension"));
                 ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, id));
                 if (level == null) throw new IllegalArgumentException("Unknown dimension: " + id);
                 yield new ResolvedPosition(level, new Vec3(number(json, "x"), number(json, "y"), number(json, "z")));

@@ -69,7 +69,7 @@ public class PartsWorkbenchBlock extends HorizontalDirectionalBlock implements E
 
 //    @Override
 //    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState blockState, BlockEntityType<T> blockEntityType) {
-//        return level.isClientSide ? null : (lvl, pos, st, be) -> {
+//        return level.isClientSide() ? null : (lvl, pos, st, be) -> {
 //            if (be instanceof PartsWorkbenchBlockEntity station) {
 //                PartsWorkbenchBlockEntity.serverTick(lvl, pos, st, station);
 //            }
@@ -83,12 +83,12 @@ public class PartsWorkbenchBlock extends HorizontalDirectionalBlock implements E
             return InteractionResult.PASS;
         }
 
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof PartsWorkbenchBlockEntity station) {
                 player.openMenu(station); // Container を開く
             }
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.sidedSuccess(level.isClientSide());
     }
 }

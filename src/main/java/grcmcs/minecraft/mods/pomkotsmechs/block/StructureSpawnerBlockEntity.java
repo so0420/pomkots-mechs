@@ -4,7 +4,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -40,11 +40,11 @@ public class StructureSpawnerBlockEntity extends BlockEntity {
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, StructureSpawnerBlockEntity be) {
-        if (level.isClientSide || be.generated || "".equals(be.structureId) || Utils.isMapEditingMode(level)) return;
+        if (level.isClientSide() || be.generated || "".equals(be.structureId) || Utils.isMapEditingMode(level)) return;
 
         ServerLevel serverLevel = (ServerLevel) level;
         StructureTemplateManager manager = serverLevel.getStructureManager();
-        Optional<StructureTemplate> templateOpt = manager.get(new ResourceLocation(be.structureId));
+        Optional<StructureTemplate> templateOpt = manager.get(Identifier.parse(be.structureId));
 
         if (templateOpt.isPresent()) {
             StructureTemplate template = templateOpt.get();

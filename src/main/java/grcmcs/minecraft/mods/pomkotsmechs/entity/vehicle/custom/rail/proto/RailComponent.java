@@ -23,7 +23,7 @@ public class RailComponent {
     }
 
     public void tick() {
-        if (!ent.level().isClientSide) {
+        if (!ent.level().isClientSide()) {
             Level level = ent.level();
 
             if (!railBound) {

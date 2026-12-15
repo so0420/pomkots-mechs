@@ -12,7 +12,7 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
@@ -26,7 +26,7 @@ import java.util.UUID;
 
 public final class MissionInstance {
     private final UUID instanceId;
-    private final ResourceLocation missionId;
+    private final Identifier missionId;
     private final int definitionVersion;
     private final UUID ownerId;
     private final String ownerName;
@@ -55,7 +55,7 @@ public final class MissionInstance {
 
     public MissionInstance(
             UUID instanceId,
-            ResourceLocation missionId,
+            Identifier missionId,
             int definitionVersion,
             UUID ownerId,
             String ownerName,
@@ -95,7 +95,7 @@ public final class MissionInstance {
     }
 
     public UUID instanceId() { return instanceId; }
-    public ResourceLocation missionId() { return missionId; }
+    public Identifier missionId() { return missionId; }
     public int definitionVersion() { return definitionVersion; }
     public UUID ownerId() { return ownerId; }
     public String ownerName() { return ownerName; }
@@ -177,11 +177,11 @@ public final class MissionInstance {
         }
         return changed;
     }
-    public void addForcedChunk(ResourceLocation dimension, int x, int z, boolean originallyForced) {
+    public void addForcedChunk(Identifier dimension, int x, int z, boolean originallyForced) {
         addForcedChunk(dimension, x, z, originallyForced, false);
     }
     public void addForcedChunk(
-            ResourceLocation dimension, int x, int z, boolean originallyForced, boolean dynamic
+            Identifier dimension, int x, int z, boolean originallyForced, boolean dynamic
     ) {
         forcedChunks.add(new ForcedChunk(dimension, x, z, originallyForced, dynamic));
     }
@@ -289,7 +289,7 @@ public final class MissionInstance {
     public static MissionInstance load(CompoundTag tag) {
         ResourceKey<Level> dimension = ResourceKey.create(
                 Registries.DIMENSION,
-                new ResourceLocation(tag.getString("AnchorDimension"))
+                Identifier.parse(tag.getString("AnchorDimension"))
         );
         Set<UUID> participants = new HashSet<>();
         for (Tag element : tag.getList("Participants", Tag.TAG_INT_ARRAY)) {
@@ -297,7 +297,7 @@ public final class MissionInstance {
         }
         MissionInstance instance = new MissionInstance(
                 tag.getUUID("InstanceId"),
-                new ResourceLocation(tag.getString("MissionId")),
+                Identifier.parse(tag.getString("MissionId")),
                 tag.getInt("DefinitionVersion"),
                 tag.getUUID("OwnerId"),
                 tag.getString("OwnerName"),
@@ -333,7 +333,7 @@ public final class MissionInstance {
         for (Tag element : tag.getList("ForcedChunks", Tag.TAG_COMPOUND)) {
             CompoundTag chunk = (CompoundTag) element;
             instance.forcedChunks.add(new ForcedChunk(
-                    new ResourceLocation(chunk.getString("Dimension")), chunk.getInt("X"), chunk.getInt("Z"),
+                    Identifier.parse(chunk.getString("Dimension")), chunk.getInt("X"), chunk.getInt("Z"),
                     chunk.getBoolean("OriginallyForced"), chunk.getBoolean("Dynamic")));
         }
         for (Tag element : tag.getList("TrackedEntityCleanup", Tag.TAG_COMPOUND)) {
@@ -382,7 +382,7 @@ public final class MissionInstance {
     }
 
     public record ForcedChunk(
-            ResourceLocation dimension, int x, int z, boolean originallyForced, boolean dynamic
+            Identifier dimension, int x, int z, boolean originallyForced, boolean dynamic
     ) { }
 
     public record TrackedEntityCleanup(MissionEntityCleanupPolicy policy, CompoundTag restoreData) {

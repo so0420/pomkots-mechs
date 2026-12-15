@@ -1,6 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.misc;
 
-import dev.architectury.networking.NetworkManager;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.NetworkManager;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.input.DriverInput;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;

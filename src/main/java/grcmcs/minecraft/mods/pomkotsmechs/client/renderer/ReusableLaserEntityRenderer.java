@@ -22,7 +22,7 @@ public final class ReusableLaserEntityRenderer extends GeoEntityRenderer<Reusabl
     }
 
     @Override
-    public RenderType getRenderType(ReusableLaserEntity entity, net.minecraft.resources.ResourceLocation texture,
+    public RenderType getRenderType(ReusableLaserEntity entity, net.minecraft.resources.Identifier texture,
                                     MultiBufferSource bufferSource, float partialTick) {
         return RenderType.entityTranslucent(texture);
     }

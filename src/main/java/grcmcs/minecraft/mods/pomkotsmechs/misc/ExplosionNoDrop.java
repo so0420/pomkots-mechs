@@ -35,7 +35,7 @@ public class ExplosionNoDrop extends Explosion {
 
     @Override
     public void finalizeExplosion(boolean bl) {
-        if (this.level.isClientSide) {
+        if (this.level.isClientSide()) {
             this.level.playLocalSound(this.x, this.y, this.z, SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 4.0F, (1.0F + (this.level.random.nextFloat() - this.level.random.nextFloat()) * 0.2F) * 0.7F, false);
         }
 

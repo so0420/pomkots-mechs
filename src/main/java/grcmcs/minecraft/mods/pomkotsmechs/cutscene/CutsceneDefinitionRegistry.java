@@ -4,7 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonArray;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.phys.Vec3;
 
@@ -21,11 +21,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class CutsceneDefinitionRegistry {
-    private static volatile Map<ResourceLocation, CutsceneDefinition> definitions = Map.of();
+    private static volatile Map<Identifier, CutsceneDefinition> definitions = Map.of();
     private CutsceneDefinitionRegistry() { }
 
-    public static Map<ResourceLocation, CutsceneDefinition> load(Path directory) throws IOException {
-        Map<ResourceLocation, CutsceneDefinition> loaded = new LinkedHashMap<>();
+    public static Map<Identifier, CutsceneDefinition> load(Path directory) throws IOException {
+        Map<Identifier, CutsceneDefinition> loaded = new LinkedHashMap<>();
         Files.createDirectories(directory);
         List<Path> files;
         try (var paths = Files.walk(directory)) {
@@ -35,7 +35,7 @@ public final class CutsceneDefinitionRegistry {
                     .toList();
         }
         for (Path file : files) {
-            ResourceLocation id = idFromFile(directory, file);
+            Identifier id = idFromFile(directory, file);
             try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
                 JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
                 if (GsonHelper.getAsInt(json, "version", 1) != 1)
@@ -163,26 +163,26 @@ public final class CutsceneDefinitionRegistry {
         return Collections.unmodifiableMap(loaded);
     }
 
-    public static void replace(Map<ResourceLocation, CutsceneDefinition> loaded) {
+    public static void replace(Map<Identifier, CutsceneDefinition> loaded) {
         definitions = Map.copyOf(loaded);
         PomkotsMechs.LOGGER.info("Loaded {} cutscene definitions", definitions.size());
     }
 
-    public static Optional<CutsceneDefinition> get(ResourceLocation id) {
+    public static Optional<CutsceneDefinition> get(Identifier id) {
         return Optional.ofNullable(definitions.get(id));
     }
 
-    public static Map<ResourceLocation, CutsceneDefinition> all() {
+    public static Map<Identifier, CutsceneDefinition> all() {
         return definitions;
     }
 
-    private static ResourceLocation idFromFile(Path directory, Path file) {
+    private static Identifier idFromFile(Path directory, Path file) {
         Path relative = directory.toAbsolutePath().normalize().relativize(file.toAbsolutePath().normalize());
         String path = relative.toString().replace('\\', '/');
         if (path.startsWith("../") || !path.endsWith(".json")) {
             throw new IllegalArgumentException("Invalid cutscene path: " + file);
         }
-        return new ResourceLocation(PomkotsMechs.MODID, path.substring(0, path.length() - 5));
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, path.substring(0, path.length() - 5));
     }
 
     private static Vec3 readVec3(JsonObject json) {

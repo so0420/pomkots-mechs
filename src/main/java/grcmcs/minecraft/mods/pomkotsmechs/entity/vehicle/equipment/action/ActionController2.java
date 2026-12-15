@@ -15,6 +15,6 @@ public class ActionController2 extends ActionController {
     }
 
     public void setBoost(boolean b) {
-        if (!mech.level().isClientSide) mech.setBoost(b);
+        if (!mech.level().isClientSide()) mech.setBoost(b);
     }
 }

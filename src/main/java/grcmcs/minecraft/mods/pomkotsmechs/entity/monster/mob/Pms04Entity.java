@@ -10,7 +10,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom.MissileGeneri
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -115,7 +115,7 @@ public class Pms04Entity extends BaseSmallMonsterEntity implements GeoEntity, Ge
         return this.geoCache;
     }
 
-    public static boolean canSpawn(EntityType<Pms04Entity> type, ServerLevelAccessor world, MobSpawnType reason, BlockPos pos, RandomSource random) {
+    public static boolean canSpawn(EntityType<Pms04Entity> type, ServerLevelAccessor world, EntitySpawnReason reason, BlockPos pos, RandomSource random) {
         return GenericPomkotsMonster.canSpawnCommon(type, world, reason, pos, random);
     }
 }

@@ -2,7 +2,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.mission.support;
 
 import grcmcs.minecraft.mods.pomkotsmechs.mission.runtime.MissionInstance;
 
-import dev.architectury.networking.NetworkManager;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.NetworkManager;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.misc.MissionMarkerEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.GenericPomkotsMonster;

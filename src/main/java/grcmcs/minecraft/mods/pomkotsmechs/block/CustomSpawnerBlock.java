@@ -41,7 +41,7 @@ public class CustomSpawnerBlock extends BaseEntityBlock implements PomkotsUnbrea
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide ? null : (lvl, pos, st, be) -> {
+        return level.isClientSide() ? null : (lvl, pos, st, be) -> {
             if (be instanceof CustomSpawnerBlockEntity spawner) {
                 CustomSpawnerBlockEntity.tick(lvl, pos, st, spawner);
             }

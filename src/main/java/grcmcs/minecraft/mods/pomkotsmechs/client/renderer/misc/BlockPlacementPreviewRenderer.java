@@ -8,7 +8,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.AABB;
 
 public class BlockPlacementPreviewRenderer extends EntityRenderer<BlockPlacementPreviewEntity> {
@@ -53,7 +53,7 @@ public class BlockPlacementPreviewRenderer extends EntityRenderer<BlockPlacement
     }
 
     @Override
-    public ResourceLocation getTextureLocation(BlockPlacementPreviewEntity entity) {
+    public Identifier getTextureLocation(BlockPlacementPreviewEntity entity) {
         return null;
     }
 }

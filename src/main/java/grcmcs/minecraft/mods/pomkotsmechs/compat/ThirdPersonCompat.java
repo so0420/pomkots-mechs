@@ -1,6 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.compat;
 
-import dev.architectury.platform.Platform;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.Platform;
 
 public final class ThirdPersonCompat {
 

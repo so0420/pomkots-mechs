@@ -69,7 +69,7 @@ public class MineEntity extends PomkotsThrowableProjectile implements GeoEntity,
         } else {
             onGroundTicks++;
 
-            if (onGroundTicks > 5 && !this.level().isClientSide) {
+            if (onGroundTicks > 5 && !this.level().isClientSide()) {
                 AABB mineAabb = this.getBoundingBox();
 
                 List<Player> players = this.level().getEntitiesOfClass(
@@ -106,7 +106,7 @@ public class MineEntity extends PomkotsThrowableProjectile implements GeoEntity,
 
     private void createExplosion(Vec3 pos) {
         Level world = level();
-        if (!world.isClientSide) {
+        if (!world.isClientSide()) {
             if (ProjectileUtil.isDestructionAllowed(this)) {
                 Utils.explode(this,  pos.x, pos.y + 1, pos.z, explosionScale, false, Level.ExplosionInteraction.BLOCK, this.level());
 
@@ -118,7 +118,7 @@ public class MineEntity extends PomkotsThrowableProjectile implements GeoEntity,
 
     @Override
     public void onClientRemoval() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             ParticleUtil.addSparkParticles(this.position(), this.level());
         }
     }

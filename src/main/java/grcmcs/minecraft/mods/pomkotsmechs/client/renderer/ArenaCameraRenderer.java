@@ -6,7 +6,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class ArenaCameraRenderer
         extends EntityRenderer<ArenaCameraEntity> {
@@ -18,7 +18,7 @@ public class ArenaCameraRenderer
     }
 
     @Override
-    public ResourceLocation getTextureLocation(
+    public Identifier getTextureLocation(
             ArenaCameraEntity entity
     ) {
         return TextureAtlas.LOCATION_BLOCKS;

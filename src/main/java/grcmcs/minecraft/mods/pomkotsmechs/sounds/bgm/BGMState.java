@@ -1,7 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.sounds.bgm;
 
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public enum BGMState {
     NONE,

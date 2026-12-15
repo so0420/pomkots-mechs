@@ -3,7 +3,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.model;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.mob.tiny.Pmss02Entity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.mob.tiny.Pmss03Entity;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.core.animatable.model.CoreGeoBone;
@@ -13,18 +13,18 @@ import software.bernie.geckolib.model.data.EntityModelData;
 
 public class Pmss03EntityModel extends GeoModel<Pmss03Entity> {
     @Override
-    public ResourceLocation getAnimationResource(Pmss03Entity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "animations/pmss03.animation.json");
+    public Identifier getAnimationResource(Pmss03Entity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/pmss03.animation.json");
     }
 
     @Override
-    public ResourceLocation getModelResource(Pmss03Entity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "geo/pmss03.geo.json");
+    public Identifier getModelResource(Pmss03Entity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/pmss03.geo.json");
     }
 
     @Override
-    public ResourceLocation getTextureResource(Pmss03Entity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "textures/entity/pms01.png");
+    public Identifier getTextureResource(Pmss03Entity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/pms01.png");
     }
 
     @Override

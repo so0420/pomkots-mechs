@@ -35,7 +35,7 @@ public class MechCapsuleProjectileEntity extends ThrowableItemProjectile {
     protected void onHit(HitResult result) {
         super.onHit(result);
 
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             LivingEntity ent = MechCapsuleItem.generateEntity(this.level(), this.getItem());
 
             if (ent != null) {
@@ -94,7 +94,7 @@ public class MechCapsuleProjectileEntity extends ThrowableItemProjectile {
 
     @Override
     public void onClientRemoval() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             playBasicExplosion(this.level(), this.position());
         }
     }

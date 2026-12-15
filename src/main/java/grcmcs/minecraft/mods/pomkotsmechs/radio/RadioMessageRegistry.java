@@ -6,7 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.Mth;
 
@@ -23,13 +23,13 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class RadioMessageRegistry {
-    private static volatile Map<ResourceLocation, RadioMessage> messages = Map.of();
+    private static volatile Map<Identifier, RadioMessage> messages = Map.of();
 
     private RadioMessageRegistry() {
     }
 
-    public static Map<ResourceLocation, RadioMessage> load(Path directory) throws IOException {
-        Map<ResourceLocation, RadioMessage> loaded = new LinkedHashMap<>();
+    public static Map<Identifier, RadioMessage> load(Path directory) throws IOException {
+        Map<Identifier, RadioMessage> loaded = new LinkedHashMap<>();
         Files.createDirectories(directory);
         List<Path> files;
         try (var paths = Files.walk(directory)) {
@@ -55,21 +55,21 @@ public final class RadioMessageRegistry {
         return Collections.unmodifiableMap(loaded);
     }
 
-    public static void replace(Map<ResourceLocation, RadioMessage> loaded) {
+    public static void replace(Map<Identifier, RadioMessage> loaded) {
         messages = Map.copyOf(loaded);
         PomkotsMechs.LOGGER.info("Loaded {} radio messages", messages.size());
     }
 
-    public static Optional<RadioMessage> get(ResourceLocation id) {
+    public static Optional<RadioMessage> get(Identifier id) {
         return Optional.ofNullable(messages.get(id));
     }
 
-    public static Map<ResourceLocation, RadioMessage> all() {
+    public static Map<Identifier, RadioMessage> all() {
         return messages;
     }
 
     private static RadioMessage parseMessage(JsonObject json) {
-        ResourceLocation id = new ResourceLocation(GsonHelper.getAsString(json, "id"));
+        Identifier id = Identifier.parse(GsonHelper.getAsString(json, "id"));
         Component speaker = parseComponent(json.get("speaker"), "speaker", id);
         RadioPortrait portrait = parsePortrait(GsonHelper.getAsJsonObject(json, "portrait"));
         JsonArray textArray = GsonHelper.getAsJsonArray(json, "texts");
@@ -90,7 +90,7 @@ public final class RadioMessageRegistry {
         return new RadioMessage(id, speaker, portrait, texts);
     }
 
-    private static Component parseComponent(JsonElement element, String field, ResourceLocation id) {
+    private static Component parseComponent(JsonElement element, String field, Identifier id) {
         if (element == null) {
             throw new IllegalArgumentException("Radio message " + id + " is missing " + field);
         }
@@ -118,8 +118,8 @@ public final class RadioMessageRegistry {
         }
         return new RadioPortrait(
                 type,
-                new ResourceLocation(textureValue),
-                new ResourceLocation(entityValue),
+                Identifier.parse(textureValue),
+                Identifier.parse(entityValue),
                 GsonHelper.getAsFloat(json, "yaw", 0.0F),
                 GsonHelper.getAsFloat(json, "pitch", 0.0F),
                 GsonHelper.getAsFloat(json, "scale", 1.0F),

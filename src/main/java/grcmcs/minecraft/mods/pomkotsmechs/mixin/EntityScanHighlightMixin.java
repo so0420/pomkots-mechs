@@ -23,7 +23,7 @@ public abstract class EntityScanHighlightMixin {
     ) {
         Entity self = (Entity) (Object) this;
 
-        if (!self.level().isClientSide) {
+        if (!self.level().isClientSide()) {
             return;
         }
 

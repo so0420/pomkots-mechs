@@ -2,21 +2,21 @@ package grcmcs.minecraft.mods.pomkotsmechs.items.circuits.core;
 
 import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.core.registry.SkillRegistryEntry;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.List;
 
 import java.util.Objects;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.List;
 import java.util.Objects;
 
 public final class CircuitSkill implements SkillRegistryEntry {
 
-    private final ResourceLocation id;
+    private final Identifier id;
 
     private final Component name;
 
@@ -35,7 +35,7 @@ public final class CircuitSkill implements SkillRegistryEntry {
     private final List<SkillEffect> effects;
 
     public CircuitSkill(
-            ResourceLocation id,
+            Identifier id,
             Component name,
             String translationKey,
             String fallbackName,
@@ -62,7 +62,7 @@ public final class CircuitSkill implements SkillRegistryEntry {
     }
 
     @Override
-    public ResourceLocation id() {
+    public Identifier id() {
         return id;
     }
 

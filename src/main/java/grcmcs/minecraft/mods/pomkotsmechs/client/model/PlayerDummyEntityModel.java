@@ -2,22 +2,22 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.model;
 
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.PlayerDummyEntity;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import software.bernie.geckolib.model.GeoModel;
 
 public class PlayerDummyEntityModel extends GeoModel<PlayerDummyEntity> {
     @Override
-    public ResourceLocation getAnimationResource(PlayerDummyEntity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "animations/ossan.animation.json");
+    public Identifier getAnimationResource(PlayerDummyEntity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/ossan.animation.json");
     }
 
     @Override
-    public ResourceLocation getModelResource(PlayerDummyEntity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "geo/ossan.geo.json");
+    public Identifier getModelResource(PlayerDummyEntity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/ossan.geo.json");
     }
 
     @Override
-    public ResourceLocation getTextureResource(PlayerDummyEntity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "textures/entity/ossan-genba.png");
+    public Identifier getTextureResource(PlayerDummyEntity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/ossan-genba.png");
     }
 }

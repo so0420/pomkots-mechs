@@ -12,10 +12,10 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class GiantTomahawkRenderer extends EntityRenderer<GiantTomahawkEntity> {
-    private static final ResourceLocation TEMPORARY_TEXTURE =
+    private static final Identifier TEMPORARY_TEXTURE =
             PomkotsMechs.id("textures/entity/projectile/giant_tomahawk.png");
     private static final float SPIN_DEGREES_PER_TICK = 72.0F;
     private static final float STUCK_ANGLE_DEGREES = -45.0F;
@@ -56,7 +56,7 @@ public class GiantTomahawkRenderer extends EntityRenderer<GiantTomahawkEntity> {
     }
 
     @Override
-    public ResourceLocation getTextureLocation(GiantTomahawkEntity entity) {
+    public Identifier getTextureLocation(GiantTomahawkEntity entity) {
         return TEMPORARY_TEXTURE;
     }
 }

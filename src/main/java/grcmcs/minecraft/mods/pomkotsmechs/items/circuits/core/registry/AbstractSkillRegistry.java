@@ -1,6 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.items.circuits.core.registry;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
@@ -12,7 +12,7 @@ import java.util.function.Predicate;
 
 public abstract class AbstractSkillRegistry<T extends SkillRegistryEntry> {
 
-    private final Map<ResourceLocation, T> values = new LinkedHashMap<>();
+    private final Map<Identifier, T> values = new LinkedHashMap<>();
 
     private boolean frozen = false;
 
@@ -21,7 +21,7 @@ public abstract class AbstractSkillRegistry<T extends SkillRegistryEntry> {
             throw new IllegalStateException("Registry is frozen.");
         }
 
-        ResourceLocation id = value.id();
+        Identifier id = value.id();
 
         if (values.containsKey(id)) {
             throw new IllegalStateException("Duplicate registry entry: " + id);
@@ -37,7 +37,7 @@ public abstract class AbstractSkillRegistry<T extends SkillRegistryEntry> {
     }
 
     @Nullable
-    public T get(ResourceLocation id) {
+    public T get(Identifier id) {
         return values.get(id);
     }
 
@@ -45,7 +45,7 @@ public abstract class AbstractSkillRegistry<T extends SkillRegistryEntry> {
         return Collections.unmodifiableCollection(values.values());
     }
 
-    public boolean contains(ResourceLocation id) {
+    public boolean contains(Identifier id) {
         return values.containsKey(id);
     }
 

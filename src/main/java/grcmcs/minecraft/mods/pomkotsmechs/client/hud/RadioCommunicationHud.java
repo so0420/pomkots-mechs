@@ -53,7 +53,7 @@ public final class RadioCommunicationHud {
 
     private PlayerModel<LivingEntity> playerModel;
     private PlayerModel<LivingEntity> slimPlayerModel;
-    private final Map<net.minecraft.resources.ResourceLocation, LivingEntity> portraitEntities = new HashMap<>();
+    private final Map<net.minecraft.resources.Identifier, LivingEntity> portraitEntities = new HashMap<>();
 
     private RadioCommunicationHud() {
     }

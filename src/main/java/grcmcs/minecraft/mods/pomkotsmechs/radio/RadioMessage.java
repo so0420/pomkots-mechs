@@ -2,13 +2,13 @@ package grcmcs.minecraft.mods.pomkotsmechs.radio;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public record RadioMessage(
-        ResourceLocation id,
+        Identifier id,
         Component speaker,
         RadioPortrait portrait,
         List<RadioText> texts
@@ -27,7 +27,7 @@ public record RadioMessage(
     }
 
     public static RadioMessage read(FriendlyByteBuf buf) {
-        ResourceLocation id = buf.readResourceLocation();
+        Identifier id = buf.readResourceLocation();
         Component speaker = buf.readComponent();
         RadioPortrait portrait = RadioPortrait.read(buf);
         List<RadioText> texts = buf.readCollection(ArrayList::new, RadioText::read);

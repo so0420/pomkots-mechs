@@ -58,7 +58,7 @@ public class MissilePodEntity extends PomkotsThrowableProjectile implements GeoE
     public void tick() {
         super.tick();
 
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             return;
         }
 
@@ -127,7 +127,7 @@ public class MissilePodEntity extends PomkotsThrowableProjectile implements GeoE
             Float speed,
             int count) {
 
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return;
         }
 
@@ -193,7 +193,7 @@ public class MissilePodEntity extends PomkotsThrowableProjectile implements GeoE
 
     @Override
     protected void onHitBlock(BlockHitResult blockHitResult) {
-        if (!this.level().isClientSide && this.mode == Mode.SPHERE) {
+        if (!this.level().isClientSide() && this.mode == Mode.SPHERE) {
             this.shootSphericalMissiles(this.level(),
                     this.position(),
                     this.shooter,

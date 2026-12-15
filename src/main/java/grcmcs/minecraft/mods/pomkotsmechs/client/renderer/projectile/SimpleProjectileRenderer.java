@@ -10,7 +10,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
@@ -18,7 +18,7 @@ import net.minecraft.world.phys.Vec3;
 public class SimpleProjectileRenderer<T extends Entity> extends EntityRenderer<T> {
     private static final int FULL_BRIGHT = LightTexture.pack(15, 15);
     private final EntityModel<T> model;
-    private final ResourceLocation texture;
+    private final Identifier texture;
     private final float scale;
     private final float lengthScale;
     private final boolean followsRotation;
@@ -26,7 +26,7 @@ public class SimpleProjectileRenderer<T extends Entity> extends EntityRenderer<T
 
     protected SimpleProjectileRenderer(EntityRendererProvider.Context context,
                                        EntityModel<T> model,
-                                       ResourceLocation texture,
+                                       Identifier texture,
                                        float scale,
                                        boolean followsRotation) {
         this(context, model, texture, scale, 1.0F, followsRotation, false);
@@ -34,7 +34,7 @@ public class SimpleProjectileRenderer<T extends Entity> extends EntityRenderer<T
 
     protected SimpleProjectileRenderer(EntityRendererProvider.Context context,
                                        EntityModel<T> model,
-                                       ResourceLocation texture,
+                                       Identifier texture,
                                        float scale,
                                        boolean followsRotation,
                                        boolean usesVelocityYaw) {
@@ -43,7 +43,7 @@ public class SimpleProjectileRenderer<T extends Entity> extends EntityRenderer<T
 
     protected SimpleProjectileRenderer(EntityRendererProvider.Context context,
                                        EntityModel<T> model,
-                                       ResourceLocation texture,
+                                       Identifier texture,
                                        float scale,
                                        float lengthScale,
                                        boolean followsRotation,
@@ -86,7 +86,7 @@ public class SimpleProjectileRenderer<T extends Entity> extends EntityRenderer<T
     }
 
     @Override
-    public ResourceLocation getTextureLocation(T entity) {
+    public Identifier getTextureLocation(T entity) {
         return texture;
     }
 }

@@ -63,7 +63,7 @@ public class PomkotsLeverBlock extends BaseEntityBlock {
                                  Player player, InteractionHand hand, BlockHitResult hit) {
         BlockEntity be = level.getBlockEntity(pos);
         if (be instanceof PomkotsLeverBlockEntity le) {
-            if (level.isClientSide) {
+            if (level.isClientSide()) {
                 le.playAnimation();
                 return InteractionResult.CONSUME;
             } else {
@@ -89,7 +89,7 @@ public class PomkotsLeverBlock extends BaseEntityBlock {
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide ? null : createTickerHelper(
+        return level.isClientSide() ? null : createTickerHelper(
                 type,
                 PomkotsMechs.POMKOTS_LEVER_BLOCK_ENTITY.get(),
                 PomkotsLeverBlockEntity::serverTick);

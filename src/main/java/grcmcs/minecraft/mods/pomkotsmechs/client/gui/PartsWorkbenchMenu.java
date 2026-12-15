@@ -1,7 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.gui;
 
 import com.mojang.datafixers.util.Pair;
-import dev.architectury.networking.NetworkManager;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.NetworkManager;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.config.datapack.PomkotsDataPack;
 import grcmcs.minecraft.mods.pomkotsmechs.config.datapack.PomkotsDataPackManager;
@@ -13,7 +13,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -217,7 +217,7 @@ public class PartsWorkbenchMenu extends AbstractContainerMenu {
 
     public static boolean isCraftable(Inventory inv, List<PomkotsDataPack.SerializablePair<String, Integer>> recipe) {
         for (var entry : recipe) {
-            ResourceLocation id = new ResourceLocation(entry.getFirst());
+            Identifier id = Identifier.parse(entry.getFirst());
             Item requiredItem = BuiltInRegistries.ITEM.get(id);
 
             if (requiredItem == Items.AIR) {
@@ -233,7 +233,7 @@ public class PartsWorkbenchMenu extends AbstractContainerMenu {
 
     public static boolean consumeMaterials(Inventory inv, List<PomkotsDataPack.SerializablePair<String, Integer>> recipe) {
         for (var entry : recipe) {
-            ResourceLocation id = new ResourceLocation(entry.getFirst());
+            Identifier id = Identifier.parse(entry.getFirst());
             Item requiredItem = BuiltInRegistries.ITEM.get(id);
 
             if (requiredItem == Items.AIR) {

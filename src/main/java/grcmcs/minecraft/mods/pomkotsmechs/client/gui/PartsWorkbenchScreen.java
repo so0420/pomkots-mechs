@@ -5,8 +5,8 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.math.Axis;
-import dev.architectury.networking.NetworkManager;
-import dev.architectury.registry.registries.RegistrySupplier;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.NetworkManager;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.RegistrySupplier;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.config.datapack.PomkotsDataPack;
 import grcmcs.minecraft.mods.pomkotsmechs.config.datapack.PomkotsDataPackManager;
@@ -21,7 +21,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
@@ -32,10 +32,10 @@ import net.minecraft.world.item.Items;
 import java.util.*;
 
 public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenchMenu> {
-    private static final ResourceLocation TEXTURE_PROD =
-            new ResourceLocation(PomkotsMechs.MODID, "textures/gui/partsworkbench_bg.png");
-    private static final ResourceLocation TEXTURE_ENH =
-            new ResourceLocation(PomkotsMechs.MODID, "textures/gui/partsworkbench_bg_upgrade.png");
+    private static final Identifier TEXTURE_PROD =
+            Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/partsworkbench_bg.png");
+    private static final Identifier TEXTURE_ENH =
+            Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/partsworkbench_bg_upgrade.png");
 
     private PartsWorkbenchMenu.Tab currentTab;
 
@@ -179,7 +179,7 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
         }
     }
 
-    private boolean hasBluePrint(Inventory inventory, ResourceLocation partsId) {
+    private boolean hasBluePrint(Inventory inventory, Identifier partsId) {
         String partsName = partsId.getPath();
         if (partsName.endsWith("head")
                 || partsName.endsWith("body")
@@ -191,7 +191,7 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
                     .replaceAll("legs", "");
         }
 
-        ResourceLocation bluePrintId = getBluePrintId(partsId.getNamespace(), partsName);
+        Identifier bluePrintId = getBluePrintId(partsId.getNamespace(), partsName);
 
         Item bluePrint = BuiltInRegistries.ITEM.get(bluePrintId);
         if (bluePrint == Items.AIR) return false; // BluePrintアイテム自体が存在しない
@@ -199,14 +199,14 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
         return inventory.countItem(bluePrint) > 0;
     }
 
-    private ResourceLocation getBluePrintId(String nameSpace, String partsName) {
+    private Identifier getBluePrintId(String nameSpace, String partsName) {
         return switch (partsName) {
-            case "hoverunit" -> new ResourceLocation(nameSpace, "blue_print_hover_unit");
-            case "railslider" -> new ResourceLocation(nameSpace, "blue_print_rail_slider_unit");
-            case "protosbunit" -> new ResourceLocation(nameSpace, "blue_print_proto_super_boost_unit");
-            case "builderunit" -> new ResourceLocation(nameSpace, "blue_print_builder_unit");
-            case "gliderunit" -> new ResourceLocation(nameSpace, "blue_print_glider_unit");
-            default -> new ResourceLocation(
+            case "hoverunit" -> Identifier.fromNamespaceAndPath(nameSpace, "blue_print_hover_unit");
+            case "railslider" -> Identifier.fromNamespaceAndPath(nameSpace, "blue_print_rail_slider_unit");
+            case "protosbunit" -> Identifier.fromNamespaceAndPath(nameSpace, "blue_print_proto_super_boost_unit");
+            case "builderunit" -> Identifier.fromNamespaceAndPath(nameSpace, "blue_print_builder_unit");
+            case "gliderunit" -> Identifier.fromNamespaceAndPath(nameSpace, "blue_print_glider_unit");
+            default -> Identifier.fromNamespaceAndPath(
                     nameSpace,
                     "blue_print_" + partsName
             );
@@ -232,7 +232,7 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
 
             if (PartsWorkbenchMenu.isCraftable(Minecraft.getInstance().player.getInventory(), partsData.recipes.get(0))) {
                 FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-                buf.writeId(BuiltInRegistries.ITEM, parts);
+                buf.writeById(BuiltInRegistries.ITEM::getId, parts);
                 NetworkManager.sendToServer(PomkotsMechs.id(PomkotsMechs.PACKET_PARTS_WKBNCH_CRAFT), buf);
 
             } else {
@@ -266,7 +266,7 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
 
             if (PartsWorkbenchMenu.isCraftable(Minecraft.getInstance().player.getInventory(), partsData.recipes.get(curLevel))) {
                 FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-                buf.writeId(BuiltInRegistries.ITEM, parts);
+                buf.writeById(BuiltInRegistries.ITEM::getId, parts);
                 NetworkManager.sendToServer(PomkotsMechs.id(PomkotsMechs.PACKET_PARTS_WKBNCH_UPGRADE), buf);
 
             } else {
@@ -352,7 +352,7 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
         }
     }
 
-    private void renderBgTexture(ResourceLocation texture, GuiGraphics gfx) {
+    private void renderBgTexture(Identifier texture, GuiGraphics gfx) {
         RenderSystem.setShaderTexture(0, texture);
 
         int x = this.leftPos;
@@ -727,7 +727,7 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
             var key = material.getFirst();
             var num = material.getSecond();
 
-            Item item = BuiltInRegistries.ITEM.get(new ResourceLocation(key));
+            Item item = BuiltInRegistries.ITEM.get(Identifier.parse(key));
 
             if (Items.AIR.equals(item)) {
                 return false;
@@ -819,19 +819,19 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
     }
 
     public static class PartEntry {
-        private final ResourceLocation id;
+        private final Identifier id;
         private final PomkotsDataPack.PartsData itemParams;
         private final ItemStack itemStack;
         private final Component name;
 
-        public PartEntry(ResourceLocation id, PomkotsDataPack.PartsData itemParams, ItemStack itemStack) {
+        public PartEntry(Identifier id, PomkotsDataPack.PartsData itemParams, ItemStack itemStack) {
             this.id = id;
             this.itemParams = itemParams;
             this.itemStack = itemStack;
             this.name = itemStack.getItem().getName(itemStack);
         }
 
-        public ResourceLocation getId() {
+        public Identifier getId() {
             return id;
         }
 

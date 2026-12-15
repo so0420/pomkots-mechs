@@ -37,7 +37,7 @@ public class SmallMobHitBoxEntity extends Entity {
 
         BaseSmallMonsterEntity parent = getParentMob();
         if (parent == null || parent.isRemoved() || parent.isDeadOrDying()) {
-            if (!level().isClientSide) {
+            if (!level().isClientSide()) {
                 discard();
             }
             return;
@@ -46,7 +46,7 @@ public class SmallMobHitBoxEntity extends Entity {
         setOldPosAndRot();
         setPos(parent.getX(), parent.getY(), parent.getZ());
         setYRot(parent.getYRot());
-        if (!level().isClientSide && parent.getDamageHitBox() != this) {
+        if (!level().isClientSide() && parent.getDamageHitBox() != this) {
             discard();
         }
     }

@@ -1,7 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.gui.datapad;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import dev.architectury.platform.Platform;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.Platform;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.gui.ImageButton;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
@@ -11,7 +11,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 public class DataPadKeyCardScreen
@@ -20,8 +20,8 @@ public class DataPadKeyCardScreen
     // TEXTURES
     // =========================================================
 
-    private static final ResourceLocation TEXTURE_PANEL_INV_PLAYER = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/inventory_player.png");
-   private static final ResourceLocation TEXTURE_ITEM_CONTAINER_KEYCARD = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/inventory_mech_keycard.png");
+    private static final Identifier TEXTURE_PANEL_INV_PLAYER = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/inventory_player.png");
+   private static final Identifier TEXTURE_ITEM_CONTAINER_KEYCARD = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/inventory_mech_keycard.png");
 
     // =========================================================
     // Component Settings
@@ -159,7 +159,7 @@ public class DataPadKeyCardScreen
     }
 
     private void renderBgTexture(
-            ResourceLocation texture,
+            Identifier texture,
             int x, int y,
             int width, int height,
             GuiGraphics guiGraphics) {
@@ -172,7 +172,7 @@ public class DataPadKeyCardScreen
     }
 
     private void renderBgTexture(
-            ResourceLocation texture,
+            Identifier texture,
             int x, int y,
             int width, int height,
             float alpha,

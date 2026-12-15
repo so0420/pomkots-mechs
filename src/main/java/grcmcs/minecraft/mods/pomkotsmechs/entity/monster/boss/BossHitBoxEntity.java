@@ -99,7 +99,7 @@ public class BossHitBoxEntity extends LivingEntity {
             return;
         }
 
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             // ボスのAABB（現在の位置からの範囲）
             AABB bossBoundingBox = this.getBoundingBox();
 
@@ -121,7 +121,7 @@ public class BossHitBoxEntity extends LivingEntity {
             }
         }
 
-        if (!this.level().isClientSide && !firstTick && !isParentActive()) {
+        if (!this.level().isClientSide() && !firstTick && !isParentActive()) {
             this.discard();
         }
     }

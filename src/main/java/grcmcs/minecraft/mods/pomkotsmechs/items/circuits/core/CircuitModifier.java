@@ -1,7 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.items.circuits.core;
 
 import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.core.mechstats.MechStatType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.List;
 import java.util.Objects;
@@ -18,7 +18,7 @@ public final class CircuitModifier {
         return skill;
     }
 
-    public ResourceLocation skillId() {
+    public Identifier skillId() {
         return skill.id();
     }
 

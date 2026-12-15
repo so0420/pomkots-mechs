@@ -1,6 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.items;
 
-import dev.architectury.platform.Platform;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.Platform;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.renderer.PomkotsArmorItemRenderer;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.BasePartsItem;

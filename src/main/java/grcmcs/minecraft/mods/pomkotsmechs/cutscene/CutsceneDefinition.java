@@ -1,11 +1,11 @@
 package grcmcs.minecraft.mods.pomkotsmechs.cutscene;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
-public record CutsceneDefinition(ResourceLocation id, String type, int durationTicks, double radius, double height,
+public record CutsceneDefinition(Identifier id, String type, int durationTicks, double radius, double height,
                                  double angularSpeedDegrees, boolean clockwise, List<LinearSession> sessions,
                                  boolean relativeToTargetYaw, AerialApproach aerialApproach,
                                  DirectApproach directApproach, boolean startFade) {

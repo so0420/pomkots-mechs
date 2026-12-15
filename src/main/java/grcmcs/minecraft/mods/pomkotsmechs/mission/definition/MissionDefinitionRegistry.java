@@ -8,7 +8,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 
 import java.io.IOException;
@@ -40,13 +40,13 @@ public final class MissionDefinitionRegistry {
             "spawn_transport_ship", "transport_ship_control", "position_marker",
             "elevator_control", "gate_horizontal_control"
     );
-    private static volatile Map<ResourceLocation, MissionDefinition> definitions = Map.of();
+    private static volatile Map<Identifier, MissionDefinition> definitions = Map.of();
 
     private MissionDefinitionRegistry() {
     }
 
-    public static Map<ResourceLocation, MissionDefinition> load(Path directory) throws IOException {
-        Map<ResourceLocation, MissionDefinition> loaded = new LinkedHashMap<>();
+    public static Map<Identifier, MissionDefinition> load(Path directory) throws IOException {
+        Map<Identifier, MissionDefinition> loaded = new LinkedHashMap<>();
         Files.createDirectories(directory);
         List<Path> files;
         try (var paths = Files.walk(directory)) {
@@ -56,7 +56,7 @@ public final class MissionDefinitionRegistry {
                     .toList();
         }
         for (Path file : files) {
-            ResourceLocation missionId = idFromFile(directory, file);
+            Identifier missionId = idFromFile(directory, file);
             try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
                 JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
                 MissionDefinition definition = parse(missionId, json);
@@ -70,29 +70,29 @@ public final class MissionDefinitionRegistry {
         return Collections.unmodifiableMap(loaded);
     }
 
-    public static void replace(Map<ResourceLocation, MissionDefinition> loaded) {
+    public static void replace(Map<Identifier, MissionDefinition> loaded) {
         definitions = Map.copyOf(loaded);
         PomkotsMechs.LOGGER.info("Loaded {} mission definitions", definitions.size());
     }
 
-    public static Optional<MissionDefinition> get(ResourceLocation id) {
+    public static Optional<MissionDefinition> get(Identifier id) {
         return Optional.ofNullable(definitions.get(id));
     }
 
-    public static Map<ResourceLocation, MissionDefinition> all() {
+    public static Map<Identifier, MissionDefinition> all() {
         return definitions;
     }
 
-    private static ResourceLocation idFromFile(Path directory, Path file) {
+    private static Identifier idFromFile(Path directory, Path file) {
         Path relative = directory.toAbsolutePath().normalize().relativize(file.toAbsolutePath().normalize());
         String path = relative.toString().replace('\\', '/');
         if (path.startsWith("../") || !path.endsWith(".json")) {
             throw new IllegalArgumentException("Invalid mission path: " + file);
         }
-        return new ResourceLocation(PomkotsMechs.MODID, path.substring(0, path.length() - 5));
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, path.substring(0, path.length() - 5));
     }
 
-    private static MissionDefinition parse(ResourceLocation id, JsonObject json) {
+    private static MissionDefinition parse(Identifier id, JsonObject json) {
         int version = GsonHelper.getAsInt(json, "version", 1);
         if (version != 1) throw new IllegalArgumentException("Unsupported mission version: " + version);
 
@@ -163,7 +163,7 @@ public final class MissionDefinitionRegistry {
         return new MissionDefinition.DynamicLoadedArea(followGroup, radiusChunks, forwardChunks);
     }
 
-    private static MissionDefinition.Stage parseStage(ResourceLocation missionId, String stageId, JsonObject json) {
+    private static MissionDefinition.Stage parseStage(Identifier missionId, String stageId, JsonObject json) {
         if (!json.has("time_limit_ticks")) {
             throw new IllegalArgumentException("Stage has no time_limit_ticks: " + missionId + "/" + stageId);
         }
@@ -194,7 +194,7 @@ public final class MissionDefinitionRegistry {
                 }
                 int atTick = GsonHelper.getAsInt(eventJson, "at_tick");
                 if (atTick < 0) throw new IllegalArgumentException("Negative event tick: " + eventId);
-                ResourceLocation type = new ResourceLocation(GsonHelper.getAsString(eventJson, "type"));
+                Identifier type = Identifier.parse(GsonHelper.getAsString(eventJson, "type"));
                 if (!type.getNamespace().equals(PomkotsMechs.MODID) || !SUPPORTED_EVENTS.contains(type.getPath())) {
                     throw new IllegalArgumentException("Unsupported mission event type: " + type);
                 }
@@ -245,7 +245,7 @@ public final class MissionDefinitionRegistry {
     }
 
     private static List<MissionDefinition.TriggeredSequence> parseSequences(
-            ResourceLocation missionId, String stageId, JsonObject stageJson
+            Identifier missionId, String stageId, JsonObject stageJson
     ) {
         if (!stageJson.has("sequences")) return List.of();
         List<MissionDefinition.TriggeredSequence> sequences = new ArrayList<>();
@@ -276,7 +276,7 @@ public final class MissionDefinitionRegistry {
                     throw new IllegalArgumentException(
                             "Negative sequence event after_ticks: " + sequenceId + "/" + eventId);
                 }
-                ResourceLocation type = new ResourceLocation(GsonHelper.getAsString(eventJson, "type"));
+                Identifier type = Identifier.parse(GsonHelper.getAsString(eventJson, "type"));
                 if (!type.getNamespace().equals(PomkotsMechs.MODID)
                         || !SUPPORTED_EVENTS.contains(type.getPath())) {
                     throw new IllegalArgumentException("Unsupported mission sequence event type: " + type);
@@ -291,7 +291,7 @@ public final class MissionDefinitionRegistry {
     }
 
     private static MissionDefinition.Condition parseCondition(JsonObject json) {
-        ResourceLocation type = new ResourceLocation(GsonHelper.getAsString(json, "type"));
+        Identifier type = Identifier.parse(GsonHelper.getAsString(json, "type"));
         if (!type.getNamespace().equals(PomkotsMechs.MODID) || !SUPPORTED_CONDITIONS.contains(type.getPath())) {
             throw new IllegalArgumentException("Unsupported mission condition: " + type);
         }

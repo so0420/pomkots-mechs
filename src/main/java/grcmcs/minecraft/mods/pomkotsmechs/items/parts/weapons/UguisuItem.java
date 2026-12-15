@@ -27,7 +27,7 @@ public class UguisuItem extends BasePartsItem.WeaponArm {
         var world = mechInterface.getWorld();
 
         if (isOnFire) {
-            if (!world.isClientSide) {
+            if (!world.isClientSide()) {
                 var offset = mechInterface.getOffset();
 
                 // オフセット位置から大体の銃口の座標を決める（モデル位置からとるとクラサバ同期がめんどい…）

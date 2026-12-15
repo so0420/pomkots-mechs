@@ -2,7 +2,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.model;
 
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.npc.trader.MechTraderEntity;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.core.animatable.model.CoreGeoBone;
@@ -12,18 +12,18 @@ import software.bernie.geckolib.model.data.EntityModelData;
 
 public class MechTraderEntityModel extends GeoModel<MechTraderEntity> {
     @Override
-    public ResourceLocation getAnimationResource(MechTraderEntity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "animations/mech_trader.animation.json");
+    public Identifier getAnimationResource(MechTraderEntity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/mech_trader.animation.json");
     }
 
     @Override
-    public ResourceLocation getModelResource(MechTraderEntity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "geo/mech_trader.geo.json");
+    public Identifier getModelResource(MechTraderEntity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/mech_trader.geo.json");
     }
 
     @Override
-    public ResourceLocation getTextureResource(MechTraderEntity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "textures/entity/mech_trader.png");
+    public Identifier getTextureResource(MechTraderEntity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/mech_trader.png");
     }
 
     @Override

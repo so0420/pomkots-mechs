@@ -8,7 +8,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 
@@ -156,8 +156,8 @@ public final class CircuitItemStackHelper {
             CompoundTag skillTag =
                     skillsTag.getCompound(i);
 
-            ResourceLocation skillId =
-                    ResourceLocation.tryParse(
+            Identifier skillId =
+                    Identifier.tryParse(
                             skillTag.getString("Id")
                     );
 
@@ -282,8 +282,8 @@ public final class CircuitItemStackHelper {
             CompoundTag circuitTag
     ) {
         if (circuitTag.contains(TAG_PREFIX, Tag.TAG_STRING)) {
-            ResourceLocation id =
-                    ResourceLocation.tryParse(
+            Identifier id =
+                    Identifier.tryParse(
                             circuitTag.getString(TAG_PREFIX)
                     );
 

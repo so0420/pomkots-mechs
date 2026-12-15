@@ -34,7 +34,7 @@ public class StructureSpawnerBlock extends BaseEntityBlock {
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide ? null : (lvl, pos, st, be) -> {
+        return level.isClientSide() ? null : (lvl, pos, st, be) -> {
             if (be instanceof StructureSpawnerBlockEntity spawner) {
                 StructureSpawnerBlockEntity.tick(lvl, pos, st, spawner);
             }

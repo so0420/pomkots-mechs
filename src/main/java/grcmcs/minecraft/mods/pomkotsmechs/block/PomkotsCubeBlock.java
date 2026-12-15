@@ -77,7 +77,7 @@ public class PomkotsCubeBlock extends ChestBlock implements PomkotsUnbreakableBl
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState blockState, BlockEntityType<T> blockEntityType) {
-        return level.isClientSide ? createTickerHelper(blockEntityType, this.blockEntityType(), ChestBlockEntity::lidAnimateTick) :
+        return level.isClientSide() ? createTickerHelper(blockEntityType, this.blockEntityType(), ChestBlockEntity::lidAnimateTick) :
                 createTickerHelper(blockEntityType, PomkotsMechs.POMKOTS_CUBE_BLOCK_ENTITY.get(), PomkotsCubeBlockEntity::serverTick);
     }
 
@@ -88,7 +88,7 @@ public class PomkotsCubeBlock extends ChestBlock implements PomkotsUnbreakableBl
 
         if (be instanceof PomkotsCubeBlockEntity cubeBe) {
             if (player.isShiftKeyDown()) {
-                if (!level.isClientSide) {
+                if (!level.isClientSide()) {
                     cubeBe.incrementMode();
                 }
                 return InteractionResult.SUCCESS;

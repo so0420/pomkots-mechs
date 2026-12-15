@@ -2,8 +2,8 @@ package grcmcs.minecraft.mods.pomkotsmechs;
 
 import dev.architectury.event.events.client.ClientGuiEvent;
 import dev.architectury.event.events.client.ClientTickEvent;
-import dev.architectury.networking.NetworkManager;
-import dev.architectury.platform.Platform;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.NetworkManager;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.Platform;
 import dev.architectury.registry.client.level.entity.EntityRendererRegistry;
 import dev.architectury.registry.client.particle.ParticleProviderRegistry;
 import dev.architectury.registry.client.rendering.BlockEntityRendererRegistry;
@@ -56,7 +56,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 
 import java.io.ByteArrayInputStream;
@@ -563,7 +563,7 @@ public class PomkotsMechsClient {
 			double y = buf.readDouble();
 			double z = buf.readDouble();
 			boolean hasSound = buf.readBoolean();
-			ResourceLocation soundId = hasSound ? buf.readResourceLocation() : null;
+			Identifier soundId = hasSound ? buf.readResourceLocation() : null;
 			net.minecraft.sounds.SoundSource source = hasSound
 					? buf.readEnum(net.minecraft.sounds.SoundSource.class) : null;
 			float volume = hasSound ? buf.readFloat() : 0.0F;

@@ -59,7 +59,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -485,7 +485,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                 "[PMVC01 Movement] side={}, entityId={}, tick={}, player={}, xxa={}, zza={}, input={}, speed={}, "
                         + "pos=({}, {}, {}), sampleDelta=({}, {}, {}), velocity=({}, {}, {}), "
                         + "onGround={}, noGravity={}, hovering={}, boost={}, superBoost={}, localControl={}",
-                this.level().isClientSide ? "CLIENT" : "SERVER",
+                this.level().isClientSide() ? "CLIENT" : "SERVER",
                 this.getId(),
                 this.tickCount,
                 player.getScoreboardName(),
@@ -513,7 +513,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
      * predicates: animation controllers may stop evaluating while off-screen.
      */
     private void updateClientMovementLoopSounds() {
-        if (!level().isClientSide) return;
+        if (!level().isClientSide()) return;
 
         DriverInput driverInput = getDriverInput();
         if (isGattai()) {
@@ -3321,7 +3321,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
     void readChestVehicleSaveData(CompoundTag compoundTag) {
         this.clearItemStacks();
         if (compoundTag.contains("LootTable", 8)) {
-            this.setLootTable(new ResourceLocation(compoundTag.getString("LootTable")));
+            this.setLootTable(Identifier.parse(compoundTag.getString("LootTable")));
             this.setLootTableSeed(compoundTag.getLong("LootTableSeed"));
         } else {
             ContainerHelper.loadAllItems(compoundTag, this.getItemStacks());
@@ -3357,7 +3357,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
 
     @Override
     public void remove(Entity.RemovalReason removalReason) {
-        if (!this.level().isClientSide && removalReason.shouldDestroy()) {
+        if (!this.level().isClientSide() && removalReason.shouldDestroy()) {
             if (removalReason != RemovalReason.DISCARDED) {
                 Containers.dropContents(this.level(), this, this);
             }
@@ -3511,13 +3511,13 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
 
     private InteractionResult interactWithContainerVehicle(Player player) {
         player.openMenu(this);
-        return !player.level().isClientSide ? InteractionResult.CONSUME : InteractionResult.SUCCESS;
+        return !player.level().isClientSide() ? InteractionResult.CONSUME : InteractionResult.SUCCESS;
     }
 
     @Override
     public void openCustomInventoryScreen(Player player) {
         player.openMenu(this);
-//        if (!player.level().isClientSide) {
+//        if (!player.level().isClientSide()) {
 //            this.gameEvent(GameEvent.CONTAINER_OPEN, player);
 //        }
     }
@@ -3615,7 +3615,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                 CriteriaTriggers.GENERATE_LOOT.trigger((ServerPlayer)player, this.getLootTable());
             }
 
-            this.setLootTable((ResourceLocation)null);
+            this.setLootTable((Identifier)null);
             LootParams.Builder builder = (new LootParams.Builder((ServerLevel)this.level())).withParameter(LootContextParams.ORIGIN, this.position());
             if (player != null) {
                 builder.withLuck(player.getLuck()).withParameter(LootContextParams.THIS_ENTITY, player);
@@ -3723,7 +3723,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
         this.unpackChestVehicleLootTable(player);
     }
 
-    public ResourceLocation getLootTable() {
+    public Identifier getLootTable() {
         return this.lootTable;
     }
 
@@ -3731,7 +3731,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
         return this.lootTableSeed;
     }
 
-    public void setLootTable(ResourceLocation resourceLocation) {
+    public void setLootTable(Identifier resourceLocation) {
         this.lootTable = resourceLocation;
     }
 
@@ -3739,7 +3739,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
         this.lootTableSeed = l;
     }
 
-    private ResourceLocation lootTable;
+    private Identifier lootTable;
     private long lootTableSeed;
 
     public NonNullList<ItemStack> getItemStacks() {
@@ -5133,7 +5133,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                 float strafe = pilot.xxa * 0.5F;
                 float forward = pilot.zza * 0.5F;
 
-                if (!this.level().isClientSide) {
+                if (!this.level().isClientSide()) {
                     if (this.actionController.isBoost()) {
                         this.setSpeed(this.getRunSpeed());
                     } else {

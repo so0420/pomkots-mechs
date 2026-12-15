@@ -69,7 +69,7 @@ public class TenpouItem extends BasePartsItem.WeaponArm {
                 }
             }
 
-            if (world.isClientSide) {
+            if (world.isClientSide()) {
                 mechInterface.playSoundEffect(PomkotsMechs.SE_PILEBUNKER_EVENT.get());
             } else if (Utils.isBlockDestructionAllowed(mechInterface.getMechEntity())) {
                 mechInterface.breakBlocksCube(3, 6, new Vec3(0, 0, 3));

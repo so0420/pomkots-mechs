@@ -90,7 +90,7 @@ public class CoreStoneBlockEntity extends BlockEntity {
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, CoreStoneBlockEntity be) {
-        if (be.level == null || be.level.isClientSide) {
+        if (be.level == null || be.level.isClientSide()) {
             return;
         }
 

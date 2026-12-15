@@ -2,22 +2,22 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.model;
 
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.event.DefenseShelterEntity;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import software.bernie.geckolib.model.GeoModel;
 
 public class DefenseShelterEntityModel extends GeoModel<DefenseShelterEntity> {
     @Override
-    public ResourceLocation getModelResource(DefenseShelterEntity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "geo/defense_shelter.geo.json");
+    public Identifier getModelResource(DefenseShelterEntity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/defense_shelter.geo.json");
     }
 
     @Override
-    public ResourceLocation getTextureResource(DefenseShelterEntity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "textures/entity/defense_shelter.png");
+    public Identifier getTextureResource(DefenseShelterEntity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/defense_shelter.png");
     }
 
     @Override
-    public ResourceLocation getAnimationResource(DefenseShelterEntity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "animations/defense_shelter.animation.json");
+    public Identifier getAnimationResource(DefenseShelterEntity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/defense_shelter.animation.json");
     }
 }

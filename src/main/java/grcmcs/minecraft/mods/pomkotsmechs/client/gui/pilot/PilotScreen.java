@@ -9,14 +9,14 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 public class PilotScreen extends AbstractContainerScreen<PilotMenu> {
-    private static final ResourceLocation TEXTURE_BUTTON = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/button_normal.png");
-    private static final ResourceLocation TEXTURE_PANEL_INV_PLAYER = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/inventory_player.png");
-    private static final ResourceLocation TEXTURE_PANEL_INV_MOB = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/inventory_mob.png");
-    private static final ResourceLocation TEXTURE_ITEM_CONTAINER = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/item_container.png");
+    private static final Identifier TEXTURE_BUTTON = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/button_normal.png");
+    private static final Identifier TEXTURE_PANEL_INV_PLAYER = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/inventory_player.png");
+    private static final Identifier TEXTURE_PANEL_INV_MOB = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/inventory_mob.png");
+    private static final Identifier TEXTURE_ITEM_CONTAINER = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/item_container.png");
 
     private static final int GUI_WIDTH = 480;
     private static final int GUI_HEIGHT = 270;
@@ -197,7 +197,7 @@ public class PilotScreen extends AbstractContainerScreen<PilotMenu> {
     }
 
     private void renderBgTexture(
-            ResourceLocation texture,
+            Identifier texture,
             int x, int y,
             int width, int height,
             GuiGraphics guiGraphics) {
@@ -210,7 +210,7 @@ public class PilotScreen extends AbstractContainerScreen<PilotMenu> {
     }
 
     private void renderBgTexture(
-            ResourceLocation texture,
+            Identifier texture,
             int x, int y,
             int width, int height,
             float alpha,

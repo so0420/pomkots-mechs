@@ -3,7 +3,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.model;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.BaseBossEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.Pmb06Entity;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.constant.DataTickets;
@@ -14,22 +14,22 @@ import software.bernie.geckolib.model.data.EntityModelData;
 
 public class Pmb06EntityModel extends GeoModel<Pmb06Entity> {
     @Override
-    public ResourceLocation getAnimationResource(Pmb06Entity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "animations/pmb06.animation.json");
+    public Identifier getAnimationResource(Pmb06Entity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/pmb06.animation.json");
     }
 
     @Override
-    public ResourceLocation getModelResource(Pmb06Entity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "geo/pmb06.geo.json");
+    public Identifier getModelResource(Pmb06Entity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/pmb06.geo.json");
     }
 
     @Override
-    public ResourceLocation getTextureResource(Pmb06Entity animatable) {
+    public Identifier getTextureResource(Pmb06Entity animatable) {
         if (animatable.getAiMode() == BaseBossEntity.AI_MODE_INACTIVE) {
-            return new ResourceLocation(PomkotsMechs.MODID, "textures/entity/pmb01inactive.png");
+            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/pmb01inactive.png");
 
         } else {
-            return new ResourceLocation(PomkotsMechs.MODID, "textures/entity/pmb05.png");
+            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/pmb05.png");
         }
     }
 

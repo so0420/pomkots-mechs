@@ -7,7 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.sounds.AudioStream;
 import net.minecraft.client.sounds.LoopingAudioStream;
 import net.minecraft.client.sounds.SoundBufferLibrary;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -26,7 +26,7 @@ public class SoundBufferLibraryMixin {
             at = @At("HEAD"),
             cancellable = true
     )
-    private void hook(ResourceLocation loc, boolean loop, CallbackInfoReturnable<CompletableFuture<AudioStream>> cir) {
+    private void hook(Identifier loc, boolean loop, CallbackInfoReturnable<CompletableFuture<AudioStream>> cir) {
         // 対象以外は何もしない
         if (!loc.getNamespace().equals("pomkotsmechs")) return;
         if (!loc.getPath().endsWith(".ogg")) return;
@@ -35,7 +35,7 @@ public class SoundBufferLibraryMixin {
         // 差し替え
         CompletableFuture<AudioStream> future = CompletableFuture.supplyAsync(() -> {
             try {
-                ResourceLocation encrypted = new ResourceLocation(
+                Identifier encrypted = Identifier.fromNamespaceAndPath(
                         loc.getNamespace(),
                         loc.getPath().replace(".ogg", ".dat")
                 );

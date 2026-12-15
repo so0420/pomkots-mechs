@@ -2,7 +2,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.model.parts;
 
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.BasePartsItem;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import software.bernie.geckolib.model.GeoModel;
 
 import java.util.HashMap;
@@ -25,22 +25,22 @@ public abstract class BasePartsItemModel<T extends BasePartsItem> extends GeoMod
     }
 
     @Override
-    public ResourceLocation getAnimationResource(T animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "animations/weapon.animation.json");
+    public Identifier getAnimationResource(T animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/weapon.animation.json");
     }
 
     @Override
-    public ResourceLocation getTextureResource(T animatable) {
+    public Identifier getTextureResource(T animatable) {
         if (animatable.getParentEntity() != null) {
             String color = BASE_COLORS.get(animatable.getParentEntity().getTextureColor());
 
             if (color != null) {
-                return new ResourceLocation(PomkotsMechs.MODID, "textures/entity/parts/"+ color + ".png");
+                return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/parts/"+ color + ".png");
             } else {
-                return new ResourceLocation(PomkotsMechs.MODID, "textures/entity/parts/gray.png");
+                return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/parts/gray.png");
             }
         } else {
-            return new ResourceLocation(PomkotsMechs.MODID, "textures/entity/parts/" + animatable.getDefaultColor() + ".png");
+            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/parts/" + animatable.getDefaultColor() + ".png");
         }
     }
 }

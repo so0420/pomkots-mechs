@@ -39,7 +39,7 @@ public class CircuitItem extends Item {
                 isSelected
         );
 
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return;
         }
 

@@ -14,7 +14,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.ItemRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -56,7 +56,7 @@ public class Pmvc01EntityRenderer extends GeoEntityRenderer<Pmvc01Entity> {
         if ("flight_booster_root".equals(bone.getName())
                 || "flight_wing_root".equals(bone.getName())) {
             String color = BasePartsItemModel.BASE_COLORS.get(animatable.getTextureColor());
-            ResourceLocation texture = new ResourceLocation(PomkotsMechs.MODID,
+            Identifier texture = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID,
                     "textures/entity/parts/" + color + ".png");
             renderType = getRenderType(animatable, texture, bufferSource, partialTick);
             buffer = bufferSource.getBuffer(renderType);

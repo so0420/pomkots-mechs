@@ -34,7 +34,7 @@ public class RailCartComponent {
 
     public void tick() {
 
-        if (!ent.level().isClientSide) {
+        if (!ent.level().isClientSide()) {
 
 
             int k = Mth.floor(ent.getX());

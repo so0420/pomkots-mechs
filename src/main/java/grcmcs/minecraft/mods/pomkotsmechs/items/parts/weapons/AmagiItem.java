@@ -40,7 +40,7 @@ public class AmagiItem extends BasePartsItem.WeaponArm {
     public void tickWeaponInAction(ActionWeapon.WeaponMechInterface mechInterface, int tick, boolean isOnFire) {
         var level = mechInterface.getWorld();
 
-        if (isOnFire && !level.isClientSide) {
+        if (isOnFire && !level.isClientSide()) {
             var mech = mechInterface.getMechEntity();
             double forwardX = -Math.sin(Math.toRadians(mech.getYRot()));
             double forwardZ = Math.cos(Math.toRadians(mech.getYRot()));
@@ -102,14 +102,14 @@ public class AmagiItem extends BasePartsItem.WeaponArm {
 
     @Override
     public void startUsing(ActionWeapon.WeaponMechInterface context) {
-        if (context.useWeaponMotion() && !context.getWorld().isClientSide && context.getPlayer() != null && context.getItemStack() != null) {
+        if (context.useWeaponMotion() && !context.getWorld().isClientSide() && context.getPlayer() != null && context.getItemStack() != null) {
             triggerAnim(context.getPlayer(), GeoItem.getOrAssignId(context.getItemStack(), (ServerLevel) context.getWorld()), "Activation", "use");
         }
     }
 
     @Override
     public void endUsing(ActionWeapon.WeaponMechInterface context) {
-        if (!context.getWorld().isClientSide && context.getPlayer() != null && context.getItemStack() != null) {
+        if (!context.getWorld().isClientSide() && context.getPlayer() != null && context.getItemStack() != null) {
             triggerAnim(context.getPlayer(), GeoItem.getOrAssignId(context.getItemStack(), (ServerLevel) context.getWorld()), "Activation", "stop");
         }
     }
@@ -118,7 +118,7 @@ public class AmagiItem extends BasePartsItem.WeaponArm {
     public void inventoryTick(ItemStack stack, Level level, Entity ent, int slotIndex, boolean bl) {
         super.inventoryTick(stack, level, ent, slotIndex, bl);
 
-        if (!level.isClientSide && level instanceof ServerLevel serverLevel) {
+        if (!level.isClientSide() && level instanceof ServerLevel serverLevel) {
             GeoItem.getOrAssignId(stack, serverLevel);
         }
     }

@@ -25,7 +25,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -53,13 +53,13 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
         isActive = f;
     }
 
-    private static final ResourceLocation CROSSHAIR_TEXTURE = PomkotsMechs.id("textures/crosshair/crosshair0.png");
-    private static final ResourceLocation TARGET_LOCK_TEXTURE = PomkotsMechs.id("textures/crosshair/crosshair2.png");
-    private static final ResourceLocation TARGET_LOCK_HARD_TEXTURE = PomkotsMechs.id("textures/crosshair/custom/target_hard.png");
-    private static final ResourceLocation TARGET_LOCK_SOFT_TEXTURE = PomkotsMechs.id("textures/crosshair/custom/target_soft.png");
-    private static final ResourceLocation TARGET_LOCK_SOFT_TEXTURE2 = PomkotsMechs.id("textures/crosshair/custom/target_icon.png");
-    private static final ResourceLocation TARGET_LOCK_MULTI_TEXTURE = PomkotsMechs.id("textures/crosshair/custom/target_multi.png");
-    private static final ResourceLocation REPAIR_KIT_ICON = PomkotsMechs.id("textures/crosshair/custom/repair_icon.png");
+    private static final Identifier CROSSHAIR_TEXTURE = PomkotsMechs.id("textures/crosshair/crosshair0.png");
+    private static final Identifier TARGET_LOCK_TEXTURE = PomkotsMechs.id("textures/crosshair/crosshair2.png");
+    private static final Identifier TARGET_LOCK_HARD_TEXTURE = PomkotsMechs.id("textures/crosshair/custom/target_hard.png");
+    private static final Identifier TARGET_LOCK_SOFT_TEXTURE = PomkotsMechs.id("textures/crosshair/custom/target_soft.png");
+    private static final Identifier TARGET_LOCK_SOFT_TEXTURE2 = PomkotsMechs.id("textures/crosshair/custom/target_icon.png");
+    private static final Identifier TARGET_LOCK_MULTI_TEXTURE = PomkotsMechs.id("textures/crosshair/custom/target_multi.png");
+    private static final Identifier REPAIR_KIT_ICON = PomkotsMechs.id("textures/crosshair/custom/repair_icon.png");
 
     protected Minecraft mc = Minecraft.getInstance();
 
@@ -191,7 +191,7 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
         }
     }
 
-    private void renderLockOnMark(PomkotsVehicleBase mech, Entity targetEntity, ResourceLocation texture, GuiGraphics guiGraphics, float tickDelta, boolean renderDistance) {
+    private void renderLockOnMark(PomkotsVehicleBase mech, Entity targetEntity, Identifier texture, GuiGraphics guiGraphics, float tickDelta, boolean renderDistance) {
         Vector3f screenPos = projectEntityToScreen(targetEntity, tickDelta);
         if (screenPos == null) return;
 
@@ -444,9 +444,9 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
     private static final int BG_ERR_COLOR2 = 0x55AA0000;
     private static final int FG_ERR_COLOR2 = 0xAAAA0000;
 
-    private static final ResourceLocation CROSSHAIR_TEXTURE2 = PomkotsMechs.id("textures/crosshair/custom/crosshair.png");
-    private static final ResourceLocation DONUT_CD_FORE = PomkotsMechs.id("textures/crosshair/custom/front_cooldown.png");
-    private static final ResourceLocation DONUT_AM_FORE = PomkotsMechs.id("textures/crosshair/custom/front_ammo.png");
+    private static final Identifier CROSSHAIR_TEXTURE2 = PomkotsMechs.id("textures/crosshair/custom/crosshair.png");
+    private static final Identifier DONUT_CD_FORE = PomkotsMechs.id("textures/crosshair/custom/front_cooldown.png");
+    private static final Identifier DONUT_AM_FORE = PomkotsMechs.id("textures/crosshair/custom/front_ammo.png");
 
     protected void renderCustomMechHud(Pmvc01Entity mech, GuiGraphics guiGraphics, float tickDelta) {
         PoseStack pose = guiGraphics.pose();

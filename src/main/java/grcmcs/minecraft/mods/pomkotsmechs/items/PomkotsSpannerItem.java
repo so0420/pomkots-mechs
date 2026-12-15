@@ -41,7 +41,7 @@ public class PomkotsSpannerItem extends Item {
 
         Level level = ctx.getLevel();
 
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
 

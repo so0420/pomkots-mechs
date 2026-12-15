@@ -100,7 +100,7 @@ public final class HorizontalGateEntity extends LivingEntity implements GeoEntit
         super.tick();
         lockYaw();
         setDeltaMovement(Vec3.ZERO);
-        if (level().isClientSide || !entityData.get(MOVING)) return;
+        if (level().isClientSide() || !entityData.get(MOVING)) return;
 
         Vec3 difference = targetPosition.subtract(position());
         double distance = difference.length();

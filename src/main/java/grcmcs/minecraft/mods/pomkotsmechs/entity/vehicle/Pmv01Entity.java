@@ -223,7 +223,7 @@ public class Pmv01Entity extends PomkotsVehicleBase {
             }
         }
 
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             playSoundEffect(PomkotsMechs.SE_PILEBUNKER_EVENT.get());
         }
     }

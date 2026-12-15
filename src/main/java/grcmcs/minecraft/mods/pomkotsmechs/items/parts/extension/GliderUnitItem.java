@@ -20,13 +20,13 @@ public class GliderUnitItem extends BasePartsItem.Extension {
     }
 
     public void startUsing(Level level, ItemStack stack, Entity entity) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             triggerAnim(entity, GeoItem.getOrAssignId(stack, (ServerLevel) level), "Activation", "use");
         }
     }
 
     public void endUsing(Level level, ItemStack stack, Entity entity) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             triggerAnim(entity, GeoItem.getOrAssignId(stack, (ServerLevel) level), "Activation", "stop");
         }
     }
@@ -35,7 +35,7 @@ public class GliderUnitItem extends BasePartsItem.Extension {
     public void inventoryTick(ItemStack stack, Level level, Entity ent, int slotIndex, boolean bl) {
         super.inventoryTick(stack, level, ent, slotIndex, bl);
 
-        if (!level.isClientSide && level instanceof ServerLevel serverLevel) {
+        if (!level.isClientSide() && level instanceof ServerLevel serverLevel) {
             GeoItem.getOrAssignId(stack, serverLevel);
         }
     }

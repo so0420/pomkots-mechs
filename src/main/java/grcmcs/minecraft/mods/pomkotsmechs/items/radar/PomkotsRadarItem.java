@@ -8,7 +8,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -121,7 +121,7 @@ public class PomkotsRadarItem extends Item {
             if (player.level().getGameTime() % (20 * 20) != 0) continue;
 
             // ④ディメンションチェック
-            ResourceLocation playerDim = player.level().dimension().location();
+            Identifier playerDim = player.level().dimension().location();
             if (!playerDim.equals(et.dimension())) continue;
 
             resolveSelector(player, stack, et);

@@ -2,7 +2,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.misc;
 
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.util.CryptoUtil;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.metadata.MetadataSectionSerializer;
@@ -26,18 +26,18 @@ public class EncryptedSoundPack implements PackResources {
         this.delegate = delegate;
     }
 
-    private boolean isTarget(PackType type, ResourceLocation loc) {
+    private boolean isTarget(PackType type, Identifier loc) {
         return type == PackType.CLIENT_RESOURCES
                 && loc.getNamespace().equals(TARGET_NAMESPACE)
                 && loc.getPath().startsWith(TARGET_PREFIX)
                 && loc.getPath().endsWith(".ogg");
     }
 
-    public IoSupplier<InputStream> getResource2(PackType type, ResourceLocation location) {
+    public IoSupplier<InputStream> getResource2(PackType type, Identifier location) {
         if (location.getNamespace().startsWith("pomkotsmechs"))System.out.println("getResource called: " + location);
         if (isTarget(type, location)) {
 
-            ResourceLocation encrypted = new ResourceLocation(
+            Identifier encrypted = Identifier.fromNamespaceAndPath(
                     location.getNamespace(),
                     location.getPath().replace(".ogg", ".dat")
             );
@@ -74,7 +74,7 @@ public class EncryptedSoundPack implements PackResources {
                     && location.getNamespace().equals(TARGET_NAMESPACE)
                     && location.getPath().endsWith(".dat")) {
 
-                ResourceLocation fake = new ResourceLocation(
+                Identifier fake = Identifier.fromNamespaceAndPath(
                         location.getNamespace(),
                         location.getPath().replace(".dat", ".ogg")
                 );
@@ -97,7 +97,7 @@ public class EncryptedSoundPack implements PackResources {
     }
 
     @Override
-    public IoSupplier<InputStream> getResource(PackType type, ResourceLocation location) {
+    public IoSupplier<InputStream> getResource(PackType type, Identifier location) {
         return delegate.getResource(type, location);
     }
     @Override public String packId() { return delegate.packId(); }

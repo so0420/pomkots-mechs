@@ -5,7 +5,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.legacy.HitBoxEntit
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class HitBoxEntityRenderer extends EntityRenderer<HitBoxEntity> {
     public HitBoxEntityRenderer(EntityRendererProvider.Context context) {
@@ -34,7 +34,7 @@ public class HitBoxEntityRenderer extends EntityRenderer<HitBoxEntity> {
     }
 
     @Override
-    public ResourceLocation getTextureLocation(HitBoxEntity entity) {
+    public Identifier getTextureLocation(HitBoxEntity entity) {
         // テクスチャは必要ないのでnullを返す
         return null;
     }

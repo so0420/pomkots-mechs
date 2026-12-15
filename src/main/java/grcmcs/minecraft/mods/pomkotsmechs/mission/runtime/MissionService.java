@@ -7,7 +7,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.mission.support.MissionParticipantReso
 import grcmcs.minecraft.mods.pomkotsmechs.mission.definition.MissionDefinition;
 import grcmcs.minecraft.mods.pomkotsmechs.mission.definition.MissionDefinitionRegistry;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.Collection;
@@ -17,7 +17,7 @@ public final class MissionService {
     private MissionService() {
     }
 
-    public static MissionStartResult start(ServerPlayer owner, ResourceLocation missionId) {
+    public static MissionStartResult start(ServerPlayer owner, Identifier missionId) {
         MissionDefinition definition = MissionDefinitionRegistry.get(missionId).orElse(null);
         if (definition == null) return MissionStartResult.failed("Unknown mission: " + missionId);
         return start(

@@ -97,7 +97,7 @@ public class Pmss03Entity extends BaseTinyMonsterEntity implements GeoEntity, Ge
     }
 
     private void explode() {
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             Utils.explode(
                     this,
                     this.getX(),

@@ -3,7 +3,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.model;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.equipment.action.custom.Motion;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.core.animatable.model.CoreGeoBone;
@@ -72,21 +72,21 @@ public class Pmvc01EntityModel extends GeoModel<Pmvc01Entity> {
     }
 
     @Override
-    public ResourceLocation getAnimationResource(Pmvc01Entity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "animations/pmvc01.animation.json");
+    public Identifier getAnimationResource(Pmvc01Entity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/pmvc01.animation.json");
     }
 
     @Override
-    public ResourceLocation getModelResource(Pmvc01Entity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "geo/pmvc01.geo.json");
+    public Identifier getModelResource(Pmvc01Entity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/pmvc01.geo.json");
     }
 
     @Override
-    public ResourceLocation getTextureResource(Pmvc01Entity animatable) {
+    public Identifier getTextureResource(Pmvc01Entity animatable) {
         if (animatable.canWork(false) && !animatable.isBroken()) {
-            return new ResourceLocation(PomkotsMechs.MODID, "textures/entity/pmvc01.png");
+            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/pmvc01.png");
         } else {
-            return new ResourceLocation(PomkotsMechs.MODID, "textures/entity/pmvc01stop.png");
+            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/pmvc01stop.png");
         }
     }
 }

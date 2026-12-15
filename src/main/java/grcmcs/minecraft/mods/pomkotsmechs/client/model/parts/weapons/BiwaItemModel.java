@@ -5,16 +5,16 @@ import grcmcs.minecraft.mods.pomkotsmechs.client.model.parts.BasePartsItemModel;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.weapons.BiwaItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.weapons.JinbaItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.weapons.ShakujiItem;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class BiwaItemModel extends BasePartsItemModel<BiwaItem> {
     @Override
-    public ResourceLocation getModelResource(BiwaItem animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "geo/biwa.geo.json");
+    public Identifier getModelResource(BiwaItem animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/biwa.geo.json");
     }
 
     @Override
-    public ResourceLocation getAnimationResource(BiwaItem animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "animations/biwa.animation.json");
+    public Identifier getAnimationResource(BiwaItem animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/biwa.animation.json");
     }
 }

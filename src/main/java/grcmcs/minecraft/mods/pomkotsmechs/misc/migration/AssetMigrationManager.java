@@ -5,7 +5,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.block.migration.AssetAnchorBlockEntity
 import grcmcs.minecraft.mods.pomkotsmechs.config.datapack.PomkotsDataPack;
 import grcmcs.minecraft.mods.pomkotsmechs.config.datapack.PomkotsDataPackManager;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Mirror;
@@ -137,7 +137,7 @@ public final class AssetMigrationManager {
 
         ServerLevel serverLevel = (ServerLevel) anchor.getLevel();
         StructureTemplateManager manager = serverLevel.getStructureManager();
-        Optional<StructureTemplate> templateOpt = manager.get(new ResourceLocation(definition.getStructureId()));
+        Optional<StructureTemplate> templateOpt = manager.get(Identifier.parse(definition.getStructureId()));
 
         if (templateOpt.isPresent()) {
             StructureTemplate template = templateOpt.get();

@@ -59,7 +59,7 @@ public class SlashEntity extends ThrowableProjectile implements GeoEntity, GeoAn
     }
 
     private void generateLava() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             RandomSource random = this.level().getRandom();
 
             // 100個のLavaパーティクルをバラまく

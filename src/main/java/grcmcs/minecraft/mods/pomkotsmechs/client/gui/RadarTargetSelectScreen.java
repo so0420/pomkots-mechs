@@ -2,7 +2,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.gui;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.datafixers.util.Pair;
-import dev.architectury.networking.NetworkManager;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.NetworkManager;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.gui.components.RadarTargetList;
 import grcmcs.minecraft.mods.pomkotsmechs.items.datapad.PomkotsDatapadItem;
@@ -14,15 +14,15 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class RadarTargetSelectScreen extends AbstractContainerScreen<RadarTargetSelectMenu> {
-    private static final ResourceLocation TEXTURE_BG_1 = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/radar_menu.png");
-    private static final ResourceLocation TEXTURE_BUTTON = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/button_large.png");
+    private static final Identifier TEXTURE_BG_1 = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/radar_menu.png");
+    private static final Identifier TEXTURE_BUTTON = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/button_large.png");
 
     private static final int GUI_WIDTH = 480;
     private static final int GUI_HEIGHT = 270;
@@ -157,7 +157,7 @@ public class RadarTargetSelectScreen extends AbstractContainerScreen<RadarTarget
     }
 
     private void renderBgTexture(
-            ResourceLocation texture,
+            Identifier texture,
             int x, int y,
             int width, int height,
             GuiGraphics guiGraphics) {
@@ -170,7 +170,7 @@ public class RadarTargetSelectScreen extends AbstractContainerScreen<RadarTarget
     }
 
     private void renderBgTexture(
-            ResourceLocation texture,
+            Identifier texture,
             int x, int y,
             int width, int height,
             float alpha,

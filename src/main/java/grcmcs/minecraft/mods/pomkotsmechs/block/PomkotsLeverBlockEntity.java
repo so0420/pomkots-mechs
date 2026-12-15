@@ -16,7 +16,7 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -132,7 +132,7 @@ public class PomkotsLeverBlockEntity extends BlockEntity implements GeoBlockEnti
 
     private void playConfiguredCutscene(BlockPos pos, ServerPlayer viewer) {
         if (cutsceneId.isEmpty()) return;
-        ResourceLocation id = ResourceLocation.tryParse(cutsceneId);
+        Identifier id = Identifier.tryParse(cutsceneId);
         if (id == null) {
             PomkotsMechs.LOGGER.warn("Invalid cutscene ID on Pomkots Lever at {}: {}", pos, cutsceneId);
             return;
@@ -170,7 +170,7 @@ public class PomkotsLeverBlockEntity extends BlockEntity implements GeoBlockEnti
     private boolean playAnimation = false;
 
     public void playAnimation() {
-        if (this.level.isClientSide) {
+        if (this.level.isClientSide()) {
             this.playAnimation = true;
         }
     }

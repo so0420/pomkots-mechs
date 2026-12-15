@@ -54,7 +54,7 @@ public class MechWorkbenchBlock extends HorizontalDirectionalBlock implements En
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState blockState, BlockEntityType<T> blockEntityType) {
-        return level.isClientSide ? null : (lvl, pos, st, be) -> {
+        return level.isClientSide() ? null : (lvl, pos, st, be) -> {
             if (be instanceof MechWorkbenchBlockEntity station) {
                 MechWorkbenchBlockEntity.serverTick(lvl, pos, st, station);
             }
@@ -84,7 +84,7 @@ public class MechWorkbenchBlock extends HorizontalDirectionalBlock implements En
             return InteractionResult.PASS;
         }
 
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             List<Pmvc01Entity> mechs = getMechsBehindWorkbench(level, pos, state);
             if (!mechs.isEmpty()) {
                 BlockEntity be = level.getBlockEntity(pos);

@@ -73,7 +73,7 @@ public class MissileGenericEntity extends PomkotsCustomThrowableProjectile {
     public void tick() {
         this.setOldPosAndRot();
 
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             clientTick();
             return;
         }
@@ -350,7 +350,7 @@ public class MissileGenericEntity extends PomkotsCustomThrowableProjectile {
     @Override
     public void lerpTo(double x, double y, double z, float yRot, float xRot,
                        int lerpSteps, boolean teleport) {
-        if (!this.level().isClientSide || this.tickCount == 0) {
+        if (!this.level().isClientSide() || this.tickCount == 0) {
             super.lerpTo(x, y, z, yRot, xRot, lerpSteps, teleport);
             return;
         }
@@ -439,7 +439,7 @@ public class MissileGenericEntity extends PomkotsCustomThrowableProjectile {
 
     protected void createExplosion(Vec3 pos) {
         Level world = level();
-        if (world.isClientSide) {
+        if (world.isClientSide()) {
             addParticles(4F, this.position());
         } else {
             if (Utils.isBlockDestructionAllowed(shooter)) {
@@ -478,7 +478,7 @@ public class MissileGenericEntity extends PomkotsCustomThrowableProjectile {
 
     @Override
     public void onClientRemoval() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             addParticles(1F, this.position());
         }
     }

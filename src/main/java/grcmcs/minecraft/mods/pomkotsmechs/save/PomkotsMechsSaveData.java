@@ -6,7 +6,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -36,7 +36,7 @@ public class PomkotsMechsSaveData extends SavedData {
         for (Tag t : list) {
             CompoundTag entry = (CompoundTag) t;
             UUID uuid = entry.getUUID("uuid");
-            ResourceLocation dimId = new ResourceLocation(entry.getString("dimension"));
+            Identifier dimId = Identifier.parse(entry.getString("dimension"));
             ResourceKey<Level> dim = ResourceKey.create(Registries.DIMENSION, dimId);
             int x = entry.getInt("x");
             int z = entry.getInt("z");

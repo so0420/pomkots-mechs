@@ -15,7 +15,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.mission.support.MissionTargetMarkerSer
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import dev.architectury.networking.NetworkManager;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.NetworkManager;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.mission.definition.MissionDefinition;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.misc.MissionMarkerEntity;
@@ -45,7 +45,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -77,7 +77,7 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class MissionEventRegistry {
-    private static final Map<ResourceLocation, Handler> HANDLERS = new HashMap<>();
+    private static final Map<Identifier, Handler> HANDLERS = new HashMap<>();
 
     static {
         register("noop", context -> { });
@@ -143,7 +143,7 @@ public final class MissionEventRegistry {
 
     private static void radio(Context context) {
         JsonObject data = context.event().data();
-        ResourceLocation message = new ResourceLocation(GsonHelper.getAsString(data, "message"));
+        Identifier message = Identifier.parse(GsonHelper.getAsString(data, "message"));
         RadioInterruptMode mode = RadioInterruptMode.valueOf(
                 GsonHelper.getAsString(data, "interrupt", "queue").toUpperCase(Locale.ROOT));
         if (!RadioCommunicationService.play(context.targets(GsonHelper.getAsString(data, "targets", "participants")), message, mode)) {
@@ -247,12 +247,12 @@ public final class MissionEventRegistry {
         if (effectRadius < 0.0D) throw new IllegalArgumentException("effect_radius must not be negative");
 
         JsonObject sound = data.has("sound") ? GsonHelper.getAsJsonObject(data, "sound") : null;
-        ResourceLocation soundId = null;
+        Identifier soundId = null;
         SoundSource soundSource = SoundSource.PLAYERS;
         float volume = 1.0F;
         float pitch = 1.0F;
         if (sound != null) {
-            soundId = new ResourceLocation(GsonHelper.getAsString(sound, "id"));
+            soundId = Identifier.parse(GsonHelper.getAsString(sound, "id"));
             if (BuiltInRegistries.SOUND_EVENT.getOptional(soundId).isEmpty()) {
                 throw new IllegalArgumentException("Unknown sound event: " + soundId);
             }
@@ -367,7 +367,7 @@ public final class MissionEventRegistry {
 
     private static void cutscene(Context context) throws Exception {
         JsonObject data = context.event().data();
-        ResourceLocation id = new ResourceLocation(GsonHelper.getAsString(data, "cutscene"));
+        Identifier id = Identifier.parse(GsonHelper.getAsString(data, "cutscene"));
         var definition = CutsceneDefinitionRegistry.get(id)
                 .orElseThrow(() -> new IllegalArgumentException("Unknown cutscene: " + id));
         JsonObject targetData = GsonHelper.getAsJsonObject(data, "target");
@@ -672,13 +672,13 @@ public final class MissionEventRegistry {
         List<ItemStack> circuits = new ArrayList<>();
         for (JsonElement element : definitions) {
             JsonObject definition = element.getAsJsonObject();
-            var prefix = CircuitRegistries.PREFIXES.get(new ResourceLocation(
+            var prefix = CircuitRegistries.PREFIXES.get(Identifier.parse(
                     GsonHelper.getAsString(definition, "prefix")));
             CircuitRarity rarity = CircuitRarity.byName(
                     GsonHelper.getAsString(definition, "rarity"), CircuitRarity.COMMON);
             List<CircuitModifier> modifiers = new ArrayList<>();
             for (JsonElement skillElement : GsonHelper.getAsJsonArray(definition, "skills")) {
-                var skill = CircuitRegistries.SKILLS.get(new ResourceLocation(skillElement.getAsString()));
+                var skill = CircuitRegistries.SKILLS.get(Identifier.parse(skillElement.getAsString()));
                 modifiers.add(new CircuitModifier(skill));
             }
 
@@ -752,7 +752,7 @@ public final class MissionEventRegistry {
     }
 
     private static ItemStack itemStack(String serializedId) {
-        ResourceLocation id = new ResourceLocation(serializedId);
+        Identifier id = Identifier.parse(serializedId);
         Item item = BuiltInRegistries.ITEM.getOptional(id)
                 .orElseThrow(() -> new IllegalArgumentException("Unknown item: " + id));
         if (item == net.minecraft.world.item.Items.AIR) return ItemStack.EMPTY;
@@ -949,19 +949,19 @@ public final class MissionEventRegistry {
     }
 
     private static List<SpawnType> spawnTypes(JsonObject entry) {
-        List<ResourceLocation> ids = new ArrayList<>();
+        List<Identifier> ids = new ArrayList<>();
         if (entry.has("entities")) {
             JsonArray array = GsonHelper.getAsJsonArray(entry, "entities");
-            for (JsonElement element : array) ids.add(new ResourceLocation(element.getAsString()));
+            for (JsonElement element : array) ids.add(Identifier.parse(element.getAsString()));
             if (ids.isEmpty()) throw new IllegalArgumentException("spawn_entities entries[].entities must not be empty");
         } else if (entry.has("entity")) {
-            ids.add(new ResourceLocation(GsonHelper.getAsString(entry, "entity")));
+            ids.add(Identifier.parse(GsonHelper.getAsString(entry, "entity")));
         } else {
             throw new IllegalArgumentException("spawn_entities entry requires entity or entities");
         }
 
         List<SpawnType> types = new ArrayList<>(ids.size());
-        for (ResourceLocation id : ids) {
+        for (Identifier id : ids) {
             EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(id)
                     .orElseThrow(() -> new IllegalArgumentException("Unknown entity: " + id));
             types.add(new SpawnType(id, type));
@@ -990,7 +990,7 @@ public final class MissionEventRegistry {
     private static void dropItem(Context context) throws Exception {
         JsonObject data = context.event().data();
         JsonObject itemJson = GsonHelper.getAsJsonObject(data, "item");
-        ResourceLocation itemId = new ResourceLocation(GsonHelper.getAsString(itemJson, "id"));
+        Identifier itemId = Identifier.parse(GsonHelper.getAsString(itemJson, "id"));
         Item item = BuiltInRegistries.ITEM.getOptional(itemId)
                 .orElseThrow(() -> new IllegalArgumentException("Unknown item: " + itemId));
         ItemStack stack = new ItemStack(item, Math.max(1, GsonHelper.getAsInt(itemJson, "count", 1)));
@@ -1244,7 +1244,7 @@ public final class MissionEventRegistry {
         }
     }
 
-    private record SpawnType(ResourceLocation id, EntityType<?> type) { }
+    private record SpawnType(Identifier id, EntityType<?> type) { }
 
     @FunctionalInterface
     private interface Handler {

@@ -7,7 +7,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -46,7 +46,7 @@ public class BlockMassEntity extends LivingEntity {
         }
 
         if (this.onGround()) {
-            if (!this.level().isClientSide) {
+            if (!this.level().isClientSide()) {
                 placeBlocks();
                 this.discard();
             } else {
@@ -115,7 +115,7 @@ public class BlockMassEntity extends LivingEntity {
         if (this.cachedBlockState == null) {
             String registryName = this.entityData.get(BLOCK_REGISTRY_NAME);
 
-            Block block = BuiltInRegistries.BLOCK.get(new ResourceLocation(registryName));
+            Block block = BuiltInRegistries.BLOCK.get(Identifier.parse(registryName));
             this.cachedBlockState = block != null ? block.defaultBlockState() : Blocks.AIR.defaultBlockState();
         }
         return this.cachedBlockState;

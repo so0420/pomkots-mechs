@@ -15,7 +15,7 @@ import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -444,7 +444,7 @@ public class RenderUtils {
     }
 
     private static void renderTargetLockTexture(String textureName, PoseStack matrixStack, LivingEntity entity, Quaternionf rotation, MultiBufferSource buffer) {
-        ResourceLocation reticleTexture = new ResourceLocation(PomkotsMechs.MODID, "textures/crosshair/" + textureName);
+        Identifier reticleTexture = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/crosshair/" + textureName);
 
         matrixStack.pushPose();
         matrixStack.translate(0, entity.getBbHeight()/2, 0);

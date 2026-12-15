@@ -41,7 +41,7 @@ public final class HorizontalGateControllerBlock extends BaseEntityBlock impleme
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide ? null : (currentLevel, pos, currentState, blockEntity) -> {
+        return level.isClientSide() ? null : (currentLevel, pos, currentState, blockEntity) -> {
             if (blockEntity instanceof HorizontalGateControllerBlockEntity controller) {
                 HorizontalGateControllerBlockEntity.serverTick(currentLevel, pos, controller);
             }
@@ -52,7 +52,7 @@ public final class HorizontalGateControllerBlock extends BaseEntityBlock impleme
     public void neighborChanged(BlockState state, Level level, BlockPos pos,
                                 Block sourceBlock, BlockPos sourcePos, boolean moving) {
         super.neighborChanged(state, level, pos, sourceBlock, sourcePos, moving);
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof HorizontalGateControllerBlockEntity controller) {
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof HorizontalGateControllerBlockEntity controller) {
             controller.updateRedstoneSignal();
         }
     }

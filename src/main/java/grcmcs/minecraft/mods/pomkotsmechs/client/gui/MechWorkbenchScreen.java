@@ -4,7 +4,7 @@ import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import dev.architectury.networking.NetworkManager;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.NetworkManager;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.model.parts.BasePartsItemModel;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
@@ -28,7 +28,7 @@ import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -51,41 +51,41 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     // TEXTURES
     // =========================================================
 
-    private static final ResourceLocation TEXTURE_BG_1 = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/background_hangar.png");
-    private static final ResourceLocation TEXTURE_BG_2 = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/background_gradient.png");
+    private static final Identifier TEXTURE_BG_1 = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/background_hangar.png");
+    private static final Identifier TEXTURE_BG_2 = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/background_gradient.png");
 
-    private static final ResourceLocation TEXTURE_PANEL_PARTS_SELECTOR = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/panel_parts_selector_background.png");
-    private static final ResourceLocation TEXTURE_PANEL_INV_MECH = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/inventory_cargo.png");
-    private static final ResourceLocation TEXTURE_PANEL_INV_PLAYER = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/inventory_player.png");
-    private static final ResourceLocation TEXTURE_PANEL_SPEC = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/stats_panel.png");
-    private static final ResourceLocation TEXTURE_PANEL_CIRCUIT = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/inventory_circuits.png");
+    private static final Identifier TEXTURE_PANEL_PARTS_SELECTOR = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/panel_parts_selector_background.png");
+    private static final Identifier TEXTURE_PANEL_INV_MECH = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/inventory_cargo.png");
+    private static final Identifier TEXTURE_PANEL_INV_PLAYER = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/inventory_player.png");
+    private static final Identifier TEXTURE_PANEL_SPEC = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/stats_panel.png");
+    private static final Identifier TEXTURE_PANEL_CIRCUIT = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/inventory_circuits.png");
 
-    private static final ResourceLocation TEXTURE_ICON_AMMO = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/icon_ammo.png");
-    private static final ResourceLocation TEXTURE_ICON_FUEL = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/icon_fuel.png");
-    private static final ResourceLocation TEXTURE_ICON_REPAIR = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/icon_repair.png");
+    private static final Identifier TEXTURE_ICON_AMMO = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/icon_ammo.png");
+    private static final Identifier TEXTURE_ICON_FUEL = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/icon_fuel.png");
+    private static final Identifier TEXTURE_ICON_REPAIR = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/icon_repair.png");
 
-    private static final ResourceLocation TEXTURE_BUTTON = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/button_normal.png");
+    private static final Identifier TEXTURE_BUTTON = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/button_normal.png");
 
-    private static final ResourceLocation TEXTURE_TAB_UNSELECTED_TOP = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/tab_unselected_top.png");
-    private static final ResourceLocation TEXTURE_TAB_UNSELECTED_BOTTOM = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/tab_unselected_bottom.png");
+    private static final Identifier TEXTURE_TAB_UNSELECTED_TOP = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/tab_unselected_top.png");
+    private static final Identifier TEXTURE_TAB_UNSELECTED_BOTTOM = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/tab_unselected_bottom.png");
 
-    private static final ResourceLocation TEXTURE_TAB_SELECTED_TOP = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/tab_selected_top.png");
-    private static final ResourceLocation TEXTURE_TAB_SELECTED_BOTTOM = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/tab_selected_bottom.png");
+    private static final Identifier TEXTURE_TAB_SELECTED_TOP = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/tab_selected_top.png");
+    private static final Identifier TEXTURE_TAB_SELECTED_BOTTOM = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/tab_selected_bottom.png");
 
-    private static final ResourceLocation TEXTURE_CARD_PARTS_BG = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/part_box_unselected.png");
-    private static final ResourceLocation TEXTURE_CARD_PARTS_SELECTED_BG = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/part_box_selected.png");
+    private static final Identifier TEXTURE_CARD_PARTS_BG = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/part_box_unselected.png");
+    private static final Identifier TEXTURE_CARD_PARTS_SELECTED_BG = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/part_box_selected.png");
 
-    private static final ResourceLocation TEXTURE_WINDOW_TITLE = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/window_name.png");
+    private static final Identifier TEXTURE_WINDOW_TITLE = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/window_name.png");
 
-    private static final ResourceLocation TEXTURE_SCROLL_BAR_BG = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/scroll_bar_background.png");
-    private static final ResourceLocation TEXTURE_SCROLL_BAR = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/scroll_bar.png");
+    private static final Identifier TEXTURE_SCROLL_BAR_BG = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/scroll_bar_background.png");
+    private static final Identifier TEXTURE_SCROLL_BAR = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/scroll_bar.png");
 
-    private static final ResourceLocation TEXTURE_ITEM_CONTAINER = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/item_container.png");
+    private static final Identifier TEXTURE_ITEM_CONTAINER = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/item_container.png");
 
-    private static final ResourceLocation TEXTURE_ROAD_CROSSHAIR = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/road/crosshair.png");
-    private static final ResourceLocation TEXTURE_ROAD_PART_INDICATOR_01 = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/road/part_indicator_01.png");
-    private static final ResourceLocation TEXTURE_ROAD_PART_INDICATOR_02 = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/road/part_indicator_02.png");
-    private static final ResourceLocation TEXTURE_ROAD_STAT_PANEL_SMALL = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/road/stats_panel_small.png");
+    private static final Identifier TEXTURE_ROAD_CROSSHAIR = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/road/crosshair.png");
+    private static final Identifier TEXTURE_ROAD_PART_INDICATOR_01 = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/road/part_indicator_01.png");
+    private static final Identifier TEXTURE_ROAD_PART_INDICATOR_02 = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/road/part_indicator_02.png");
+    private static final Identifier TEXTURE_ROAD_STAT_PANEL_SMALL = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/road/stats_panel_small.png");
 
     // =========================================================
     // Component Settings
@@ -185,11 +185,11 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
 
         public final int mechSlot;
 
-        public final ResourceLocation icon;
+        public final Identifier icon;
 
         PartsTab(int mechSlot, String texture) {
             this.mechSlot = mechSlot;
-            this.icon = new ResourceLocation(PomkotsMechs.MODID, texture);
+            this.icon = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, texture);
         }
     }
 
@@ -590,7 +590,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     }
 
     private void renderBgTexture(
-            ResourceLocation texture,
+            Identifier texture,
             int x, int y,
             int width, int height,
             GuiGraphics guiGraphics) {
@@ -603,7 +603,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     }
 
     private void renderBgTexture(
-            ResourceLocation texture,
+            Identifier texture,
             int x, int y,
             int width, int height,
             float alpha,
@@ -865,8 +865,8 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
             int startX,
             int y,
             boolean top) {
-        ResourceLocation sel = top? TEXTURE_TAB_SELECTED_TOP: TEXTURE_TAB_SELECTED_BOTTOM;
-        ResourceLocation unsel = top? TEXTURE_TAB_UNSELECTED_TOP: TEXTURE_TAB_UNSELECTED_BOTTOM;
+        Identifier sel = top? TEXTURE_TAB_SELECTED_TOP: TEXTURE_TAB_SELECTED_BOTTOM;
+        Identifier unsel = top? TEXTURE_TAB_UNSELECTED_TOP: TEXTURE_TAB_UNSELECTED_BOTTOM;
 
         for (int i = 0; i < tabs.length; i++) {
 
@@ -876,7 +876,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
 
             boolean selected = currentTab == tab;
 
-            ResourceLocation bg;
+            Identifier bg;
             if (selected) {
                 bg = sel;
             } else {
@@ -1357,7 +1357,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
                     guiGraphics);
 
             if (!menu.getSlot(12 + i).hasItem()) {
-                ResourceLocation icon;
+                Identifier icon;
 
                 if (i == 4) {
                     icon = TEXTURE_ICON_FUEL;

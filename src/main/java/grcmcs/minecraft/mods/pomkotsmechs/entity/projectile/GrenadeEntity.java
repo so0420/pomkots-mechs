@@ -86,7 +86,7 @@ public class GrenadeEntity extends PomkotsThrowableProjectile implements GeoEnti
 
     private void createExplosion(Vec3 pos) {
         Level world = level();
-        if (!world.isClientSide) {
+        if (!world.isClientSide()) {
             if (shooter instanceof Pmb01Entity && ProjectileUtil.isDestructionAllowed(this)) {
                 Utils.explode(this,  pos.x, pos.y, pos.z, explosionScale, false, Level.ExplosionInteraction.BLOCK, this.level());
 
@@ -100,7 +100,7 @@ public class GrenadeEntity extends PomkotsThrowableProjectile implements GeoEnti
 
     @Override
     public void onClientRemoval() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             addParticles(this.position());
         }
     }

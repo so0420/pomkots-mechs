@@ -7,8 +7,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import dev.architectury.platform.Platform;
-import dev.architectury.utils.Env;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.Platform;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.Env;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.config.datapack.raid.EventDefinition;
 import grcmcs.minecraft.mods.pomkotsmechs.config.datapack.raid.RaidDefinition;
@@ -16,7 +16,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.config.datapack.raid.WaveDefinition;
 import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.core.CircuitSkill;
 import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.core.data.CircuitSkillJsonParser;
 import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.core.registry.CircuitRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.GsonHelper;
@@ -69,7 +69,7 @@ public class PomkotsDataPackManager {
     }
 
     private void loadResources(
-            ResourceLocation path,
+            Identifier path,
             ResourceManager manager,
             Consumer<Resource> handler
     ) {
@@ -109,7 +109,7 @@ public class PomkotsDataPackManager {
     }
 
     private void loadAllPartsData(ResourceManager manager) {
-        ResourceLocation path = new ResourceLocation(PomkotsMechs.MODID, "parts.json");
+        Identifier path = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "parts.json");
 
         loadResources(path, manager, resource -> {
             try (InputStream stream = resource.open()) {
@@ -219,7 +219,7 @@ public class PomkotsDataPackManager {
     }
 
     private void loadAllEnemyData(ResourceManager manager) {
-        ResourceLocation path = new ResourceLocation(PomkotsMechs.MODID, "enemies.json");
+        Identifier path = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "enemies.json");
 
         loadResources(path, manager, resource -> {
             try (InputStream stream = resource.open()) {
@@ -318,7 +318,7 @@ public class PomkotsDataPackManager {
     }
 
     private void loadAllRaidData(ResourceManager manager) {
-        ResourceLocation path = new ResourceLocation(PomkotsMechs.MODID, "raid.json");
+        Identifier path = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "raid.json");
 
         loadResources(path, manager, resource -> {
             PomkotsMechs.LOGGER.info("Resource Pack:" + resource.sourcePackId() + ":" + resource);
@@ -356,7 +356,7 @@ public class PomkotsDataPackManager {
     }
 
     private void loadAllChestData(ResourceManager manager) {
-        ResourceLocation path = new ResourceLocation(PomkotsMechs.MODID, "chest.json");
+        Identifier path = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "chest.json");
 
         loadResources(path, manager, resource -> {
             try (InputStream stream = resource.open()) {
@@ -375,7 +375,7 @@ public class PomkotsDataPackManager {
     }
 
     private void loadAllTraderData(ResourceManager manager) {
-        ResourceLocation path = new ResourceLocation(PomkotsMechs.MODID, "trader_pool.json");
+        Identifier path = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "trader_pool.json");
 
         loadResources(path, manager, resource -> {
             try (InputStream stream = resource.open()) {
@@ -394,7 +394,7 @@ public class PomkotsDataPackManager {
     }
 
     private void loadAllFighterData(ResourceManager manager) {
-        ResourceLocation path = new ResourceLocation(PomkotsMechs.MODID, "arena_fighter_pool.json");
+        Identifier path = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "arena_fighter_pool.json");
 
         loadResources(path, manager, resource -> {
             try (InputStream stream = resource.open()) {
@@ -414,7 +414,7 @@ public class PomkotsDataPackManager {
 
 
     private void loadAllAssetsData(ResourceManager manager) {
-        ResourceLocation path = new ResourceLocation(PomkotsMechs.MODID, "assets.json");
+        Identifier path = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "assets.json");
 
         loadResources(path, manager, resource -> {
             try (InputStream stream = resource.open()) {
@@ -433,7 +433,7 @@ public class PomkotsDataPackManager {
     }
 
     private void loadAllSkillData(ResourceManager manager) {
-        ResourceLocation path = new ResourceLocation(PomkotsMechs.MODID, "circuit_skills.json");
+        Identifier path = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "circuit_skills.json");
 
         loadResources(path, manager, resource -> {
             List<CircuitSkill> skills =

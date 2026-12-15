@@ -67,7 +67,7 @@ public class GiantTomahawkEntity extends PomkotsCustomThrowableProjectile {
         if (isStuck()) {
             setOldPosAndRot();
             setDeltaMovement(Vec3.ZERO);
-            if (!level().isClientSide) {
+            if (!level().isClientSide()) {
                 stuckTicks++;
 
                 if (stuckTicks == ELECTRIC_DELAY_TICKS) {
@@ -95,7 +95,7 @@ public class GiantTomahawkEntity extends PomkotsCustomThrowableProjectile {
         Vec3 velocity = getDeltaMovement();
         updateFlightRotation(velocity);
 
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             // Predict movement locally; the server remains authoritative for impacts.
             setOldPosAndRot();
             setPos(position().add(velocity));
@@ -131,7 +131,7 @@ public class GiantTomahawkEntity extends PomkotsCustomThrowableProjectile {
 
     @Override
     protected void onHitEntity(EntityHitResult hitResult) {
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             applyElectricStun(hitResult.getEntity());
         }
         
@@ -170,7 +170,7 @@ public class GiantTomahawkEntity extends PomkotsCustomThrowableProjectile {
     }
 
     private void playImpactSound(Vec3 position) {
-        if (level().isClientSide || impactSoundPlayed) {
+        if (level().isClientSide() || impactSoundPlayed) {
             return;
         }
 

@@ -2,22 +2,22 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.model;
 
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.SlashEntity;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import software.bernie.geckolib.model.GeoModel;
 
 public class SlashEntityModel extends GeoModel<SlashEntity> {
     @Override
-    public ResourceLocation getAnimationResource(SlashEntity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "animations/slash.animation.json");
+    public Identifier getAnimationResource(SlashEntity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/slash.animation.json");
     }
 
     @Override
-    public ResourceLocation getModelResource(SlashEntity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "geo/slash.geo.json");
+    public Identifier getModelResource(SlashEntity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/slash.geo.json");
     }
 
     @Override
-    public ResourceLocation getTextureResource(SlashEntity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "textures/entity/slash.png");
+    public Identifier getTextureResource(SlashEntity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/slash.png");
     }
 }

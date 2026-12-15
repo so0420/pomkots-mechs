@@ -3,7 +3,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.model;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.BaseBossEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.Pmb05Entity;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.core.animatable.model.CoreGeoBone;
@@ -13,22 +13,22 @@ import software.bernie.geckolib.model.data.EntityModelData;
 
 public class Pmb05EntityModel extends GeoModel<Pmb05Entity> {
     @Override
-    public ResourceLocation getAnimationResource(Pmb05Entity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "animations/pmb05.animation.json");
+    public Identifier getAnimationResource(Pmb05Entity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/pmb05.animation.json");
     }
 
     @Override
-    public ResourceLocation getModelResource(Pmb05Entity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "geo/pmb05.geo.json");
+    public Identifier getModelResource(Pmb05Entity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/pmb05.geo.json");
     }
 
     @Override
-    public ResourceLocation getTextureResource(Pmb05Entity animatable) {
+    public Identifier getTextureResource(Pmb05Entity animatable) {
         if (animatable.getAiMode() == BaseBossEntity.AI_MODE_INACTIVE) {
-            return new ResourceLocation(PomkotsMechs.MODID, "textures/entity/pmb01inactive.png");
+            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/pmb01inactive.png");
 
         } else {
-            return new ResourceLocation(PomkotsMechs.MODID, "textures/entity/pmb05.png");
+            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/pmb05.png");
         }
     }
 

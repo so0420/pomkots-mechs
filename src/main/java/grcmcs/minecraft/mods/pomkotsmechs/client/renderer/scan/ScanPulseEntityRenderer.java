@@ -7,7 +7,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
@@ -15,8 +15,8 @@ import net.minecraft.world.phys.AABB;
 public class ScanPulseEntityRenderer
         extends EntityRenderer<ScanPulseEntity> {
 
-    private static final ResourceLocation EMPTY_TEXTURE =
-            new ResourceLocation(
+    private static final Identifier EMPTY_TEXTURE =
+            Identifier.fromNamespaceAndPath(
                     "pomkotsmechs",
                     "textures/misc/empty.png"
             );
@@ -85,7 +85,7 @@ public class ScanPulseEntityRenderer
     }
 
     @Override
-    public ResourceLocation getTextureLocation(
+    public Identifier getTextureLocation(
             ScanPulseEntity entity
     ) {
         return EMPTY_TEXTURE;

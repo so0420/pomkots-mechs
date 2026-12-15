@@ -88,14 +88,14 @@ public class KasumiItem extends BasePartsItem.WeaponArm {
 
     @Override
     public void startUsing(ActionWeapon.WeaponMechInterface context) {
-        if (context.useWeaponMotion() && !context.getWorld().isClientSide && context.getPlayer() != null && context.getItemStack() != null) {
+        if (context.useWeaponMotion() && !context.getWorld().isClientSide() && context.getPlayer() != null && context.getItemStack() != null) {
             triggerAnim(context.getPlayer(), GeoItem.getOrAssignId(context.getItemStack(), (ServerLevel) context.getWorld()), "Activation", "use");
         }
     }
 
     @Override
     public void endUsing(ActionWeapon.WeaponMechInterface context) {
-        if (!context.getWorld().isClientSide && context.getPlayer() != null && context.getItemStack() != null) {
+        if (!context.getWorld().isClientSide() && context.getPlayer() != null && context.getItemStack() != null) {
             triggerAnim(context.getPlayer(), GeoItem.getOrAssignId(context.getItemStack(), (ServerLevel) context.getWorld()), "Activation", "stop");
         }
     }
@@ -104,7 +104,7 @@ public class KasumiItem extends BasePartsItem.WeaponArm {
     public void inventoryTick(ItemStack stack, Level level, Entity ent, int slotIndex, boolean bl) {
         super.inventoryTick(stack, level, ent, slotIndex, bl);
 
-        if (!level.isClientSide && level instanceof ServerLevel serverLevel) {
+        if (!level.isClientSide() && level instanceof ServerLevel serverLevel) {
             GeoItem.getOrAssignId(stack, serverLevel);
         }
     }

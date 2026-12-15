@@ -3,7 +3,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.items.radar;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.UUID;
 
@@ -13,13 +13,13 @@ public sealed interface RadarTarget permits RadarTarget.EntityTarget, RadarTarge
             UUID uuid,           // 解決済みUUID（未解決ならnull）
             String selector,     // セレクタ文字列
             String label,
-            ResourceLocation dimension // ④ディメンション
+            Identifier dimension // ④ディメンション
     ) implements RadarTarget {}
 
     record CoordTarget(
             BlockPos pos,
             String label,
-            ResourceLocation dimension // ④ディメンション
+            Identifier dimension // ④ディメンション
     ) implements RadarTarget {}
 
     // --- NBT serialize/deserialize ---
@@ -31,8 +31,8 @@ public sealed interface RadarTarget permits RadarTarget.EntityTarget, RadarTarge
         String level = tag.getString("level");
 
         return switch (type) {
-            case "entity" -> new EntityTarget(tag.getUUID("uuid"), selector, label, new ResourceLocation(level));
-            case "coord"  -> new CoordTarget(NbtUtils.readBlockPos(tag.getCompound("pos")), label, new ResourceLocation(level));
+            case "entity" -> new EntityTarget(tag.getUUID("uuid"), selector, label, Identifier.parse(level));
+            case "coord"  -> new CoordTarget(NbtUtils.readBlockPos(tag.getCompound("pos")), label, Identifier.parse(level));
             default -> throw new IllegalArgumentException("Unknown target type: " + type);
         };
     }
@@ -55,5 +55,5 @@ public sealed interface RadarTarget permits RadarTarget.EntityTarget, RadarTarge
     }
 
     String label();
-    ResourceLocation dimension();
+    Identifier dimension();
 }

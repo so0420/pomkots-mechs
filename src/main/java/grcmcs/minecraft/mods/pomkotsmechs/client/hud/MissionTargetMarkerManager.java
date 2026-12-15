@@ -1,7 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.hud;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
@@ -35,10 +35,10 @@ public final class MissionTargetMarkerManager {
 
     public static Iterable<Marker> markers() { return MARKERS.values(); }
 
-    public record Update(int entityId, boolean hostile, ResourceLocation dimension,
+    public record Update(int entityId, boolean hostile, Identifier dimension,
                          Vec3 position, float height) { }
 
-    public record Marker(int entityId, UUID uuid, boolean hostile, ResourceLocation dimension,
+    public record Marker(int entityId, UUID uuid, boolean hostile, Identifier dimension,
                          Vec3 from, Vec3 to, float height, int age) {
         public Vec3 position(float partialTick) {
             float progress = Math.min(1.0F, (age + partialTick) / 10.0F);

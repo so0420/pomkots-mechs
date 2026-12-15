@@ -1,6 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.items;
 
-import dev.architectury.platform.Platform;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.Platform;
 import grcmcs.minecraft.mods.pomkotsmechs.client.renderer.CartonItemRenderer;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.server.level.ServerLevel;
@@ -51,7 +51,7 @@ public class CartonItem extends Item implements GeoItem {
 //
 //    @Override
 //    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand interactionHand) {
-//        if (!level.isClientSide)
+//        if (!level.isClientSide())
 //            triggerAnim(player, GeoItem.getOrAssignId(player.getItemInHand(interactionHand), (ServerLevel) level), "Activation", "use");
 //
 //        player.startUsingItem(interactionHand);
@@ -67,13 +67,13 @@ public class CartonItem extends Item implements GeoItem {
 //
 //    @Override
 //    public void onUseTick(Level level, LivingEntity user, ItemStack stack, int remainingUseDuration) {
-//        if (!level.isClientSide) {
+//        if (!level.isClientSide()) {
 //        }
 //    }
 //
 //    @Override
 //    public void releaseUsing(ItemStack itemStack, Level level, LivingEntity livingEntity, int i) {
-//        if (!level.isClientSide)
+//        if (!level.isClientSide())
 //            triggerAnim(livingEntity, GeoItem.getOrAssignId(itemStack, (ServerLevel) level), "Activation", "stop");
 //
 //        super.releaseUsing(itemStack, level, livingEntity, i);

@@ -29,7 +29,7 @@ public class Turret01Item extends Item {
         ItemStack stack = player.getItemInHand(hand);
 
         // 1回目の使用：ロボット召喚
-        if (!world.isClientSide) { // サーバー側のみで実行
+        if (!world.isClientSide()) { // サーバー側のみで実行
             summonRobot(stack, world, player);
         }
         return InteractionResultHolder.sidedSuccess(stack, world.isClientSide());

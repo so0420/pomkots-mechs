@@ -29,7 +29,7 @@ public class CoreStonePMV01Item extends Item {
 
         // 1回目の使用：ロボット召喚
         if (!nbt.getBoolean(USED_KEY)) {
-            if (!world.isClientSide) { // サーバー側のみで実行
+            if (!world.isClientSide()) { // サーバー側のみで実行
                 summonRobot(world, player);
             }
             nbt.putBoolean(USED_KEY, true); // 使用済みに設定

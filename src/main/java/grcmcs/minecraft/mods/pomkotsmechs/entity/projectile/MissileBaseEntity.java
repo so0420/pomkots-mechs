@@ -83,7 +83,7 @@ public abstract class MissileBaseEntity extends PomkotsThrowableProjectile imple
             this.discard();
         }
 
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             if (lifeTicks <= this.getSwitchTick()) {
                 // 指定ティック以内はそのままの角度で進む
                 this.setDeltaMovement(this.getDeltaMovement());
@@ -232,7 +232,7 @@ public abstract class MissileBaseEntity extends PomkotsThrowableProjectile imple
 
     protected void createExplosion(Vec3 pos) {
         Level world = level();
-        if (!world.isClientSide) {
+        if (!world.isClientSide()) {
             Utils.explode(this,  pos.x, pos.y, pos.z, BattleBalance.MECH_MISSILE_EXPLOSION, false, Level.ExplosionInteraction.NONE, this.level());
         } else {
             addParticles(this.position());
@@ -241,7 +241,7 @@ public abstract class MissileBaseEntity extends PomkotsThrowableProjectile imple
 
     @Override
     public void onClientRemoval() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             addParticles(this.position());
         }
     }

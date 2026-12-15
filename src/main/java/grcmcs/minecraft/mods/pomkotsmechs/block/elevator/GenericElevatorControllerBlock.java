@@ -50,7 +50,7 @@ public final class GenericElevatorControllerBlock extends BaseEntityBlock implem
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide ? null : (currentLevel, pos, currentState, blockEntity) -> {
+        return level.isClientSide() ? null : (currentLevel, pos, currentState, blockEntity) -> {
             if (blockEntity instanceof GenericElevatorControllerBlockEntity controller) {
                 GenericElevatorControllerBlockEntity.serverTick(currentLevel, pos, currentState, controller);
             }
@@ -61,7 +61,7 @@ public final class GenericElevatorControllerBlock extends BaseEntityBlock implem
     public void neighborChanged(BlockState state, Level level, BlockPos pos,
                                 Block sourceBlock, BlockPos sourcePos, boolean moving) {
         super.neighborChanged(state, level, pos, sourceBlock, sourcePos, moving);
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof GenericElevatorControllerBlockEntity controller) {
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof GenericElevatorControllerBlockEntity controller) {
             controller.updateRedstoneSignal();
         }
     }

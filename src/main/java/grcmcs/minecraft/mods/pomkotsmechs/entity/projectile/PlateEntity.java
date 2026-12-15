@@ -42,13 +42,13 @@ public class PlateEntity extends Mob implements GeoEntity, GeoAnimatable {
 
     @Override
     public void tick() {
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
 //            this.setNoGravity(breakTicks < 5);
         }
 
         super.tick();
 
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             if (this.breakTicks > 0) {
                 if (this.breakTicks++ >= MAX_LIFE_TICKS) {
                     this.discard();
@@ -131,7 +131,7 @@ public class PlateEntity extends Mob implements GeoEntity, GeoAnimatable {
     }
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (!level().isClientSide && level() instanceof ServerLevel serverLevel) {
+        if (!level().isClientSide() && level() instanceof ServerLevel serverLevel) {
             if (breakTicks == 0) {
                 this.triggerAnim("action_controller", "break");
                 breakTicks = 1;

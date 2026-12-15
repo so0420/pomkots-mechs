@@ -2,7 +2,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.model;
 
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.npc.pilot.KaranEntity;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.core.animatable.model.CoreGeoBone;
@@ -12,17 +12,17 @@ import software.bernie.geckolib.model.data.EntityModelData;
 
 public class KaranEntityModel extends GeoModel<KaranEntity> {
     @Override
-    public ResourceLocation getModelResource(KaranEntity animatable) {
+    public Identifier getModelResource(KaranEntity animatable) {
         return PomkotsMechs.id("geo/karan.geo.json");
     }
 
     @Override
-    public ResourceLocation getTextureResource(KaranEntity animatable) {
+    public Identifier getTextureResource(KaranEntity animatable) {
         return PomkotsMechs.id("textures/entity/pilot/karan.png");
     }
 
     @Override
-    public ResourceLocation getAnimationResource(KaranEntity animatable) {
+    public Identifier getAnimationResource(KaranEntity animatable) {
         return PomkotsMechs.id("animations/mech_pilot.animation.json");
     }
 

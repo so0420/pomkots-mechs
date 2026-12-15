@@ -76,7 +76,7 @@ public class MitakeItem extends BasePartsItem.WeaponShoulder {
                 }
             }
 
-            if (world.isClientSide) {
+            if (world.isClientSide()) {
                 mechInterface.playSoundEffect(PomkotsMechs.SE_PILEBUNKER_EVENT.get());
             }
         }

@@ -8,7 +8,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -33,7 +33,7 @@ public class CustomSpawnerBlockEntity extends BlockEntity {
     private AABB spawnSpace    = new AABB(0, 0, 0, 2, 2, 2);
 
     // MobタイプのWeightedList
-    private WeightedList<ResourceLocation> mobTypes = new WeightedList<>();
+    private WeightedList<Identifier> mobTypes = new WeightedList<>();
 
     // 揮発記憶
     private final Map<UUID, Entity> spawnedMobs = new HashMap<>();
@@ -57,7 +57,7 @@ public class CustomSpawnerBlockEntity extends BlockEntity {
 
         ListTag mobList = new ListTag();
         // WeightedListからエントリを取り出してNBT化
-        for (WeightedList.Entry<ResourceLocation> entry : mobTypes.getEntries()) {
+        for (WeightedList.Entry<Identifier> entry : mobTypes.getEntries()) {
             CompoundTag mobTag = new CompoundTag();
             mobTag.putString("type",   entry.instance().toString());
             mobTag.putInt   ("weight", entry.weight());
@@ -81,7 +81,7 @@ public class CustomSpawnerBlockEntity extends BlockEntity {
         ListTag mobList = tag.getList(PomkotsMechs.nbtName("MobTypes"), Tag.TAG_COMPOUND);
         for (Tag t : mobList) {
             CompoundTag mobTag = (CompoundTag) t;
-            ResourceLocation rl     = new ResourceLocation(mobTag.getString("type"));
+            Identifier rl     = Identifier.parse(mobTag.getString("type"));
             int              weight = mobTag.getInt("weight");
             mobTypes.addObject(weight, rl);
         }
@@ -117,7 +117,7 @@ public class CustomSpawnerBlockEntity extends BlockEntity {
         // スポーン位置探索
         be.findSpawnPos(serverLevel, pos, RandomSource.create()).ifPresent(spawnPos -> {
             // WeightedListからランダムに選択
-            ResourceLocation mobType = be.mobTypes.getRandomObject(serverLevel.getRandom());
+            Identifier mobType = be.mobTypes.getRandomObject(serverLevel.getRandom());
 
             EntityType<?> entityType = BuiltInRegistries.ENTITY_TYPE
                     .getOptional(mobType)

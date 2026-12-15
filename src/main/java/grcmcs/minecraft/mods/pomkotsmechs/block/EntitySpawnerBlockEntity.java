@@ -1,7 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.block;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import dev.architectury.registry.registries.RegistrySupplier;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.RegistrySupplier;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.GenericPomkotsMonster;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.BaseBossEntity;
@@ -10,7 +10,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -52,7 +52,7 @@ public class EntitySpawnerBlockEntity extends BlockEntity {
 
     public static void tick(Level level, BlockPos pos, BlockState state, EntitySpawnerBlockEntity be) {
         // クライアント側は何もしない
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return;
         }
 
@@ -233,7 +233,7 @@ public class EntitySpawnerBlockEntity extends BlockEntity {
      */
     private RegistrySupplier<EntityType<?>> getEntityType(String typeId) {
         try {
-            ResourceLocation rl = new ResourceLocation(typeId);
+            Identifier rl = Identifier.parse(typeId);
 
             for (RegistrySupplier<EntityType<?>> entityType : PomkotsMechs.ENTITIES) {
                 if (entityType.getId().equals(rl)) {
@@ -469,7 +469,7 @@ public class EntitySpawnerBlockEntity extends BlockEntity {
 //    }
 //
 //    private RegistrySupplier<EntityType<?>> getEntityType(String typeId) {
-//        ResourceLocation rl = new ResourceLocation(this.targetEntityTypeID);
+//        Identifier rl = Identifier.parse(this.targetEntityTypeID);
 //
 //        RegistrySupplier<EntityType<?>> et = null;
 //        for (RegistrySupplier<EntityType<?>> entityType : PomkotsMechs.ENTITIES) {

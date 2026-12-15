@@ -5,14 +5,14 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.items.PomkotsArmorItem;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.model.DefaultedItemGeoModel;
 import software.bernie.geckolib.renderer.GeoArmorRenderer;
 
 public class PomkotsArmorItemRenderer extends GeoArmorRenderer<PomkotsArmorItem> {
     public PomkotsArmorItemRenderer() {
-        super(new DefaultedItemGeoModel<>(new ResourceLocation(PomkotsMechs.MODID, "pomkotsarmor")));
+        super(new DefaultedItemGeoModel<>(Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "pomkotsarmor")));
         // Using DefaultedItemGeoModel like this puts our 'location' as item/armor/example armor in the assets folders.
     }
 

@@ -5,7 +5,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.core.generator.Weighted
 import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.core.registry.CircuitRegistries;
 import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.core.registry.SkillRegistryEntry;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import org.jetbrains.annotations.Nullable;
 
@@ -15,7 +15,7 @@ import java.util.Map;
 
 public final class CircuitPrefix implements SkillRegistryEntry {
 
-    private final ResourceLocation id;
+    private final Identifier id;
     private final Component name;
 
     @Nullable
@@ -24,7 +24,7 @@ public final class CircuitPrefix implements SkillRegistryEntry {
     private final EnumMap<CircuitCategory, Integer> categoryWeights;
 
     public CircuitPrefix(
-            ResourceLocation id,
+            Identifier id,
             Component name,
             @Nullable CircuitCategory mainCategory,
             Map<CircuitCategory, Integer> categoryWeights
@@ -37,7 +37,7 @@ public final class CircuitPrefix implements SkillRegistryEntry {
     }
 
     @Override
-    public ResourceLocation id() {
+    public Identifier id() {
         return id;
     }
 
@@ -172,8 +172,8 @@ public final class CircuitPrefix implements SkillRegistryEntry {
             CircuitCategory mainCategory,
             Map<CircuitCategory, Integer> categoryWeights
     ) {
-        ResourceLocation id =
-                new ResourceLocation(
+        Identifier id =
+                Identifier.fromNamespaceAndPath(
                         PomkotsMechs.MODID,
                         path
                 );

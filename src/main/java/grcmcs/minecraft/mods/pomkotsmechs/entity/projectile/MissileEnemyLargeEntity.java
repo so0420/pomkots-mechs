@@ -82,7 +82,7 @@ public class MissileEnemyLargeEntity extends MissileBaseEntity {
     @Override
     protected void createExplosion(Vec3 pos) {
         Level world = level();
-        if (!world.isClientSide) {
+        if (!world.isClientSide()) {
             var exp = ProjectileUtil.isDestructionAllowed(this)?Level.ExplosionInteraction.BLOCK: Level.ExplosionInteraction.NONE;
 
             Utils.explode(this,  pos.x, pos.y, pos.z, 8, false, exp, this.level());

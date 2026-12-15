@@ -7,14 +7,14 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public abstract class AbstractPomkotsSelectionList<T extends ObjectSelectionList.Entry<T>>
         extends ObjectSelectionList<T> {
-    public static final ResourceLocation TEXTURE_LIST_BG_1 = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/arena_fighter_card.png");;
-    public static final ResourceLocation TEXTURE_LIST_SELECTION = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/arena_fighter_card_selected.png");;;
-    public static final ResourceLocation TEXTURE_SCROLLBAR_BG = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/scroll_bar_background.png");;;
-    public static final ResourceLocation TEXTURE_SCROLLBAR_THUMB = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/scroll_bar.png");;;
+    public static final Identifier TEXTURE_LIST_BG_1 = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/arena_fighter_card.png");;
+    public static final Identifier TEXTURE_LIST_SELECTION = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/arena_fighter_card_selected.png");;;
+    public static final Identifier TEXTURE_SCROLLBAR_BG = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/scroll_bar_background.png");;;
+    public static final Identifier TEXTURE_SCROLLBAR_THUMB = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/scroll_bar.png");;;
 
     private static final int SCROLLBAR_WIDTH = 2;
     private static final int THUMB_MIN_HEIGHT = 16;
@@ -228,7 +228,7 @@ public abstract class AbstractPomkotsSelectionList<T extends ObjectSelectionList
 
 
     private static void renderBgTexture(
-            ResourceLocation texture,
+            Identifier texture,
             int x, int y,
             int width, int height,
             GuiGraphics guiGraphics) {
@@ -241,7 +241,7 @@ public abstract class AbstractPomkotsSelectionList<T extends ObjectSelectionList
     }
 
     private static void renderBgTexture(
-            ResourceLocation texture,
+            Identifier texture,
             int x, int y,
             int width, int height,
             float alpha,

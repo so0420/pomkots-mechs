@@ -13,7 +13,7 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.player.Player;
@@ -691,7 +691,7 @@ public class PomkotsDatapadItem extends Item {
         ResourceKey<Level> dimension =
                 ResourceKey.create(
                         Registries.DIMENSION,
-                        new ResourceLocation(
+                        Identifier.parse(
                                 returnTag.getString(
                                         TAG_RETURN_DIMENSION
                                 )

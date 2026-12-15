@@ -3,7 +3,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.gui;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
@@ -31,9 +31,9 @@ public class IntroNarrationScreen extends Screen {
     private int lineIndex = 0;
     private int alpha = 0;
 
-    private static final ResourceLocation[] BACKGROUNDS = new ResourceLocation[]{
-            new ResourceLocation("mymod:textures/gui/intro/scene1.png"),
-            new ResourceLocation("mymod:textures/gui/intro/scene2.png"),
+    private static final Identifier[] BACKGROUNDS = new Identifier[]{
+            Identifier.parse("mymod:textures/gui/intro/scene1.png"),
+            Identifier.parse("mymod:textures/gui/intro/scene2.png"),
             // …順次
     };
 

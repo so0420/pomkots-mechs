@@ -16,7 +16,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -54,7 +54,7 @@ public class PomkotsCubeBlockEntity extends ChestBlockEntity implements GeoBlock
 
     private long lastRefillGameTime = -1;
 
-    private ResourceLocation refillLootTable = null;
+    private Identifier refillLootTable = null;
 
     private UUID raidControllerUUID;
     private RaidControllerEntity raidControllerEntity;
@@ -93,7 +93,7 @@ public class PomkotsCubeBlockEntity extends ChestBlockEntity implements GeoBlock
         this.openedOnce = tag.getBoolean(PomkotsMechs.nbtName("OpenedOnce"));
         this.lastRefillGameTime = tag.getLong(PomkotsMechs.nbtName("LastRefillTime"));
         if (tag.contains(PomkotsMechs.nbtName("RefillLootTable"))) {
-            refillLootTable = new ResourceLocation(tag.getString(PomkotsMechs.nbtName("RefillLootTable")));
+            refillLootTable = Identifier.parse(tag.getString(PomkotsMechs.nbtName("RefillLootTable")));
         }
         if (tag.contains(PomkotsMechs.nbtName("RaidControllerUUID"))) {
             raidControllerUUID = tag.getUUID(PomkotsMechs.nbtName("RaidControllerUUID"));
@@ -173,7 +173,7 @@ public class PomkotsCubeBlockEntity extends ChestBlockEntity implements GeoBlock
 
         switch (getMode()) {
             case PomkotsCubeBlockEntity.MODE_BLUE:
-                if (!level.isClientSide) {
+                if (!level.isClientSide()) {
                     if (!openedOnce) {
                         openedOnce = true;
                         lastRefillGameTime = level.dayTime();
@@ -184,7 +184,7 @@ public class PomkotsCubeBlockEntity extends ChestBlockEntity implements GeoBlock
                 break;
 
             case PomkotsCubeBlockEntity.MODE_YELLOW:
-                if (!this.level.isClientSide) {
+                if (!this.level.isClientSide()) {
                     if (raidControllerUUID == null && activeMissionInstanceUUID == null
                             && summonActionTickCount == 0) {
                         summonActionTickCount = 1;
@@ -195,7 +195,7 @@ public class PomkotsCubeBlockEntity extends ChestBlockEntity implements GeoBlock
                 break;
 
             case PomkotsCubeBlockEntity.MODE_RED:
-                if (!this.level.isClientSide) {
+                if (!this.level.isClientSide()) {
                     if (p.getMainHandItem().is(PomkotsMechs.CUBEKEY_ITEM.get())) {
                         if (raidControllerUUID == null && summonActionTickCount == 0 && this.lootTable != null) {
                             if (canStartConfiguredEncounter()) {
@@ -215,7 +215,7 @@ public class PomkotsCubeBlockEntity extends ChestBlockEntity implements GeoBlock
                 break;
 
             case PomkotsCubeBlockEntity.MODE_PURPLE:
-                if (!this.level.isClientSide) {
+                if (!this.level.isClientSide()) {
                     if (p.getMainHandItem().is(PomkotsMechs.CUBEKEY_ITEM_PURPLE.get())) {
                         if (raidControllerUUID == null && summonActionTickCount == 0 && this.lootTable != null) {
                             if (canStartConfiguredEncounter()) {
@@ -242,7 +242,7 @@ public class PomkotsCubeBlockEntity extends ChestBlockEntity implements GeoBlock
     }
 
     public void tick() {
-        if (level != null && !level.isClientSide) {
+        if (level != null && !level.isClientSide()) {
             refreshActiveMission();
             if (this.mode == MODE_BLUE) {
                 tryRefill();
@@ -359,7 +359,7 @@ public class PomkotsCubeBlockEntity extends ChestBlockEntity implements GeoBlock
         if (chestData == null) return false;
         if ("mission".equals(chestData.type)) {
             if (chestData.mission_id == null) return false;
-            if (MissionDefinitionRegistry.get(new ResourceLocation(chestData.mission_id)).isEmpty()) return false;
+            if (MissionDefinitionRegistry.get(Identifier.parse(chestData.mission_id)).isEmpty()) return false;
             if (chestData.requires_inactive_boss
                     && RaidControllerEntity.getInactiveBossesAroundPos(this.level, this.getBlockPos()).isEmpty()) {
                 sendMessageForOpener("{text.pomkotsmechs.messages.pomkotscube.01}");
@@ -380,7 +380,7 @@ public class PomkotsCubeBlockEntity extends ChestBlockEntity implements GeoBlock
 
     private void startMission(String missionIdText) {
         if (!(opener instanceof ServerPlayer serverPlayer) || missionIdText == null) return;
-        ResourceLocation missionId = new ResourceLocation(missionIdText);
+        Identifier missionId = Identifier.parse(missionIdText);
         var definition = MissionDefinitionRegistry.get(missionId).orElse(null);
         if (definition == null) {
             PomkotsMechs.LOGGER.error("Specified mission does not exist: {}", missionId);
@@ -430,7 +430,7 @@ public class PomkotsCubeBlockEntity extends ChestBlockEntity implements GeoBlock
 
     @Override
     public void unpackLootTable(Player player) {
-        if (!level.isClientSide && refillLootTable == null) {
+        if (!level.isClientSide() && refillLootTable == null) {
             refillLootTable = this.lootTable;
 
             super.unpackLootTable(player);
@@ -536,7 +536,7 @@ public class PomkotsCubeBlockEntity extends ChestBlockEntity implements GeoBlock
 
     private void tryRefill() {
         if (!openedOnce) return;
-        if (level == null || level.isClientSide) return;
+        if (level == null || level.isClientSide()) return;
 
         long now = level.dayTime();
 
@@ -574,7 +574,7 @@ public class PomkotsCubeBlockEntity extends ChestBlockEntity implements GeoBlock
     private boolean playLockedAnimation = false;
 
     public void playOpenFailAnimation() {
-        if (this.level.isClientSide) {
+        if (this.level.isClientSide()) {
             this.playLockedAnimation = true;
         }
     }

@@ -31,12 +31,12 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.UuidArgument;
-import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -87,7 +87,7 @@ public class PomkotsCommands {
                         .requires(source -> source.hasPermission(2))
                         .then(Commands.literal("play")
                                 .then(Commands.argument("targets", EntityArgument.players())
-                                        .then(Commands.argument("message_id", ResourceLocationArgument.id())
+                                        .then(Commands.argument("message_id", IdentifierArgument.id())
                                                 .executes(ctx -> playRadio(ctx, RadioInterruptMode.QUEUE))
                                                 .then(Commands.literal("queue")
                                                         .executes(ctx -> playRadio(ctx, RadioInterruptMode.QUEUE)))
@@ -103,12 +103,12 @@ public class PomkotsCommands {
                         .requires(source -> source.hasPermission(2))
                         .then(Commands.literal("play_pos")
                                 .then(Commands.argument("viewers", EntityArgument.players())
-                                        .then(Commands.argument("cutscene_id", ResourceLocationArgument.id())
+                                        .then(Commands.argument("cutscene_id", IdentifierArgument.id())
                                                 .then(Commands.argument("pos", BlockPosArgument.blockPos())
                                                         .executes(PomkotsCommands::playCutsceneAtPos)))))
                         .then(Commands.literal("play_entity")
                                 .then(Commands.argument("viewers", EntityArgument.players())
-                                        .then(Commands.argument("cutscene_id", ResourceLocationArgument.id())
+                                        .then(Commands.argument("cutscene_id", IdentifierArgument.id())
                                                 .then(Commands.argument("target", EntityArgument.entity())
                                                         .executes(PomkotsCommands::playCutsceneAtEntity)))))
         );
@@ -118,7 +118,7 @@ public class PomkotsCommands {
                         .requires(source -> source.hasPermission(2))
                         .then(Commands.literal("start")
                                 .then(Commands.argument("owner", EntityArgument.player())
-                                        .then(Commands.argument("mission_id", ResourceLocationArgument.id())
+                                        .then(Commands.argument("mission_id", IdentifierArgument.id())
                                                 .executes(ctx -> startMission(ctx, null, null))
                                                 .then(Commands.argument("success_command", StringArgumentType.string())
                                                         .then(Commands.argument("failure_command", StringArgumentType.string())
@@ -129,7 +129,7 @@ public class PomkotsCommands {
                                                                 )))))))
                         .then(Commands.literal("start_near_corestone")
                                 .then(Commands.argument("owner", EntityArgument.player())
-                                        .then(Commands.argument("mission_id", ResourceLocationArgument.id())
+                                        .then(Commands.argument("mission_id", IdentifierArgument.id())
                                                 .executes(ctx -> startMissionNearCoreStone(ctx, null, null))
                                                 .then(Commands.argument("success_command", StringArgumentType.string())
                                                         .then(Commands.argument("failure_command", StringArgumentType.string())
@@ -140,7 +140,7 @@ public class PomkotsCommands {
                                                                 )))))))
                         .then(Commands.literal("start_at")
                                 .then(Commands.argument("owner", EntityArgument.player())
-                                        .then(Commands.argument("mission_id", ResourceLocationArgument.id())
+                                        .then(Commands.argument("mission_id", IdentifierArgument.id())
                                                 .then(Commands.argument("pos", BlockPosArgument.blockPos())
                                                         .executes(ctx -> startMissionAt(ctx, null, null))
                                                         .then(Commands.argument("success_command", StringArgumentType.string())
@@ -152,7 +152,7 @@ public class PomkotsCommands {
                                                                         ))))))))
                         .then(Commands.literal("start_at_mission_anchor")
                                 .then(Commands.argument("owner", EntityArgument.player())
-                                        .then(Commands.argument("mission_id", ResourceLocationArgument.id())
+                                        .then(Commands.argument("mission_id", IdentifierArgument.id())
                                                 .then(Commands.argument("anchor_id", StringArgumentType.word())
                                                         .executes(ctx -> startMissionAtMissionAnchor(ctx, null, null))
                                                         .then(Commands.argument("success_command", StringArgumentType.string())
@@ -178,7 +178,7 @@ public class PomkotsCommands {
 
     private static int playCutsceneAtPos(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         var definition = CutsceneDefinitionRegistry.get(
-                ResourceLocationArgument.getId(context, "cutscene_id")).orElse(null);
+                IdentifierArgument.getId(context, "cutscene_id")).orElse(null);
         if (definition == null) {
             context.getSource().sendFailure(Component.literal("Unknown cutscene"));
             return 0;
@@ -194,7 +194,7 @@ public class PomkotsCommands {
 
     private static int playCutsceneAtEntity(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         var definition = CutsceneDefinitionRegistry.get(
-                ResourceLocationArgument.getId(context, "cutscene_id")).orElse(null);
+                IdentifierArgument.getId(context, "cutscene_id")).orElse(null);
         if (definition == null) {
             context.getSource().sendFailure(Component.literal("Unknown cutscene"));
             return 0;
@@ -216,7 +216,7 @@ public class PomkotsCommands {
         try {
             CommandSourceStack source = ctx.getSource();
             ServerPlayer owner = EntityArgument.getPlayer(ctx, "owner");
-            ResourceLocation missionId = ResourceLocationArgument.getId(ctx, "mission_id");
+            Identifier missionId = IdentifierArgument.getId(ctx, "mission_id");
             MissionDefinition definition = MissionDefinitionRegistry.get(missionId).orElse(null);
             if (definition == null) {
                 source.sendFailure(Component.literal("Unknown mission: " + missionId));
@@ -299,7 +299,7 @@ public class PomkotsCommands {
             if (anchor == null) {
                 ServerPlayer owner = EntityArgument.getPlayer(ctx, "owner");
                 MissionDefinition definition = MissionDefinitionRegistry.get(
-                        ResourceLocationArgument.getId(ctx, "mission_id")).orElse(null);
+                        IdentifierArgument.getId(ctx, "mission_id")).orElse(null);
                 if (definition != null) {
                     MissionManager.executeStartFailure(
                             source.getServer(), owner, definition,
@@ -330,7 +330,7 @@ public class PomkotsCommands {
             String description
     ) throws CommandSyntaxException {
         ServerPlayer owner = EntityArgument.getPlayer(ctx, "owner");
-        ResourceLocation missionId = ResourceLocationArgument.getId(ctx, "mission_id");
+        Identifier missionId = IdentifierArgument.getId(ctx, "mission_id");
         MissionDefinition definition = MissionDefinitionRegistry.get(missionId).orElse(null);
         if (definition == null) {
             ctx.getSource().sendFailure(Component.literal("Unknown mission: " + missionId));
@@ -416,7 +416,7 @@ public class PomkotsCommands {
     ) {
         try {
             ServerPlayer owner = EntityArgument.getPlayer(ctx, "owner");
-            ResourceLocation missionId = ResourceLocationArgument.getId(ctx, "mission_id");
+            Identifier missionId = IdentifierArgument.getId(ctx, "mission_id");
             MissionDefinition definition = MissionDefinitionRegistry.get(missionId).orElse(null);
             if (definition == null) {
                 ctx.getSource().sendFailure(Component.literal("Unknown mission: " + missionId));
@@ -539,7 +539,7 @@ public class PomkotsCommands {
     private static int playRadio(CommandContext<CommandSourceStack> ctx, RadioInterruptMode mode) {
         try {
             Collection<ServerPlayer> players = EntityArgument.getPlayers(ctx, "targets");
-            ResourceLocation id = ResourceLocationArgument.getId(ctx, "message_id");
+            Identifier id = IdentifierArgument.getId(ctx, "message_id");
             if (!RadioCommunicationService.play(players, id, mode)) {
                 ctx.getSource().sendFailure(Component.literal("Unknown radio message: " + id));
                 return 0;
@@ -609,7 +609,7 @@ public class PomkotsCommands {
             ServerPlayer player  = EntityArgument.getPlayer(ctx, "player");
             String label         = StringArgumentType.getString(ctx, "label");
             BlockPos pos         = BlockPosArgument.getBlockPos(ctx, "pos");
-            ResourceLocation dim = player.level().dimension().location();
+            Identifier dim = player.level().dimension().location();
 
             // インベントリからPomkotsRadarItemを探す
             ItemStack radarStack = findRadarItem(player);

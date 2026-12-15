@@ -375,7 +375,7 @@ public class Pmb01Entity extends GenericPomkotsMonsterPercistant implements GeoE
 
     @Override
     public void tick() {
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             var offset = this.position();
 
             if (this.firstTick) {

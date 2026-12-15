@@ -1,6 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.config.definition;
 
-import dev.architectury.platform.Platform;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.Platform;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.cutscene.CutsceneDefinition;
 import grcmcs.minecraft.mods.pomkotsmechs.cutscene.CutsceneDefinitionRegistry;
@@ -9,7 +9,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.mission.definition.MissionDefinitionRe
 import grcmcs.minecraft.mods.pomkotsmechs.mission.runtime.MissionManager;
 import grcmcs.minecraft.mods.pomkotsmechs.radio.RadioMessage;
 import grcmcs.minecraft.mods.pomkotsmechs.radio.RadioMessageRegistry;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -26,8 +26,8 @@ public final class PomkotsDefinitionManager {
     private static final String MISSION_RESOURCE_DIRECTORY = "pomkots_missions";
     private static final String CUTSCENE_RESOURCE_DIRECTORY = "pomkots_cutscenes";
     private static final String RADIO_RESOURCE_DIRECTORY = "pomkots_radio";
-    private static final ResourceLocation RADIO_RESOURCE =
-            new ResourceLocation(PomkotsMechs.MODID, "pomkots_radio_messages.json");
+    private static final Identifier RADIO_RESOURCE =
+            Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "pomkots_radio_messages.json");
 
     private static final Path ROOT = Platform.getConfigFolder().resolve(PomkotsMechs.MODID);
     private static final Path MISSIONS = ROOT.resolve("missions");
@@ -70,9 +70,9 @@ public final class PomkotsDefinitionManager {
     }
 
     private static ReloadResult reloadFromDisk() throws IOException {
-        Map<ResourceLocation, MissionDefinition> missions = MissionDefinitionRegistry.load(MISSIONS);
-        Map<ResourceLocation, CutsceneDefinition> cutscenes = CutsceneDefinitionRegistry.load(CUTSCENES);
-        Map<ResourceLocation, RadioMessage> radioMessages = RadioMessageRegistry.load(RADIO);
+        Map<Identifier, MissionDefinition> missions = MissionDefinitionRegistry.load(MISSIONS);
+        Map<Identifier, CutsceneDefinition> cutscenes = CutsceneDefinitionRegistry.load(CUTSCENES);
+        Map<Identifier, RadioMessage> radioMessages = RadioMessageRegistry.load(RADIO);
 
         // Nothing is published until every file in all three definition sets parsed successfully.
         MissionDefinitionRegistry.replace(missions);
@@ -124,12 +124,12 @@ public final class PomkotsDefinitionManager {
             Set<String> knownSeeds,
             Set<String> availableSeeds
     ) throws IOException {
-        Map<ResourceLocation, Resource> resources = resourceManager.listResources(
+        Map<Identifier, Resource> resources = resourceManager.listResources(
                 resourceDirectory,
                 id -> id.getNamespace().equals(PomkotsMechs.MODID) && id.getPath().endsWith(".json"));
         String prefix = resourceDirectory + "/";
         int seeds = 0;
-        for (Map.Entry<ResourceLocation, Resource> entry : resources.entrySet()) {
+        for (Map.Entry<Identifier, Resource> entry : resources.entrySet()) {
             String resourcePath = entry.getKey().getPath();
             if (!resourcePath.startsWith(prefix)) continue;
             Path target = targetDirectory.resolve(resourcePath.substring(prefix.length())).normalize();

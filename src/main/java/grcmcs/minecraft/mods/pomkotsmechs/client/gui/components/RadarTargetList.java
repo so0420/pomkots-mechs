@@ -4,7 +4,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.client.gui.RadarTargetSelectScreen;
 import grcmcs.minecraft.mods.pomkotsmechs.items.radar.RadarTarget;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.List;
 
@@ -111,7 +111,7 @@ public class RadarTargetList
             return true;
         }
 
-        public String dimensionName(ResourceLocation dim) {
+        public String dimensionName(Identifier dim) {
             return switch (dim.getPath()) {
                 case "overworld" -> "Over World";
                 case "the_nether" -> "The Nether";

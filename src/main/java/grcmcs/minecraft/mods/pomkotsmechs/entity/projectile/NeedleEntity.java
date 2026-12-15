@@ -112,7 +112,7 @@ public class NeedleEntity extends PomkotsCustomThrowableProjectile implements Ge
 
     private void createExplosion(Vec3 pos) {
         Level world = level();
-        if (!world.isClientSide) {
+        if (!world.isClientSide()) {
             if (ProjectileUtil.isDestructionAllowed(this)) {
                 Utils.explode(this,  pos.x, pos.y + 2, pos.z, explosionScale, false, Level.ExplosionInteraction.BLOCK, this.level());
 
@@ -124,7 +124,7 @@ public class NeedleEntity extends PomkotsCustomThrowableProjectile implements Ge
 
     @Override
     public void onClientRemoval() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             ParticleUtil.addSparkParticles(this.position(), this.level());
         }
     }

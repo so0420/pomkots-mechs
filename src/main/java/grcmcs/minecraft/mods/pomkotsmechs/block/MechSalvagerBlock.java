@@ -63,7 +63,7 @@ public class MechSalvagerBlock extends HorizontalDirectionalBlock implements Ent
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState blockState, BlockEntityType<T> blockEntityType) {
-        return level.isClientSide ? null : (lvl, pos, st, be) -> {
+        return level.isClientSide() ? null : (lvl, pos, st, be) -> {
             if (be instanceof MechSalvagerBlockEntity station) {
                 MechSalvagerBlockEntity.serverTick(lvl, pos, st, station);
             }
@@ -77,12 +77,12 @@ public class MechSalvagerBlock extends HorizontalDirectionalBlock implements Ent
             return InteractionResult.PASS;
         }
 
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof MechSalvagerBlockEntity station) {
                 player.openMenu(station); // Container を開く
             }
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.sidedSuccess(level.isClientSide());
     }
 }

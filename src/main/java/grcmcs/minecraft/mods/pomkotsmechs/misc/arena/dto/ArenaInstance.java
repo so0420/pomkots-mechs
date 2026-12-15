@@ -7,7 +7,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 
 import java.util.*;
@@ -128,7 +128,7 @@ public class ArenaInstance {
             ResourceKey<Level> dimension =
                     ResourceKey.create(
                             Registries.DIMENSION,
-                            new ResourceLocation(
+                            Identifier.parse(
                                     posTag.getString(
                                             "Dimension"
                                     )

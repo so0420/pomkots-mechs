@@ -52,7 +52,7 @@ public class Pmb02bEntity extends PathfinderMob implements GeoEntity, GeoAnimata
         super.tick();
 
         GameType gameMode = null;
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             gameMode = Minecraft.getInstance().gameMode.getPlayerMode();
         } else {
             var list = this.level().getServer().getPlayerList().getPlayers();

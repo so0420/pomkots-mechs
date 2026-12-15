@@ -45,11 +45,11 @@ public class ExplosionEntity extends PomkotsThrowableProjectile implements GeoEn
 
         } else if (this.lifeTicks == 5) {
             this.generateLava();
-            if (level.isClientSide) {
+            if (level.isClientSide()) {
                 this.playSoundEffect(PomkotsMechs.SE_EXPLOSION_EVENT.get());
             }
 
-        } else if (this.lifeTicks == 4 && !level.isClientSide && explosionScale > 0) {
+        } else if (this.lifeTicks == 4 && !level.isClientSide() && explosionScale > 0) {
             var pos = this.position();
 
             if (PomkotsMechs.CONFIG.enableEntityBlockDestruction) {
@@ -61,7 +61,7 @@ public class ExplosionEntity extends PomkotsThrowableProjectile implements GeoEn
     }
 
     private void generateLava() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             RandomSource random = this.level().getRandom();
 
             // 100個のLavaパーティクルをバラまく

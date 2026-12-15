@@ -3,7 +3,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.model;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.npc.pilot.MechPilotEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.npc.trader.MechTraderEntity;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.core.animatable.model.CoreGeoBone;
@@ -13,18 +13,18 @@ import software.bernie.geckolib.model.data.EntityModelData;
 
 public class MechPilotEntityModel extends GeoModel<MechPilotEntity> {
     @Override
-    public ResourceLocation getAnimationResource(MechPilotEntity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "animations/mech_pilot.animation.json");
+    public Identifier getAnimationResource(MechPilotEntity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/mech_pilot.animation.json");
     }
 
     @Override
-    public ResourceLocation getModelResource(MechPilotEntity animatable) {
-        return new ResourceLocation(animatable.getModelLocation());
+    public Identifier getModelResource(MechPilotEntity animatable) {
+        return Identifier.parse(animatable.getModelLocation());
     }
 
     @Override
-    public ResourceLocation getTextureResource(MechPilotEntity animatable) {
-        return new ResourceLocation(animatable.getTextureLocation());
+    public Identifier getTextureResource(MechPilotEntity animatable) {
+        return Identifier.parse(animatable.getTextureLocation());
     }
 
     @Override

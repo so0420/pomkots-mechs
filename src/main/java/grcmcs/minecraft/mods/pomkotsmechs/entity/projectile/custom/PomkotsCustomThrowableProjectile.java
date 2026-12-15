@@ -86,7 +86,7 @@ public abstract class PomkotsCustomThrowableProjectile extends PomkotsThrowableP
 
         this.setOldPosAndRot();
 
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             // Collision and damage remain server-authoritative, but advance the visual
             // entity locally between position packets. LevelRenderer then interpolates
             // old -> current position with partialTick instead of displaying a projectile
@@ -156,7 +156,7 @@ public abstract class PomkotsCustomThrowableProjectile extends PomkotsThrowableP
     }
 
     private void syncPredictionVelocity() {
-        if (!this.level().isClientSide && usesClientLinearPrediction()) {
+        if (!this.level().isClientSide() && usesClientLinearPrediction()) {
             Vec3 movement = this.getDeltaMovement();
             this.entityData.set(PREDICTION_VELOCITY_X, (float) movement.x);
             this.entityData.set(PREDICTION_VELOCITY_Y, (float) movement.y);
@@ -167,7 +167,7 @@ public abstract class PomkotsCustomThrowableProjectile extends PomkotsThrowableP
     @Override
     public void lerpTo(double x, double y, double z, float yRot, float xRot,
                        int lerpSteps, boolean teleport) {
-        if (this.level().isClientSide && this.tickCount > 0 && usesClientLinearPrediction()
+        if (this.level().isClientSide() && this.tickCount > 0 && usesClientLinearPrediction()
                 && getPredictionVelocity().lengthSqr() > 1.0E-10D) {
             // Do not let delayed position packets fight the client-side visual prediction.
             // Server-authoritative impact and removal packets are still handled normally.
@@ -401,7 +401,7 @@ public abstract class PomkotsCustomThrowableProjectile extends PomkotsThrowableP
 
     @Override
     public void onClientRemoval() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             ParticleUtil.addSparkParticles(findClientRemovalEffectPosition(), this.level());
         }
     }

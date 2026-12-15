@@ -12,7 +12,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.entity.misc.MissionMarkerEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.event.TransportShipEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,7 +32,7 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class MissionConditionRegistry {
-    private static final Map<ResourceLocation, Evaluator> EVALUATORS = new HashMap<>();
+    private static final Map<Identifier, Evaluator> EVALUATORS = new HashMap<>();
 
     static {
         register("elapsed_time", context -> context.instance().stageTick() >= context.condition().ticks());
@@ -261,7 +261,7 @@ public final class MissionConditionRegistry {
 
     private static boolean playerHasItem(Context context) {
         JsonObject data = context.condition().data();
-        ResourceLocation id = new ResourceLocation(GsonHelper.getAsString(data, "item"));
+        Identifier id = Identifier.parse(GsonHelper.getAsString(data, "item"));
         Item item = BuiltInRegistries.ITEM.getOptional(id).orElse(null);
         if (item == null) return false;
         int count = Math.max(1, GsonHelper.getAsInt(data, "count", 1));

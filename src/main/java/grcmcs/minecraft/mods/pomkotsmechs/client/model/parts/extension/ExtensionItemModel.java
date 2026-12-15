@@ -3,11 +3,11 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.model.parts.extension;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.model.parts.BasePartsItemModel;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.BasePartsItem;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class ExtensionItemModel extends BasePartsItemModel<BasePartsItem.Extension> {
     @Override
-    public ResourceLocation getModelResource(BasePartsItem.Extension animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "geo/circuit.geo.json");
+    public Identifier getModelResource(BasePartsItem.Extension animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/circuit.geo.json");
     }
 }

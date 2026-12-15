@@ -1,6 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.gui.narration;
 
-import dev.architectury.platform.Platform;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.Platform;
 import grcmcs.minecraft.mods.pomkotsmechs.client.sound.PomkotsBGMManager;
 import grcmcs.minecraft.mods.pomkotsmechs.sounds.bgm.BGMState;
 import net.minecraft.client.Minecraft;

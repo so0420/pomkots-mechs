@@ -154,7 +154,7 @@ public class GenericElevatorEntity extends LivingEntity implements GeoEntity {
         super.tick();
         lockYaw();
         setDeltaMovement(Vec3.ZERO);
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             clientTickHandler.accept(this);
             return;
         }

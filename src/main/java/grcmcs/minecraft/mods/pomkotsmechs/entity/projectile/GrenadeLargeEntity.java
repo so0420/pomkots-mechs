@@ -83,7 +83,7 @@ public class GrenadeLargeEntity extends PomkotsThrowableProjectile implements Ge
 
     private void createExplosion(Vec3 pos) {
         Level world = level();
-        if (!world.isClientSide) {
+        if (!world.isClientSide()) {
             if (ProjectileUtil.isDestructionAllowed(this)) {
                 Utils.explode(this,  pos.x, pos.y, pos.z, explosionScale, false, Level.ExplosionInteraction.BLOCK, this.level());
             } else {

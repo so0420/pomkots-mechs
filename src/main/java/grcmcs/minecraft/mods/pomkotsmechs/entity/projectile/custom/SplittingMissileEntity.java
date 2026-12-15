@@ -37,7 +37,7 @@ public class SplittingMissileEntity extends MissileGenericLargeEntity {
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide || split || isRemoved()) {
+        if (level().isClientSide() || split || isRemoved()) {
             return;
         }
 

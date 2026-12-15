@@ -6,7 +6,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.entity.event.RaidObjectiveEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class RaidControllerEntityRenderer extends EntityRenderer<RaidControllerEntity> {
     public RaidControllerEntityRenderer(EntityRendererProvider.Context context) {
@@ -19,7 +19,7 @@ public class RaidControllerEntityRenderer extends EntityRenderer<RaidControllerE
     }
 
     @Override
-    public ResourceLocation getTextureLocation(RaidControllerEntity entity) {
+    public Identifier getTextureLocation(RaidControllerEntity entity) {
         return null;
     }
 }

@@ -58,7 +58,7 @@ public class WaveHorizontalEntity extends PomkotsThrowableProjectile implements 
     }
 
     private void generateLava() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             RandomSource random = this.level().getRandom();
 
             // 100個のLavaパーティクルをバラまく

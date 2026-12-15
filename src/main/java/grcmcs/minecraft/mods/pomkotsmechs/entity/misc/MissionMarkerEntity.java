@@ -80,7 +80,7 @@ public final class MissionMarkerEntity extends Entity {
     public void beginClosing() {
         if (markerMode() != REACHED_AREA || isClosing()) return;
         entityData.set(CLOSING, true);
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             level().playSound(null, blockPosition(), PomkotsMechs.SE_PANEL_CLOSE.get(),
                     SoundSource.PLAYERS, 1.0F, 1.0F);
         }
@@ -89,7 +89,7 @@ public final class MissionMarkerEntity extends Entity {
     @Override
     public void tick() {
         super.tick();
-        if (!level().isClientSide && markerMode() == ITEM_ARROW) {
+        if (!level().isClientSide() && markerMode() == ITEM_ARROW) {
             Entity target = entityData.get(TARGET).map(id -> ((net.minecraft.server.level.ServerLevel) level()).getEntity(id)).orElse(null);
             if (target == null || target.isRemoved()) {
                 discard();
@@ -97,7 +97,7 @@ public final class MissionMarkerEntity extends Entity {
                 setPos(target.getX(), target.getY(), target.getZ());
             }
         }
-        if (isClosing() && ++closingTicks >= 12 && !level().isClientSide) discard();
+        if (isClosing() && ++closingTicks >= 12 && !level().isClientSide()) discard();
     }
 
     @Override protected void defineSynchedData() {

@@ -5,7 +5,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.List;
 
@@ -15,7 +15,7 @@ public abstract class Cut {
     public abstract boolean isFinished();
 
     public static class ImageCut extends Cut {
-        private final ResourceLocation background;
+        private final Identifier background;
         private final List<String> lines;
         private final int fadeInTicks;
         private final int stayTicks;
@@ -29,7 +29,7 @@ public abstract class Cut {
 
         public ImageCut(String backgroundPath, List<String> lines, int fadeIn, int stay, int fadeOut) {
             if (backgroundPath != null) {
-                this.background = new ResourceLocation(backgroundPath);
+                this.background = Identifier.parse(backgroundPath);
             } else {
                 this.background = null;
             }

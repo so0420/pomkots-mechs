@@ -6,7 +6,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -17,7 +17,7 @@ public record PendingMissionCallback(
         UUID callbackId,
         UUID ownerId,
         String ownerName,
-        ResourceLocation missionId,
+        Identifier missionId,
         UUID instanceId,
         MissionResult result,
         List<String> commands
@@ -47,7 +47,7 @@ public record PendingMissionCallback(
                 tag.getUUID("CallbackId"),
                 tag.getUUID("OwnerId"),
                 tag.getString("OwnerName"),
-                new ResourceLocation(tag.getString("MissionId")),
+                Identifier.parse(tag.getString("MissionId")),
                 tag.hasUUID("InstanceId") ? tag.getUUID("InstanceId") : null,
                 MissionResult.valueOf(tag.getString("Result")),
                 commands

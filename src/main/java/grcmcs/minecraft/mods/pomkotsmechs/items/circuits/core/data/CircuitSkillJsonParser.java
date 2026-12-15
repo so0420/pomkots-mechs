@@ -12,7 +12,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.core.SkillEffect;
 import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.core.mechstats.MechFeatureType;
 import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.core.mechstats.MechStatType;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 
 import java.util.ArrayList;
@@ -24,8 +24,8 @@ public final class CircuitSkillJsonParser {
     }
 
     public static CircuitSkill parse(JsonObject json) {
-        ResourceLocation id =
-                ResourceLocation.tryParse(
+        Identifier id =
+                Identifier.tryParse(
                         GsonHelper.getAsString(json, "id")
                 );
 
@@ -119,7 +119,7 @@ public final class CircuitSkillJsonParser {
         return Component.translatable(translationKey);
     }
     private static List<SkillEffect> parseEffects(
-            ResourceLocation skillId,
+            Identifier skillId,
             JsonObject json
     ) {
         JsonArray array =
@@ -173,7 +173,7 @@ public final class CircuitSkillJsonParser {
     }
 
     private static SkillEffect parseStatEffect(
-            ResourceLocation skillId,
+            Identifier skillId,
             JsonObject effectJson
     ) {
         MechStatType stat =
@@ -205,7 +205,7 @@ public final class CircuitSkillJsonParser {
     }
 
     private static SkillEffect parseFeatureEffect(
-            ResourceLocation skillId,
+            Identifier skillId,
             JsonObject effectJson
     ) {
         MechFeatureType feature =

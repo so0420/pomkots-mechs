@@ -4,7 +4,7 @@ import dev.architectury.registry.item.ItemPropertiesRegistry;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 public final class CircuitItemProperties {
@@ -12,8 +12,8 @@ public final class CircuitItemProperties {
     private static final String TAG_CIRCUIT = "Circuit";
     private static final String TAG_PREFIX = "Prefix";
 
-    public static final ResourceLocation CIRCUIT_PREFIX_PROPERTY =
-            new ResourceLocation(PomkotsMechs.MODID, "circuit_prefix");
+    public static final Identifier CIRCUIT_PREFIX_PROPERTY =
+            Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "circuit_prefix");
 
     private CircuitItemProperties() {
     }
@@ -33,7 +33,7 @@ public final class CircuitItemProperties {
     ) {
         ItemPropertiesRegistry.register(
                 PomkotsMechs.CIRCUIT_BASE.get(),
-                new ResourceLocation(PomkotsMechs.MODID, propertyName),
+                Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, propertyName),
                 (stack, level, entity, seed) ->
                         targetPrefix.equals(readPrefix(stack)) ? 1.0F : 0.0F
         );

@@ -12,12 +12,12 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 /** Lightweight one-buffer renderer for generic missiles. */
 public class MissileGenericEntityRenderer extends EntityRenderer<MissileGenericEntity> {
-    private static final ResourceLocation TEXTURE =
+    private static final Identifier TEXTURE =
             PomkotsMechs.id("textures/entity/missile2.png");
     private static final int FULL_BRIGHT = LightTexture.pack(15, 15);
 
@@ -52,7 +52,7 @@ public class MissileGenericEntityRenderer extends EntityRenderer<MissileGenericE
     }
 
     @Override
-    public ResourceLocation getTextureLocation(MissileGenericEntity entity) {
+    public Identifier getTextureLocation(MissileGenericEntity entity) {
         return TEXTURE;
     }
 }

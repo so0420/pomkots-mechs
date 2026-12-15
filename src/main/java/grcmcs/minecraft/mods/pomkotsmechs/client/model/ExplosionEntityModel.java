@@ -2,22 +2,22 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.model;
 
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.ExplosionEntity;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import software.bernie.geckolib.model.GeoModel;
 
 public class ExplosionEntityModel extends GeoModel<ExplosionEntity> {
     @Override
-    public ResourceLocation getAnimationResource(ExplosionEntity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "animations/explosion_low.animation.json");
+    public Identifier getAnimationResource(ExplosionEntity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/explosion_low.animation.json");
     }
 
     @Override
-    public ResourceLocation getModelResource(ExplosionEntity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "geo/explosion_low.geo.json");
+    public Identifier getModelResource(ExplosionEntity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/explosion_low.geo.json");
     }
 
     @Override
-    public ResourceLocation getTextureResource(ExplosionEntity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "textures/entity/explosion.png");
+    public Identifier getTextureResource(ExplosionEntity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/explosion.png");
     }
 }

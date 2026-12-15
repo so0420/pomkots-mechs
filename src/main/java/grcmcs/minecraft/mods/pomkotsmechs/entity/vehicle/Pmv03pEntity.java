@@ -444,7 +444,7 @@ public class Pmv03pEntity extends PomkotsVehicleBase {
 
                 this.setDeltaMovement(vec35.multiply(0.9900000095367432, 0.9800000190734863, 0.9900000095367432));
                 this.move(MoverType.SELF, this.getDeltaMovement());
-                if (this.horizontalCollision && !this.level().isClientSide) {
+                if (this.horizontalCollision && !this.level().isClientSide()) {
                     m = this.getDeltaMovement().horizontalDistance();
                     double n = j - m;
                     float o = (float)(n * 10.0 - 3.0);
@@ -453,7 +453,7 @@ public class Pmv03pEntity extends PomkotsVehicleBase {
                     }
                 }
 
-                if (this.onGround() && !this.level().isClientSide) {
+                if (this.onGround() && !this.level().isClientSide()) {
                     this.setSharedFlag(7, false);
                 }
             } else {
@@ -464,7 +464,7 @@ public class Pmv03pEntity extends PomkotsVehicleBase {
                 double q = vec37.y;
                 if (this.hasEffect(MobEffects.LEVITATION)) {
                     q += (0.05 * (double)(this.getEffect(MobEffects.LEVITATION).getAmplifier() + 1) - vec37.y) * 0.2;
-                } else if (this.level().isClientSide && !this.level().hasChunkAt(blockPos)) {
+                } else if (this.level().isClientSide() && !this.level().hasChunkAt(blockPos)) {
                     if (this.getY() > (double)this.level().getMinBuildHeight()) {
                         q = -0.1;
                     } else {
@@ -525,7 +525,7 @@ public class Pmv03pEntity extends PomkotsVehicleBase {
         this.rideCoolTick = 3;
         this.actionController.reset();
 
-        return InteractionResult.sidedSuccess(this.level().isClientSide);
+        return InteractionResult.sidedSuccess(this.level().isClientSide());
     }
 
     @Override

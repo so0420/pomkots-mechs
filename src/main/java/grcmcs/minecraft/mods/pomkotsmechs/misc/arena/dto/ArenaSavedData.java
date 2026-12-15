@@ -9,7 +9,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -86,8 +86,8 @@ public class ArenaSavedData extends SavedData {
             fighter.setRating(npc.initial_rate);
             fighter.setWins(npc.win);
             fighter.setLosses(npc.lose);
-            fighter.setTexture(new ResourceLocation(npc.texture));
-            fighter.setModel(new ResourceLocation(npc.model));
+            fighter.setTexture(Identifier.parse(npc.texture));
+            fighter.setModel(Identifier.parse(npc.model));
             fighter.setType(ArenaFighterData.FighterType.NPC);
 
             ArenaMechData mech = new ArenaMechData();
@@ -95,7 +95,7 @@ public class ArenaSavedData extends SavedData {
             mech.setTextureColor(npc.mech.texture_color);
 
             for (var part: npc.mech.parts) {
-                var item = BuiltInRegistries.ITEM.get(new ResourceLocation(part.item));
+                var item = BuiltInRegistries.ITEM.get(Identifier.parse(part.item));
 
                 if (item instanceof BasePartsItem bitem) {
                     var stack = new ItemStack(item);

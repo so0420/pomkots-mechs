@@ -257,7 +257,7 @@ public abstract class BaseBossEntity extends GenericPomkotsMonsterPercistant imp
         this.waitTicks = 0;
         this.setAiMode(AI_MODE_BATTLE_PHASE_1);
         this.setNoAi(false);
-        if (playStandingActivationSound && !this.level().isClientSide) {
+        if (playStandingActivationSound && !this.level().isClientSide()) {
             this.level().playSound(null, this.blockPosition(), PomkotsMechs.SE_SCAN1.get(),
                     SoundSource.HOSTILE, 1.0F, 1.0F);
         }
@@ -313,7 +313,7 @@ public abstract class BaseBossEntity extends GenericPomkotsMonsterPercistant imp
 
         super.actuallyHurt(damageSource, f);
 
-        if (level().isClientSide || this.isStunning()) {
+        if (level().isClientSide() || this.isStunning()) {
             return;
         }
 

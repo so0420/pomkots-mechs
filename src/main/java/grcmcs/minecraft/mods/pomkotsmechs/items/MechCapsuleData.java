@@ -2,7 +2,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.items;
 
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -36,7 +36,7 @@ public final class MechCapsuleData {
 
         sanitizeCapturedEntityData(entityData);
 
-        ResourceLocation entityTypeId =
+        Identifier entityTypeId =
                 EntityType.getKey(mech.getType());
 
         CompoundTag storedMech = new CompoundTag();
@@ -61,8 +61,8 @@ public final class MechCapsuleData {
             return Optional.empty();
         }
 
-        ResourceLocation entityTypeId =
-                ResourceLocation.tryParse(
+        Identifier entityTypeId =
+                Identifier.tryParse(
                         storedMech.getString(TAG_ENTITY_TYPE)
                 );
 

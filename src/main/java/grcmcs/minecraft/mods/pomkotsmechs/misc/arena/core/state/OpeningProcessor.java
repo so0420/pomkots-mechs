@@ -1,6 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.misc.arena.core.state;
 
-import dev.architectury.networking.NetworkManager;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.NetworkManager;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.config.datapack.PomkotsDataPackManager;
 import grcmcs.minecraft.mods.pomkotsmechs.misc.arena.core.ArenaCameraEntity;

@@ -2,7 +2,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.gui;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.datafixers.util.Pair;
-import dev.architectury.networking.NetworkManager;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.NetworkManager;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.gui.components.SummonMechList;
 import grcmcs.minecraft.mods.pomkotsmechs.items.KeycardItem;
@@ -13,7 +13,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 import java.util.ArrayList;
@@ -22,9 +22,9 @@ import java.util.UUID;
 
 public class MechSalvagerScreen extends AbstractContainerScreen<MechSalvagerMenu> {
 
-    private static final ResourceLocation TEXTURE_PANEL_INV_PLAYER = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/inventory_player.png");
-    private static final ResourceLocation TEXTURE_MECH_SELECTOR = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/mech_selector.png");
-    private static final ResourceLocation TEXTURE_BUTTON = new ResourceLocation(PomkotsMechs.MODID, "textures/gui/mechworkbench/button_normal.png");
+    private static final Identifier TEXTURE_PANEL_INV_PLAYER = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/inventory_player.png");
+    private static final Identifier TEXTURE_MECH_SELECTOR = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/mech_selector.png");
+    private static final Identifier TEXTURE_BUTTON = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/button_normal.png");
 
     // =========================================================
     // Component Settings
@@ -242,7 +242,7 @@ public class MechSalvagerScreen extends AbstractContainerScreen<MechSalvagerMenu
     }
 
     private void renderBgTexture(
-            ResourceLocation texture,
+            Identifier texture,
             int x, int y,
             int width, int height,
             GuiGraphics guiGraphics) {
@@ -255,7 +255,7 @@ public class MechSalvagerScreen extends AbstractContainerScreen<MechSalvagerMenu
     }
 
     private void renderBgTexture(
-            ResourceLocation texture,
+            Identifier texture,
             int x, int y,
             int width, int height,
             float alpha,

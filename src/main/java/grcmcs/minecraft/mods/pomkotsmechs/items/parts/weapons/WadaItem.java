@@ -31,7 +31,7 @@ public class WadaItem extends BasePartsItem.WeaponArm {
         if (isOnFire) {
             var mech = mechInterface.getMechEntity();
             if (mechInterface.isToggleOnStart()) {
-                if (world.isClientSide) {
+                if (world.isClientSide()) {
                     mechInterface.playSoundEffect(PomkotsMechs.SE_LIFT.get());
                 } else {
                     Entity p = findFirstEntityInFront3x3x3(mech);
@@ -45,7 +45,7 @@ public class WadaItem extends BasePartsItem.WeaponArm {
                     }
                 }
             } else {
-                if (world.isClientSide) {
+                if (world.isClientSide()) {
                     mechInterface.playSoundEffect(PomkotsMechs.SE_THROW.get());
                 } else {
                     Entity p = ((ServerLevel)world).getEntity(mech.havingEntity().get());
@@ -124,7 +124,7 @@ public class WadaItem extends BasePartsItem.WeaponArm {
 //        if (isOnFire) {
 //            var mech = mechInterface.getMechEntity();
 //            if (mech.havingEntity().isEmpty()) {
-//                if (world.isClientSide) {
+//                if (world.isClientSide()) {
 //                    mechInterface.playSoundEffect(PomkotsMechs.SE_LIFT.get());
 //                } else {
 //                    PresentBoxEntity p = new PresentBoxEntity(PomkotsMechs.PRESENT_BOX.get(), world);
@@ -135,7 +135,7 @@ public class WadaItem extends BasePartsItem.WeaponArm {
 //                    mech.setHavingEntity(Optional.of(p.getUUID()));
 //                }
 //            } else {
-//                if (world.isClientSide) {
+//                if (world.isClientSide()) {
 //                    mechInterface.playSoundEffect(PomkotsMechs.SE_THROW.get());
 //                } else {
 //                    PresentBoxEntity p = (PresentBoxEntity) ((ServerLevel)world).getEntity(mech.havingEntity().get());

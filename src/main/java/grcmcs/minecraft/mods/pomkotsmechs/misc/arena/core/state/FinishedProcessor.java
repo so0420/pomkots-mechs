@@ -12,7 +12,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.misc.arena.dto.ArenaSavedData;
 import grcmcs.minecraft.mods.pomkotsmechs.misc.arena.util.ArenaUtil;
 import grcmcs.minecraft.mods.pomkotsmechs.util.TitleUtil;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 

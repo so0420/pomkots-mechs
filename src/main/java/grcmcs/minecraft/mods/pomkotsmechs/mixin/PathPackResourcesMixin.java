@@ -2,7 +2,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.mixin;
 
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.util.CryptoUtil;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.PathPackResources;
@@ -25,7 +25,7 @@ public abstract class PathPackResourcesMixin implements PackResources {
     )
     private void interceptOggResource(
             PackType type,
-            ResourceLocation location,
+            Identifier location,
             CallbackInfoReturnable<IoSupplier<InputStream>> cir
     ) {
         // このパックがMODのものか確認

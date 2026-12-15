@@ -2,22 +2,22 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.model;
 
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.KujiraEntity;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import software.bernie.geckolib.model.GeoModel;
 
 public class KujiraEntityModel extends GeoModel<KujiraEntity> {
     @Override
-    public ResourceLocation getAnimationResource(KujiraEntity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "animations/kujira.animation.json");
+    public Identifier getAnimationResource(KujiraEntity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/kujira.animation.json");
     }
 
     @Override
-    public ResourceLocation getModelResource(KujiraEntity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "geo/kujira.geo.json");
+    public Identifier getModelResource(KujiraEntity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/kujira.geo.json");
     }
 
     @Override
-    public ResourceLocation getTextureResource(KujiraEntity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "textures/entity/kujira.png");
+    public Identifier getTextureResource(KujiraEntity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/kujira.png");
     }
 }

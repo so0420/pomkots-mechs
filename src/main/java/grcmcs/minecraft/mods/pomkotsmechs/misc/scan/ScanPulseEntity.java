@@ -1,6 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.misc.scan;
 
-import dev.architectury.networking.NetworkManager;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.NetworkManager;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -119,13 +119,13 @@ public class ScanPulseEntity extends Entity {
 
     @Override
     public void tick() {
-        if (firstTick && level().isClientSide) {
+        if (firstTick && level().isClientSide()) {
             playSoundEffect(PomkotsMechs.SE_SCAN2.get(), 0.7F);
         }
 
         super.tick();
 
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             long elapsed =
                     level().getGameTime() - getStartGameTime();
 

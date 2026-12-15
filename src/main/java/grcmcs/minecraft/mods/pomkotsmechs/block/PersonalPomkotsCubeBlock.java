@@ -51,7 +51,7 @@ public class PersonalPomkotsCubeBlock extends ChestBlock implements PomkotsUnbre
     public void setPlacedBy(Level level, BlockPos pos, BlockState state,
                             @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (!level.isClientSide && placer instanceof Player player
+        if (!level.isClientSide() && placer instanceof Player player
                 && level.getBlockEntity(pos) instanceof PersonalPomkotsCubeBlockEntity blockEntity) {
             blockEntity.setOwnerIfAbsent(player.getUUID());
         }
@@ -68,11 +68,11 @@ public class PersonalPomkotsCubeBlock extends ChestBlock implements PomkotsUnbre
 
         if (level.getBlockEntity(pos) instanceof PersonalPomkotsCubeBlockEntity blockEntity
                 && !blockEntity.isOwner(player)) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
                         "text.pomkotsmechs.messages.personal_pomkots_cube.not_owner"));
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.sidedSuccess(level.isClientSide());
         }
         return super.use(state, level, pos, player, hand, hit);
     }
@@ -85,7 +85,7 @@ public class PersonalPomkotsCubeBlock extends ChestBlock implements PomkotsUnbre
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide
+        return level.isClientSide()
                 ? createTickerHelper(type, this.blockEntityType(), ChestBlockEntity::lidAnimateTick)
                 : null;
     }

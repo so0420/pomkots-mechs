@@ -83,7 +83,7 @@ public class EarthraiseEntity extends PomkotsThrowableProjectile implements GeoE
         if (this.lifeTicks++ >= MAX_LIFE_TICKS) {
             this.discard();
         } else if (this.lifeTicks == 3) {
-            if (!this.level().isClientSide && count > 0) {
+            if (!this.level().isClientSide() && count > 0) {
                 var pos = this.position();
                 EarthraiseEntity e = new EarthraiseEntity(PomkotsMechs.EARTHRAISE.get(), this.level(), vec, shooter, count - 1);
                 e.setPos(pos.add(vec));
@@ -131,7 +131,7 @@ public class EarthraiseEntity extends PomkotsThrowableProjectile implements GeoE
     }
 
     private void generateBlockParticles() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             RandomSource random = this.level().getRandom();
 
             // 100個のLavaパーティクルをバラまく

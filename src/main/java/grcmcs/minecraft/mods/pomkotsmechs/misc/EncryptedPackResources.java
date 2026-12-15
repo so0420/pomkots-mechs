@@ -2,7 +2,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.misc;
 
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.util.CryptoUtil;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.metadata.MetadataSectionSerializer;
@@ -38,7 +38,7 @@ public class EncryptedPackResources implements PackResources {
 
 System.out.println(delegate.getClass().getName());
 
-                ResourceLocation fake = new ResourceLocation(
+                Identifier fake = Identifier.fromNamespaceAndPath(
                         location.getNamespace(),
                         location.getPath().replace(".dat", ".ogg")
                 );
@@ -65,7 +65,7 @@ System.out.println("fake: " + fake.toString());
     }
 
     @Override
-    public IoSupplier<InputStream> getResource(PackType type, ResourceLocation location) {
+    public IoSupplier<InputStream> getResource(PackType type, Identifier location) {
 //        PomkotsMechs.LOGGER.info("getResource called: " + location);
 
         var res =  delegate.getResource(type, location);

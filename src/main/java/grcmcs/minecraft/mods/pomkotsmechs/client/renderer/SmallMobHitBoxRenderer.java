@@ -5,7 +5,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.mob.SmallMobHitBoxEntit
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class SmallMobHitBoxRenderer extends EntityRenderer<SmallMobHitBoxEntity> {
     public SmallMobHitBoxRenderer(EntityRendererProvider.Context context) {
@@ -18,7 +18,7 @@ public class SmallMobHitBoxRenderer extends EntityRenderer<SmallMobHitBoxEntity>
     }
 
     @Override
-    public ResourceLocation getTextureLocation(SmallMobHitBoxEntity entity) {
+    public Identifier getTextureLocation(SmallMobHitBoxEntity entity) {
         return null;
     }
 }

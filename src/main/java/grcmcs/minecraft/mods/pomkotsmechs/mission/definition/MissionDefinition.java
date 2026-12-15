@@ -2,12 +2,12 @@ package grcmcs.minecraft.mods.pomkotsmechs.mission.definition;
 
 import com.google.gson.JsonObject;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.List;
 
 public record MissionDefinition(
-        ResourceLocation id,
+        Identifier id,
         int version,
         Component displayName,
         Settings settings,
@@ -67,7 +67,7 @@ public record MissionDefinition(
         }
     }
 
-    public record Event(String id, int atTick, ResourceLocation type, JsonObject data) {
+    public record Event(String id, int atTick, Identifier type, JsonObject data) {
     }
 
     public record TriggeredSequence(String id, Condition trigger, List<SequenceEvent> events) {
@@ -76,13 +76,13 @@ public record MissionDefinition(
         }
     }
 
-    public record SequenceEvent(String id, int afterTicks, ResourceLocation type, JsonObject data) {
+    public record SequenceEvent(String id, int afterTicks, Identifier type, JsonObject data) {
         public SequenceEvent {
             data = data.deepCopy();
         }
     }
 
-    public record Condition(ResourceLocation type, int ticks, List<Condition> children, JsonObject data) {
+    public record Condition(Identifier type, int ticks, List<Condition> children, JsonObject data) {
         public Condition {
             children = List.copyOf(children);
             data = data.deepCopy();

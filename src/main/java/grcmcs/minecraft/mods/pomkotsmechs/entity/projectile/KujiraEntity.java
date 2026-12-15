@@ -46,7 +46,7 @@ public class KujiraEntity extends LivingEntity implements GeoEntity, GeoAnimatab
         this.setNoGravity(true);
         super.tick();
 
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
 //            var pos = this.position();
 //            this.setPos(pos.x, pos.y, pos.z + 0.01);
             this.hasImpulse = true;
@@ -57,7 +57,7 @@ public class KujiraEntity extends LivingEntity implements GeoEntity, GeoAnimatab
     }
 
     private void generateLava() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             RandomSource random = this.level().getRandom();
 
             // 100個のLavaパーティクルをバラまく

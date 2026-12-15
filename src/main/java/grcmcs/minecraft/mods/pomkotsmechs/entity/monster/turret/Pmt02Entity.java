@@ -46,7 +46,7 @@ public class Pmt02Entity extends BaseTurretEntity {
         super.tick();
 
         LivingEntity target = this.getTarget();
-        if (!level().isClientSide && target != null) {
+        if (!level().isClientSide() && target != null) {
             this.rotateToTarget(target);
         }
     }

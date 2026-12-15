@@ -9,7 +9,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -254,8 +254,8 @@ public class PomkotsDatapadItem3 extends Item {
             return null;
         }
 
-        ResourceLocation dimensionId =
-                new ResourceLocation(
+        Identifier dimensionId =
+                Identifier.parse(
                         tag.getString(
                                 TAG_RETURN_DIMENSION
                         )

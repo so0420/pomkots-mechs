@@ -1,10 +1,10 @@
 package grcmcs.minecraft.mods.pomkotsmechs.radio;
 
-import dev.architectury.networking.NetworkManager;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.NetworkManager;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.Collection;
@@ -15,7 +15,7 @@ public final class RadioCommunicationService {
 
     public static boolean play(
             Collection<ServerPlayer> recipients,
-            ResourceLocation messageId,
+            Identifier messageId,
             RadioInterruptMode interruptMode
     ) {
         RadioMessage message = RadioMessageRegistry.get(messageId).orElse(null);

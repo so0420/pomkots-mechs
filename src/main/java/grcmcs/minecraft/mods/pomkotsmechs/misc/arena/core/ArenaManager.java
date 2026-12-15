@@ -1,6 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.misc.arena.core;
 
-import dev.architectury.networking.NetworkManager;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.NetworkManager;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.block.arena.ArenaControllerBlockEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.client.gui.arena.ArenaMenuData;

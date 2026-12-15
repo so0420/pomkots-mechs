@@ -26,14 +26,14 @@ public class ParticleUtil {
     private static final Logger LOGGER = LoggerFactory.getLogger(PomkotsMechs.MODID);
 
     public static void addParticles(Entity hitTarget) {
-        if (hitTarget.level().isClientSide) {
+        if (hitTarget.level().isClientSide()) {
             var offset = hitTarget.getBoundingBox().getCenter();
             addSparkParticles(offset, hitTarget.level());
         }
     }
 
     public static void addParticles(DamageSource ds, Entity hitTarget) {
-        if (hitTarget.level().isClientSide) {
+        if (hitTarget.level().isClientSide()) {
             Vec3 offset;
 
             var srcEnt = ds.getDirectEntity();

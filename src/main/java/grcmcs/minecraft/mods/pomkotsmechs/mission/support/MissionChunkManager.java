@@ -8,7 +8,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.mission.definition.MissionDefinition;
 import me.shedaniel.autoconfig.AutoConfig;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -97,7 +97,7 @@ public final class MissionChunkManager {
         Entity followed = findFollowedEntity(server, instance, dynamic.followGroup());
         if (followed == null || followed.isRemoved()) return null;
 
-        ResourceLocation dimension = followed.level().dimension().location();
+        Identifier dimension = followed.level().dimension().location();
         ChunkPos center = followed.chunkPosition();
         Set<Key> requested = dynamicKeys(
                 dimension, center.x, center.z, followed.getDeltaMovement().x,
@@ -158,7 +158,7 @@ public final class MissionChunkManager {
         if (instance.forcedChunks().isEmpty()) return true;
         int x = ((int) Math.floor(position.position().x)) >> 4;
         int z = ((int) Math.floor(position.position().z)) >> 4;
-        ResourceLocation dimension = position.level().dimension().location();
+        Identifier dimension = position.level().dimension().location();
         return instance.forcedChunks().stream().anyMatch(chunk ->
                 chunk.dimension().equals(dimension) && chunk.x() == x && chunk.z() == z);
     }
@@ -219,7 +219,7 @@ public final class MissionChunkManager {
     }
 
     private static Set<Key> dynamicKeys(
-            ResourceLocation dimension,
+            Identifier dimension,
             int centerX,
             int centerZ,
             double velocityX,
@@ -268,10 +268,10 @@ public final class MissionChunkManager {
         return result;
     }
 
-    private static ServerLevel level(MinecraftServer server, ResourceLocation dimension) {
+    private static ServerLevel level(MinecraftServer server, Identifier dimension) {
         return server.getLevel(ResourceKey.create(Registries.DIMENSION, dimension));
     }
 
-    private record Key(ResourceLocation dimension, int x, int z) { }
+    private record Key(Identifier dimension, int x, int z) { }
     private record State(int references, boolean originallyForced) { }
 }

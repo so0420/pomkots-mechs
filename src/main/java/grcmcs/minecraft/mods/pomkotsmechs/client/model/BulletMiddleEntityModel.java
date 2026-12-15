@@ -2,22 +2,22 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.model;
 
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.BulletMiddleEntity;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import software.bernie.geckolib.model.GeoModel;
 
 public class BulletMiddleEntityModel extends GeoModel<BulletMiddleEntity> {
     @Override
-    public ResourceLocation getAnimationResource(BulletMiddleEntity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "animations/bulletmiddle.animation.json");
+    public Identifier getAnimationResource(BulletMiddleEntity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/bulletmiddle.animation.json");
     }
 
     @Override
-    public ResourceLocation getModelResource(BulletMiddleEntity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "geo/bulletmiddle.geo.json");
+    public Identifier getModelResource(BulletMiddleEntity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/bulletmiddle.geo.json");
     }
 
     @Override
-    public ResourceLocation getTextureResource(BulletMiddleEntity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "textures/entity/bulletmiddle.png");
+    public Identifier getTextureResource(BulletMiddleEntity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/bulletmiddle.png");
     }
 }

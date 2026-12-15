@@ -1,12 +1,12 @@
 package grcmcs.minecraft.mods.pomkotsmechs.radio;
 
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public record RadioPortrait(
         RadioPortraitType type,
-        ResourceLocation texture,
-        ResourceLocation entityType,
+        Identifier texture,
+        Identifier entityType,
         float yaw,
         float pitch,
         float scale,

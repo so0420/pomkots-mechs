@@ -4,7 +4,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
 
@@ -30,8 +30,8 @@ public final class PomkotsMechsFabric implements ModInitializer {
             }
 
             @Override
-            public ResourceLocation getFabricId() {
-                return new ResourceLocation(PomkotsMechs.MODID, "datapack_loader");
+            public Identifier getFabricId() {
+                return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "datapack_loader");
             }
         });
     }

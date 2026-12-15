@@ -157,7 +157,7 @@ public final class ReusableLaserEntity extends Entity implements GeoEntity {
         super.tick();
         setDeltaMovement(Vec3.ZERO);
         updateRotation();
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             updateRenderDirection();
             updateRenderPosition();
             spawnClientImpactParticles();

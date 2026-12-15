@@ -2,7 +2,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.items.circuits.core.generator;
 
 import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.core.*;
 import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.core.registry.CircuitRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 
 import java.util.ArrayList;
@@ -35,7 +35,7 @@ public final class CircuitGenerator {
         List<CircuitModifier> modifiers =
                 new ArrayList<>();
 
-        Set<ResourceLocation> selectedSkillIds =
+        Set<Identifier> selectedSkillIds =
                 new HashSet<>();
 
         int attempts = 0;
@@ -160,7 +160,7 @@ public final class CircuitGenerator {
     private static List<CircuitSkill> findCandidates(
             CircuitCategory category,
             CircuitRarity rarity,
-            Set<ResourceLocation> selectedSkillIds
+            Set<Identifier> selectedSkillIds
     ) {
         return CircuitRegistries.SKILLS.find(skill ->
                 skill.category() == category
@@ -172,7 +172,7 @@ public final class CircuitGenerator {
     private static List<CircuitSkill> findFallbackCandidates(
             CircuitPrefix prefix,
             CircuitRarity rarity,
-            Set<ResourceLocation> selectedSkillIds
+            Set<Identifier> selectedSkillIds
     ) {
         if (prefix.isBalanced()) {
             return findFallbackAnyCategory(
@@ -190,7 +190,7 @@ public final class CircuitGenerator {
 
     private static List<CircuitSkill> findFallbackAnyCategory(
             CircuitRarity rarity,
-            Set<ResourceLocation> selectedSkillIds
+            Set<Identifier> selectedSkillIds
     ) {
         return CircuitRegistries.SKILLS.find(skill ->
                 isAvailableForRarity(skill, rarity)

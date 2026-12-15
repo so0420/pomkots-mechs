@@ -87,7 +87,7 @@ public class BulletGrenadeEntity extends PomkotsCustomThrowableProjectile {
             Utils.explode(this,  pos.x, pos.y, pos.z, explosionScale, false, Level.ExplosionInteraction.NONE, this.level());
         }
 
-        //        if (!world.isClientSide) {
+        //        if (!world.isClientSide()) {
 //            if (Utils.isBlockDestructionAllowed(shooter)) {
 //                Utils.explode(this,  pos.x, pos.y, pos.z, explosionScale, false, Level.ExplosionInteraction.BLOCK, this.level());
 //            } else {
@@ -100,7 +100,7 @@ public class BulletGrenadeEntity extends PomkotsCustomThrowableProjectile {
 
     @Override
     public void onClientRemoval() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             var pos = this.position();
             if (!(this.explosionScale < 2.0F)) {
                 this.level().addParticle(ParticleTypes.EXPLOSION_EMITTER, pos.x, pos.y, pos.z, 1.0, 0.0, 0.0);

@@ -40,7 +40,7 @@ public class MissileGenericLargeEntity extends MissileGenericEntity {
     @Override
     protected void createExplosion(Vec3 pos) {
         Level world = level();
-        if (!world.isClientSide) {
+        if (!world.isClientSide()) {
 
             if (Utils.isBlockDestructionAllowed(shooter)) {
                 Utils.explode(this, pos.x, pos.y, pos.z, 12, false, Level.ExplosionInteraction.BLOCK, this.level());

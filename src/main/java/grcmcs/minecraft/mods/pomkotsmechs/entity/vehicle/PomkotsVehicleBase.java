@@ -594,7 +594,7 @@ public abstract class PomkotsVehicleBase extends LivingEntity implements GeoEnti
 //        this.driverInput = new DriverInput(di.getStatus(), this.driverInput);
         this.driverInput = di;
 
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             setAnimData(DRIVER_INPUT_SERIALIZABLE_DATA_TICKET, driverInput.getStatus());
             if (di.isModeChangePressed()) {
                 this.setMainMode(!this.isMainMode());

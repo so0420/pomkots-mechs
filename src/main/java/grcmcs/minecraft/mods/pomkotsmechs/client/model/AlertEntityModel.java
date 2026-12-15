@@ -3,26 +3,26 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.model;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom.AlertEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom.AlertRedEntity;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import software.bernie.geckolib.model.GeoModel;
 
 public class AlertEntityModel extends GeoModel<AlertEntity> {
     @Override
-    public ResourceLocation getAnimationResource(AlertEntity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "animations/alert.animation.json");
+    public Identifier getAnimationResource(AlertEntity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/alert.animation.json");
     }
 
     @Override
-    public ResourceLocation getModelResource(AlertEntity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "geo/alert.geo.json");
+    public Identifier getModelResource(AlertEntity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/alert.geo.json");
     }
 
     @Override
-    public ResourceLocation getTextureResource(AlertEntity animatable) {
+    public Identifier getTextureResource(AlertEntity animatable) {
         if (animatable instanceof AlertRedEntity) {
-            return new ResourceLocation(PomkotsMechs.MODID, "textures/entity/alertred.png");
+            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/alertred.png");
         } else {
-            return new ResourceLocation(PomkotsMechs.MODID, "textures/entity/alert.png");
+            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/alert.png");
         }
     }
 }

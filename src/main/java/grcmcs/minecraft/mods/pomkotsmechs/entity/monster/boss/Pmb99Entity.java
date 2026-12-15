@@ -713,7 +713,7 @@ public class Pmb99Entity extends BaseBossEntity {
             LivingEntity owner,
             LivingEntity target
     ) {
-        if (level.isClientSide) return;
+        if (level.isClientSide()) return;
 
         BlockPos center = target.blockPosition();
 

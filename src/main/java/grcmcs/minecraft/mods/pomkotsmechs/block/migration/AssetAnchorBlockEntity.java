@@ -37,7 +37,7 @@ public class AssetAnchorBlockEntity extends BlockEntity {
             BlockState state,
             AssetAnchorBlockEntity be
     ) {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return;
         }
 

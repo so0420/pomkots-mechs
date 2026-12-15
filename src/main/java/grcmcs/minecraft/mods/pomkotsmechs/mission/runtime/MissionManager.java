@@ -264,7 +264,7 @@ public final class MissionManager {
     }
 
     public static boolean discardOrphanedMissionEntity(Entity entity) {
-        if (entity.level().isClientSide || entity.getServer() == null) {
+        if (entity.level().isClientSide() || entity.getServer() == null) {
             return false;
         }
 
@@ -588,7 +588,7 @@ public final class MissionManager {
     }
 
     public static void onEntityDeath(Entity entity) {
-        if (entity.level().isClientSide || entity.getServer() == null) return;
+        if (entity.level().isClientSide() || entity.getServer() == null) return;
         MissionSavedData data = MissionSavedData.get(entity.getServer());
         boolean changed = false;
         for (MissionInstance instance : data.instances().values()) {
@@ -598,7 +598,7 @@ public final class MissionManager {
     }
 
     public static void onTrackedItemPickedUp(ItemEntity itemEntity) {
-        if (itemEntity.level().isClientSide || itemEntity.getServer() == null) return;
+        if (itemEntity.level().isClientSide() || itemEntity.getServer() == null) return;
         MissionSavedData data = MissionSavedData.get(itemEntity.getServer());
         boolean changed = false;
         for (MissionInstance instance : data.instances().values()) {
@@ -640,7 +640,7 @@ public final class MissionManager {
             ServerPlayer owner,
             UUID ownerId,
             String ownerName,
-            net.minecraft.resources.ResourceLocation missionId,
+            net.minecraft.resources.Identifier missionId,
             UUID instanceId,
             MissionResult result,
             List<String> commands
@@ -661,7 +661,7 @@ public final class MissionManager {
     private static void executeCommands(
             MinecraftServer server,
             ServerPlayer owner,
-            net.minecraft.resources.ResourceLocation missionId,
+            net.minecraft.resources.Identifier missionId,
             UUID instanceId,
             MissionResult result,
             List<String> commands
@@ -918,7 +918,7 @@ public final class MissionManager {
             float health = entity instanceof LivingEntity living ? living.getHealth() : 0.0F;
             var dimension = net.minecraft.resources.ResourceKey.create(
                     net.minecraft.core.registries.Registries.DIMENSION,
-                    new net.minecraft.resources.ResourceLocation(metadata.getString("Dimension")));
+                    new net.minecraft.resources.Identifier(metadata.getString("Dimension")));
             var targetLevel = server.getLevel(dimension);
             if (targetLevel == entity.level()) {
                 entity.moveTo(

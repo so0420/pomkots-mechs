@@ -2,22 +2,22 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.model;
 
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.GrenadeLargeEntity;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import software.bernie.geckolib.model.GeoModel;
 
 public class GrenadeLargeEntityModel extends GeoModel<GrenadeLargeEntity> {
     @Override
-    public ResourceLocation getAnimationResource(GrenadeLargeEntity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "animations/grenade.animation.json");
+    public Identifier getAnimationResource(GrenadeLargeEntity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/grenade.animation.json");
     }
 
     @Override
-    public ResourceLocation getModelResource(GrenadeLargeEntity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "geo/grenade.geo.json");
+    public Identifier getModelResource(GrenadeLargeEntity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/grenade.geo.json");
     }
 
     @Override
-    public ResourceLocation getTextureResource(GrenadeLargeEntity animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "textures/entity/grenade.png");
+    public Identifier getTextureResource(GrenadeLargeEntity animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/grenade.png");
     }
 }

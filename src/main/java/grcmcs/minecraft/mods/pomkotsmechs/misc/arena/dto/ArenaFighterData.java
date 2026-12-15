@@ -2,7 +2,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.misc.arena.dto;
 
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.UUID;
 
@@ -32,9 +32,9 @@ public class ArenaFighterData {
 
     private String aiLevel = "";
 
-    private ResourceLocation texture = PomkotsMechs.id("textures/entity/pilot/mech_pilot_wide.png");
+    private Identifier texture = PomkotsMechs.id("textures/entity/pilot/mech_pilot_wide.png");
 
-    private ResourceLocation model = PomkotsMechs.id("geo/mech_pilot_wide.geo.json");
+    private Identifier model = PomkotsMechs.id("geo/mech_pilot_wide.geo.json");
 
     private ArenaRank rank = ArenaRank.E;
 
@@ -136,19 +136,19 @@ public class ArenaFighterData {
         this.aiLevel = aiLevel;
     }
 
-    public ResourceLocation getModel() {
+    public Identifier getModel() {
         return model;
     }
 
-    public void setModel(ResourceLocation model) {
+    public void setModel(Identifier model) {
         this.model = model;
     }
 
-    public ResourceLocation getTexture() {
+    public Identifier getTexture() {
         return texture;
     }
 
-    public void setTexture(ResourceLocation texture) {
+    public void setTexture(Identifier texture) {
         this.texture = texture;
     }
 
@@ -204,8 +204,8 @@ public class ArenaFighterData {
         }
 
         data.aiLevel = tag.getString("AiLevel");
-        data.texture = new ResourceLocation(tag.getString("Texture"));
-        data.model = new ResourceLocation(tag.getString("Model"));
+        data.texture = Identifier.parse(tag.getString("Texture"));
+        data.model = Identifier.parse(tag.getString("Model"));
 
         data.mechData =
                 ArenaMechData.load(tag.getCompound("Mech"));

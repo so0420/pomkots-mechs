@@ -6,7 +6,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.entity.misc.MissionMarkerEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 public final class MissionMarkerRenderer extends EntityRenderer<MissionMarkerEntity> {
@@ -61,5 +61,5 @@ public final class MissionMarkerRenderer extends EntityRenderer<MissionMarkerEnt
         buffer.vertex(pose.pose(), x4, y4, z4).color(red, green, blue, alpha).endVertex();
     }
 
-    @Override public ResourceLocation getTextureLocation(MissionMarkerEntity entity) { return null; }
+    @Override public Identifier getTextureLocation(MissionMarkerEntity entity) { return null; }
 }

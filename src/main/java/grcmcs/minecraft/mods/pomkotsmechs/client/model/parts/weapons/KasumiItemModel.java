@@ -5,16 +5,16 @@ import grcmcs.minecraft.mods.pomkotsmechs.client.model.parts.BasePartsItemModel;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.weapons.KagenobuItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.weapons.KasumiItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.weapons.ShakujiItem;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class KasumiItemModel extends BasePartsItemModel<KasumiItem> {
     @Override
-    public ResourceLocation getModelResource(KasumiItem animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "geo/kasumi.geo.json");
+    public Identifier getModelResource(KasumiItem animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "geo/kasumi.geo.json");
     }
 
     @Override
-    public ResourceLocation getAnimationResource(KasumiItem animatable) {
-        return new ResourceLocation(PomkotsMechs.MODID, "animations/kasumi.animation.json");
+    public Identifier getAnimationResource(KasumiItem animatable) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "animations/kasumi.animation.json");
     }
 }

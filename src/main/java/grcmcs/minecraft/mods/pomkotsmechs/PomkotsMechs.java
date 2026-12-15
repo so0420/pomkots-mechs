@@ -1,21 +1,24 @@
 package grcmcs.minecraft.mods.pomkotsmechs;
 
 import com.mojang.serialization.Codec;
-import dev.architectury.core.item.ArchitecturySpawnEggItem;
-import dev.architectury.event.events.common.CommandRegistrationEvent;
-import dev.architectury.event.events.common.EntityEvent;
-import dev.architectury.event.events.common.LifecycleEvent;
-import dev.architectury.event.events.common.PlayerEvent;
-import dev.architectury.event.events.common.TickEvent;
-import dev.architectury.networking.NetworkManager;
-import dev.architectury.event.EventResult;
-import dev.architectury.platform.Platform;
-import dev.architectury.registry.level.entity.SpawnPlacementsRegistry;
-import dev.architectury.registry.menu.MenuRegistry;
-import dev.architectury.registry.registries.DeferredRegister;
-import dev.architectury.registry.level.entity.EntityAttributeRegistry;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.NetworkManager;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.Platform;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.DeferredRegister;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.MenuRegistry;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.gamerule.v1.GameRuleBuilder;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.minecraft.world.entity.SpawnPlacementTypes;
+import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.level.gamerules.GameRule;
+import net.minecraft.world.level.gamerules.GameRuleCategory;
+import net.minecraft.world.level.gamerules.GameRules;
 
-import dev.architectury.registry.registries.RegistrySupplier;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.RegistrySupplier;
 import grcmcs.minecraft.mods.pomkotsmechs.block.*;
 import grcmcs.minecraft.mods.pomkotsmechs.block.arena.*;
 import grcmcs.minecraft.mods.pomkotsmechs.block.elevator.GenericElevatorControllerBlock;
@@ -115,7 +118,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.PackType;
@@ -134,7 +137,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.*;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.item.equipment.ArmorMaterials;
+import net.minecraft.world.item.equipment.ArmorType;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import com.mojang.serialization.MapCodec;
+import java.util.Set;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -151,8 +160,8 @@ public class PomkotsMechs {
     public static final Logger LOGGER = LoggerFactory.getLogger(MODID);
 	public static final String SCOREBOARD_NAME_FOR_PROGRESS = "pomkots.mp";
 
-	public static ResourceLocation id(String path) {
-		return new ResourceLocation(MODID, path);
+	public static Identifier id(String path) {
+		return Identifier.fromNamespaceAndPath(MODID, path);
 	}
 
 	public static String nbtName(String name) {
@@ -254,7 +263,7 @@ public class PomkotsMechs {
 					.sized(0.1F, 0.1F)
 					.clientTrackingRange(8)
 					.updateInterval(20)
-					.build(id("small_mob_hitbox").toString())
+					.build(entityKey("small_mob_hitbox"))
 	);
 	public static final RegistrySupplier<EntityType<GiantTomahawkEntity>> GIANT_TOMAHAWK = ENTITIES.register(
 			"giant_tomahawk",
@@ -262,7 +271,7 @@ public class PomkotsMechs {
 					.sized(2F, 4F)
 					.clientTrackingRange(16)
 					.updateInterval(1)
-					.build(id("giant_tomahawk").toString())
+					.build(entityKey("giant_tomahawk"))
 	);
 	public static final RegistrySupplier<EntityType<MineEntity>> MINE = registerEntityType("mine", MineEntity::new, MobCategory.MISC, 10F, 5F);
 
@@ -291,13 +300,13 @@ public class PomkotsMechs {
 					.sized(6.5F, 0.5F)
 					.clientTrackingRange(30)
 					.updateInterval(1)
-					.build(id("generic_elevator").toString())
+					.build(entityKey("generic_elevator"))
 	);
 	public static final RegistrySupplier<EntityType<MiddleElevatorEntity>> ELEVATOR_MIDDLE = ENTITIES.register(
 			"elevator_middle",
 			() -> EntityType.Builder.<MiddleElevatorEntity>of(MiddleElevatorEntity::new, MobCategory.MISC)
 					.sized(16.0F, 1.0F).clientTrackingRange(40).updateInterval(1)
-					.build(id("elevator_middle").toString())
+					.build(entityKey("elevator_middle"))
 	);
 	public static final RegistrySupplier<EntityType<LargeElevatorEntity>> ELEVATOR_LARGE = ENTITIES.register(
 			"elevator_large",
@@ -305,7 +314,7 @@ public class PomkotsMechs {
 					.sized(32.0F, 1.0F)
 					.clientTrackingRange(40)
 					.updateInterval(1)
-					.build(id("elevator_large").toString())
+					.build(entityKey("elevator_large"))
 	);
 	public static final RegistrySupplier<EntityType<HorizontalGateEntity>> GATE_HORIZONTAL = ENTITIES.register(
 			"gate_horizontal",
@@ -313,7 +322,7 @@ public class PomkotsMechs {
 					.sized(16.0F, 1.0F)
 					.clientTrackingRange(40)
 					.updateInterval(1)
-					.build(id("gate_horizontal").toString())
+					.build(entityKey("gate_horizontal"))
 	);
 	public static final RegistrySupplier<EntityType<ReusableLaserEntity>> REUSABLE_LASER = ENTITIES.register(
 			"reusable_laser",
@@ -321,7 +330,7 @@ public class PomkotsMechs {
 					.sized(0.1F, 0.1F)
 					.clientTrackingRange(64)
 					.updateInterval(1)
-					.build(id("reusable_laser").toString())
+					.build(entityKey("reusable_laser"))
 	);
 	public static final RegistrySupplier<EntityType<ArenaCameraEntity>> ARENA_CAMERA = registerEntityTypeLongTracking("arena_camera", ArenaCameraEntity::new, MobCategory.MISC, 0.1F, 0.1F);
 	public static final RegistrySupplier<EntityType<CutsceneCameraEntity>> CUTSCENE_CAMERA = ENTITIES.register(
@@ -330,7 +339,7 @@ public class PomkotsMechs {
 					.sized(0.1F, 0.1F)
 					.clientTrackingRange(30)
 					.updateInterval(1)
-					.build(id("cutscene_camera").toString())
+					.build(entityKey("cutscene_camera"))
 	);
 
 	public static final RegistrySupplier<EntityType<HitBoxEntity>> HITBOX1 = registerEntityType("hitbox1", HitBoxEntity::new, MobCategory.MISC, 10F, 8F);
@@ -353,7 +362,7 @@ public class PomkotsMechs {
 							)
 							.sized(1f, 1f)
 							.clientTrackingRange(100)
-							.build(id("raid_controller").toString())
+							.build(entityKey("raid_controller"))
 			);
 
 
@@ -380,7 +389,7 @@ public class PomkotsMechs {
 					.sized(0.1F, 0.1F)
 					.clientTrackingRange(20)
 					.updateInterval(1)
-					.build("pomkotsmechs:scan_pulse")
+					.build(entityKey("scan_pulse"))
 	);
 
 	public static final RegistrySupplier<EntityType<BlockPlacementPreviewEntity>> BLOCK_PLACEMENT_PREVIEW =
@@ -390,7 +399,7 @@ public class PomkotsMechs {
 									MobCategory.MISC
 							)
 							.sized(1f, 1f)
-							.build(id("block_placement_preview").toString())
+							.build(entityKey("block_placement_preview"))
 			);
 
 	public static final RegistrySupplier<EntityType<PlacementPreviewEntity>> PLACEMENT_PREVIEW =
@@ -402,7 +411,7 @@ public class PomkotsMechs {
 							.sized(1f, 1f)   // 実体なし
 							.clientTrackingRange(1)
 							.updateInterval(Integer.MAX_VALUE)
-							.build(id("placement_preview").toString())
+							.build(entityKey("placement_preview"))
 	);
 
 	public static final RegistrySupplier<EntityType<MissionMarkerEntity>> MISSION_MARKER =
@@ -412,7 +421,7 @@ public class PomkotsMechs {
 							.clientTrackingRange(32)
 							.updateInterval(1)
 							.noSave()
-							.build(id("mission_marker").toString())
+							.build(entityKey("mission_marker"))
 			);
 
 	public static final RegistrySupplier<EntityType<MechCapsuleProjectileEntity>> MECH_CAPSULE_PROJECTILE =
@@ -423,14 +432,18 @@ public class PomkotsMechs {
 							.sized(0.25F, 0.25F)
 							.clientTrackingRange(4)
 							.updateInterval(10)
-							.build("mech_capsule_projectile")
+							.build(entityKey("mech_capsule_projectile"))
 			);
+
+	private static ResourceKey<EntityType<?>> entityKey(String name) {
+		return ResourceKey.create(Registries.ENTITY_TYPE, id(name));
+	}
 
 	private static <T extends Entity> RegistrySupplier<EntityType<T>> registerEntityType(String name, EntityType.EntityFactory<T> factory, MobCategory category, float width, float height) {
 		return ENTITIES.register(name, () ->
 				EntityType.Builder.of(factory, category)
 						.sized(width, height)
-						.build(id(name).toString()));
+						.build(entityKey(name)));
 	}
 
 	private static <T extends Entity> RegistrySupplier<EntityType<T>> registerEntityTypeLongTracking(String name, EntityType.EntityFactory<T> factory, MobCategory category, float width, float height) {
@@ -438,7 +451,7 @@ public class PomkotsMechs {
 				EntityType.Builder.of(factory, category)
 						.sized(width, height)
 						.clientTrackingRange(30)
-						.build(id(name).toString()));
+						.build(entityKey(name)));
 	}
 
 	private static <T extends Entity> RegistrySupplier<EntityType<T>> registerEntityTypeTurret(String name, EntityType.EntityFactory<T> factory, MobCategory category, float width, float height) {
@@ -446,7 +459,7 @@ public class PomkotsMechs {
 				EntityType.Builder.of(factory, category)
 						.sized(width, height)
 						.clientTrackingRange(16)
-						.build(id(name).toString()));
+						.build(entityKey(name)));
 	}
 
 	// Blocks -------------------------------------------------------------------------------------------
@@ -488,35 +501,35 @@ public class PomkotsMechs {
 	public static final RegistrySupplier<Block> ASSET_ANCHOR = BLOCKS.register("asset_anchor", ()-> new AssetAnchorBlock());
 
 	public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =  DeferredRegister.create(MODID, Registries.BLOCK_ENTITY_TYPE);
-	public static final RegistrySupplier<BlockEntityType<MechWorkbenchBlockEntity>> MECH_WORKBENCH_BLOCK_ENTITY = BLOCK_ENTITIES.register("mechworkbenchentity", () -> BlockEntityType.Builder.of(MechWorkbenchBlockEntity::new, MECH_WORKBENCH_BLOCK.get()).build(null));
-	public static final RegistrySupplier<BlockEntityType<PartsWorkbenchBlockEntity>> PARTS_WORKBENCH_BLOCK_ENTITY = BLOCK_ENTITIES.register("partsworkbenchentity", () -> BlockEntityType.Builder.of(PartsWorkbenchBlockEntity::new, PARTS_WORKBENCH_BLOCK.get()).build(null));
-	public static final RegistrySupplier<BlockEntityType<MechSalvagerBlockEntity>> MECH_SALVAGER_BLOCK_ENTITY = BLOCK_ENTITIES.register("mechsalvagerentity", () -> BlockEntityType.Builder.of(MechSalvagerBlockEntity::new, MECH_SALVAGER_BLOCK.get()).build(null));
+	public static final RegistrySupplier<BlockEntityType<MechWorkbenchBlockEntity>> MECH_WORKBENCH_BLOCK_ENTITY = BLOCK_ENTITIES.register("mechworkbenchentity", () -> new BlockEntityType<>(MechWorkbenchBlockEntity::new, Set.of(MECH_WORKBENCH_BLOCK.get())));
+	public static final RegistrySupplier<BlockEntityType<PartsWorkbenchBlockEntity>> PARTS_WORKBENCH_BLOCK_ENTITY = BLOCK_ENTITIES.register("partsworkbenchentity", () -> new BlockEntityType<>(PartsWorkbenchBlockEntity::new, Set.of(PARTS_WORKBENCH_BLOCK.get())));
+	public static final RegistrySupplier<BlockEntityType<MechSalvagerBlockEntity>> MECH_SALVAGER_BLOCK_ENTITY = BLOCK_ENTITIES.register("mechsalvagerentity", () -> new BlockEntityType<>(MechSalvagerBlockEntity::new, Set.of(MECH_SALVAGER_BLOCK.get())));
 
-	public static final RegistrySupplier<BlockEntityType<CoreStoneBlockEntity>> CORE_STONE_BLOCK_ENTITY = BLOCK_ENTITIES.register("corestoneblockentity", () -> BlockEntityType.Builder.of(CoreStoneBlockEntity::new, CORE_STONE_BLOCK.get()).build(null));
+	public static final RegistrySupplier<BlockEntityType<CoreStoneBlockEntity>> CORE_STONE_BLOCK_ENTITY = BLOCK_ENTITIES.register("corestoneblockentity", () -> new BlockEntityType<>(CoreStoneBlockEntity::new, Set.of(CORE_STONE_BLOCK.get())));
 
-	public static final RegistrySupplier<BlockEntityType<PomkotsCubeBlockEntity>> POMKOTS_CUBE_BLOCK_ENTITY = BLOCK_ENTITIES.register("pomkotscubeentity", () -> BlockEntityType.Builder.of(PomkotsCubeBlockEntity::new, POMKOTS_CUBE_BLOCK.get()).build(null));
-	public static final RegistrySupplier<BlockEntityType<PomkotsCubeBlockYellowEntity>> POMKOTS_CUBE_BLOCK_ENTITY_YELLOW = BLOCK_ENTITIES.register("pomkotscubeentity_yellow", () -> BlockEntityType.Builder.of(PomkotsCubeBlockYellowEntity::new, POMKOTS_CUBE_BLOCK_YELLOW.get()).build(null));
-	public static final RegistrySupplier<BlockEntityType<PomkotsCubeBlockRedEntity>> POMKOTS_CUBE_BLOCK_ENTITY_RED = BLOCK_ENTITIES.register("pomkotscubeentity_red", () -> BlockEntityType.Builder.of(PomkotsCubeBlockRedEntity::new, POMKOTS_CUBE_BLOCK_RED.get()).build(null));
-	public static final RegistrySupplier<BlockEntityType<PomkotsCubeBlockPurpleEntity>> POMKOTS_CUBE_BLOCK_ENTITY_PURPLE = BLOCK_ENTITIES.register("pomkotscubeentity_purple", () -> BlockEntityType.Builder.of(PomkotsCubeBlockPurpleEntity::new, POMKOTS_CUBE_BLOCK_PURPLE.get()).build(null));
-	public static final RegistrySupplier<BlockEntityType<PersonalPomkotsCubeBlockEntity>> PERSONAL_POMKOTS_CUBE_BLOCK_ENTITY = BLOCK_ENTITIES.register("personal_pomkots_cube_entity", () -> BlockEntityType.Builder.of(PersonalPomkotsCubeBlockEntity::new, PERSONAL_POMKOTS_CUBE_BLOCK.get()).build(null));
+	public static final RegistrySupplier<BlockEntityType<PomkotsCubeBlockEntity>> POMKOTS_CUBE_BLOCK_ENTITY = BLOCK_ENTITIES.register("pomkotscubeentity", () -> new BlockEntityType<>(PomkotsCubeBlockEntity::new, Set.of(POMKOTS_CUBE_BLOCK.get())));
+	public static final RegistrySupplier<BlockEntityType<PomkotsCubeBlockYellowEntity>> POMKOTS_CUBE_BLOCK_ENTITY_YELLOW = BLOCK_ENTITIES.register("pomkotscubeentity_yellow", () -> new BlockEntityType<>(PomkotsCubeBlockYellowEntity::new, Set.of(POMKOTS_CUBE_BLOCK_YELLOW.get())));
+	public static final RegistrySupplier<BlockEntityType<PomkotsCubeBlockRedEntity>> POMKOTS_CUBE_BLOCK_ENTITY_RED = BLOCK_ENTITIES.register("pomkotscubeentity_red", () -> new BlockEntityType<>(PomkotsCubeBlockRedEntity::new, Set.of(POMKOTS_CUBE_BLOCK_RED.get())));
+	public static final RegistrySupplier<BlockEntityType<PomkotsCubeBlockPurpleEntity>> POMKOTS_CUBE_BLOCK_ENTITY_PURPLE = BLOCK_ENTITIES.register("pomkotscubeentity_purple", () -> new BlockEntityType<>(PomkotsCubeBlockPurpleEntity::new, Set.of(POMKOTS_CUBE_BLOCK_PURPLE.get())));
+	public static final RegistrySupplier<BlockEntityType<PersonalPomkotsCubeBlockEntity>> PERSONAL_POMKOTS_CUBE_BLOCK_ENTITY = BLOCK_ENTITIES.register("personal_pomkots_cube_entity", () -> new BlockEntityType<>(PersonalPomkotsCubeBlockEntity::new, Set.of(PERSONAL_POMKOTS_CUBE_BLOCK.get())));
 
-	public static final RegistrySupplier<BlockEntityType<PomkotsLeverBlockEntity>> POMKOTS_LEVER_BLOCK_ENTITY = BLOCK_ENTITIES.register("pomkotsleverentity", () -> BlockEntityType.Builder.of(PomkotsLeverBlockEntity::new, POMKOTS_LEVER_BLOCK.get()).build(null));
+	public static final RegistrySupplier<BlockEntityType<PomkotsLeverBlockEntity>> POMKOTS_LEVER_BLOCK_ENTITY = BLOCK_ENTITIES.register("pomkotsleverentity", () -> new BlockEntityType<>(PomkotsLeverBlockEntity::new, Set.of(POMKOTS_LEVER_BLOCK.get())));
 
-	public static final RegistrySupplier<BlockEntityType<StructureSpawnerBlockEntity>> STRUCTURE_SPAWNER_BLOCK_ENTITY = BLOCK_ENTITIES.register("structure_spawner_entity", () -> BlockEntityType.Builder.of(StructureSpawnerBlockEntity::new, STRUCTURE_SPAWNER_BLOCK.get()).build(null));
-	public static final RegistrySupplier<BlockEntityType<EntitySpawnerBlockEntity>> ENTITY_SPAWNER_BLOCK_ENTITY = BLOCK_ENTITIES.register("entity_spawner_entity", () -> BlockEntityType.Builder.of(EntitySpawnerBlockEntity::new, ENTITY_SPAWNER_BLOCK.get()).build(null));
-	public static final RegistrySupplier<BlockEntityType<CustomSpawnerBlockEntity>> CUSTOM_SPAWNER_BLOCK_ENTITY = BLOCK_ENTITIES.register("custom_spawner_entity", () -> BlockEntityType.Builder.of(CustomSpawnerBlockEntity::new, CUSTOM_SPAWNER_BLOCK.get()).build(null));
-	public static final RegistrySupplier<BlockEntityType<CommandExecutorBlockEntity>> ENTITY_COMMAND_EXECUTOR_BLOCK = BLOCK_ENTITIES.register("command_executor_entity", () -> BlockEntityType.Builder.of(CommandExecutorBlockEntity::new, COMMAND_EXECUTOR_BLOCK.get()).build(null));
-	public static final RegistrySupplier<BlockEntityType<PlaceHolderBlockEntity>> PLACE_HOLDER_BLOCK_ENTITY = BLOCK_ENTITIES.register("place_holder_block_entity", () -> BlockEntityType.Builder.of(PlaceHolderBlockEntity::new, PLACE_HOLDER_BLOCK.get()).build(null));
+	public static final RegistrySupplier<BlockEntityType<StructureSpawnerBlockEntity>> STRUCTURE_SPAWNER_BLOCK_ENTITY = BLOCK_ENTITIES.register("structure_spawner_entity", () -> new BlockEntityType<>(StructureSpawnerBlockEntity::new, Set.of(STRUCTURE_SPAWNER_BLOCK.get())));
+	public static final RegistrySupplier<BlockEntityType<EntitySpawnerBlockEntity>> ENTITY_SPAWNER_BLOCK_ENTITY = BLOCK_ENTITIES.register("entity_spawner_entity", () -> new BlockEntityType<>(EntitySpawnerBlockEntity::new, Set.of(ENTITY_SPAWNER_BLOCK.get())));
+	public static final RegistrySupplier<BlockEntityType<CustomSpawnerBlockEntity>> CUSTOM_SPAWNER_BLOCK_ENTITY = BLOCK_ENTITIES.register("custom_spawner_entity", () -> new BlockEntityType<>(CustomSpawnerBlockEntity::new, Set.of(CUSTOM_SPAWNER_BLOCK.get())));
+	public static final RegistrySupplier<BlockEntityType<CommandExecutorBlockEntity>> ENTITY_COMMAND_EXECUTOR_BLOCK = BLOCK_ENTITIES.register("command_executor_entity", () -> new BlockEntityType<>(CommandExecutorBlockEntity::new, Set.of(COMMAND_EXECUTOR_BLOCK.get())));
+	public static final RegistrySupplier<BlockEntityType<PlaceHolderBlockEntity>> PLACE_HOLDER_BLOCK_ENTITY = BLOCK_ENTITIES.register("place_holder_block_entity", () -> new BlockEntityType<>(PlaceHolderBlockEntity::new, Set.of(PLACE_HOLDER_BLOCK.get())));
 
-	public static final RegistrySupplier<BlockEntityType<ArenaControllerBlockEntity>> ARENA_CONTROLLER_BLOCK_ENTITY = BLOCK_ENTITIES.register("arena_controller_entity", () -> BlockEntityType.Builder.of(ArenaControllerBlockEntity::new, ARENA_CONTROLLER_BLOCK.get()).build(null));
-	public static final RegistrySupplier<BlockEntityType<ArenaGateBlockEntity>> ARENA_GATE_BLOCK_ENTITY = BLOCK_ENTITIES.register("arena_gate_entity", () -> BlockEntityType.Builder.of(ArenaGateBlockEntity::new, ARENA_GATE_BLOCK.get()).build(null));
-	public static final RegistrySupplier<BlockEntityType<ArenaBattleFieldAnchorBlockEntity>> ARENA_BATTLEFIELD_ANCHOR_BLOCK_ENTITY = BLOCK_ENTITIES.register("arena_battlefield_anchor_entity", () -> BlockEntityType.Builder.of(ArenaBattleFieldAnchorBlockEntity::new, ARENA_BATTLEFIELD_ANCHOR_BLOCK.get()).build(null));
-	public static final RegistrySupplier<BlockEntityType<ArenaTeleportBlockEntity>> ARENA_TELEPORT_BLOCK_ENTITY = BLOCK_ENTITIES.register("arena_teleport_block_entity", () -> BlockEntityType.Builder.of(ArenaTeleportBlockEntity::new, ARENA_TELEPORT_BLOCK.get()).build(null));
-	public static final RegistrySupplier<BlockEntityType<MissionAnchorBlockEntity>> MISSION_ANCHOR_BLOCK_ENTITY = BLOCK_ENTITIES.register("mission_anchor", () -> BlockEntityType.Builder.of(MissionAnchorBlockEntity::new, MISSION_ANCHOR_BLOCK.get()).build(null));
-	public static final RegistrySupplier<BlockEntityType<GenericElevatorControllerBlockEntity>> GENERIC_ELEVATOR_CONTROLLER_BLOCK_ENTITY = BLOCK_ENTITIES.register("elevator_controller", () -> BlockEntityType.Builder.of(GenericElevatorControllerBlockEntity::new, GENERIC_ELEVATOR_CONTROLLER_BLOCK.get()).build(null));
-	public static final RegistrySupplier<BlockEntityType<HorizontalGateControllerBlockEntity>> HORIZONTAL_GATE_CONTROLLER_BLOCK_ENTITY = BLOCK_ENTITIES.register("gate_horizontal_controller", () -> BlockEntityType.Builder.of(HorizontalGateControllerBlockEntity::new, HORIZONTAL_GATE_CONTROLLER_BLOCK.get()).build(null));
+	public static final RegistrySupplier<BlockEntityType<ArenaControllerBlockEntity>> ARENA_CONTROLLER_BLOCK_ENTITY = BLOCK_ENTITIES.register("arena_controller_entity", () -> new BlockEntityType<>(ArenaControllerBlockEntity::new, Set.of(ARENA_CONTROLLER_BLOCK.get())));
+	public static final RegistrySupplier<BlockEntityType<ArenaGateBlockEntity>> ARENA_GATE_BLOCK_ENTITY = BLOCK_ENTITIES.register("arena_gate_entity", () -> new BlockEntityType<>(ArenaGateBlockEntity::new, Set.of(ARENA_GATE_BLOCK.get())));
+	public static final RegistrySupplier<BlockEntityType<ArenaBattleFieldAnchorBlockEntity>> ARENA_BATTLEFIELD_ANCHOR_BLOCK_ENTITY = BLOCK_ENTITIES.register("arena_battlefield_anchor_entity", () -> new BlockEntityType<>(ArenaBattleFieldAnchorBlockEntity::new, Set.of(ARENA_BATTLEFIELD_ANCHOR_BLOCK.get())));
+	public static final RegistrySupplier<BlockEntityType<ArenaTeleportBlockEntity>> ARENA_TELEPORT_BLOCK_ENTITY = BLOCK_ENTITIES.register("arena_teleport_block_entity", () -> new BlockEntityType<>(ArenaTeleportBlockEntity::new, Set.of(ARENA_TELEPORT_BLOCK.get())));
+	public static final RegistrySupplier<BlockEntityType<MissionAnchorBlockEntity>> MISSION_ANCHOR_BLOCK_ENTITY = BLOCK_ENTITIES.register("mission_anchor", () -> new BlockEntityType<>(MissionAnchorBlockEntity::new, Set.of(MISSION_ANCHOR_BLOCK.get())));
+	public static final RegistrySupplier<BlockEntityType<GenericElevatorControllerBlockEntity>> GENERIC_ELEVATOR_CONTROLLER_BLOCK_ENTITY = BLOCK_ENTITIES.register("elevator_controller", () -> new BlockEntityType<>(GenericElevatorControllerBlockEntity::new, Set.of(GENERIC_ELEVATOR_CONTROLLER_BLOCK.get())));
+	public static final RegistrySupplier<BlockEntityType<HorizontalGateControllerBlockEntity>> HORIZONTAL_GATE_CONTROLLER_BLOCK_ENTITY = BLOCK_ENTITIES.register("gate_horizontal_controller", () -> new BlockEntityType<>(HorizontalGateControllerBlockEntity::new, Set.of(HORIZONTAL_GATE_CONTROLLER_BLOCK.get())));
 
-	public static final RegistrySupplier<BlockEntityType<AssetAnchorBlockEntity>> ASSET_ANCHOR_BE = BLOCK_ENTITIES.register("asset_anchor_block_entity", () -> BlockEntityType.Builder.of(AssetAnchorBlockEntity::new, ASSET_ANCHOR.get()).build(null));
+	public static final RegistrySupplier<BlockEntityType<AssetAnchorBlockEntity>> ASSET_ANCHOR_BE = BLOCK_ENTITIES.register("asset_anchor_block_entity", () -> new BlockEntityType<>(AssetAnchorBlockEntity::new, Set.of(ASSET_ANCHOR.get())));
 
 
 	// PARTICLES -------------------------------------------------------------------------------------------
@@ -539,11 +552,15 @@ public class PomkotsMechs {
 	public static final RegistrySupplier<SimpleParticleType> WATER_SPLASH = PARTICLES.register("water_splash", () -> new PomkotsSimpleParticleType(true));
 	public static final RegistrySupplier<SimpleParticleType> WATER_WAKE = PARTICLES.register("water_wake", () -> new PomkotsSimpleParticleType(false));
 	public static final RegistrySupplier<ParticleType<AttachedMuzzleFlashOptions>> MUZZLE_FLASH = PARTICLES.register("muzzle_flash",
-			() -> new ParticleType<AttachedMuzzleFlashOptions>(true,
-			AttachedMuzzleFlashOptions.DESERIALIZER) {
+			() -> new ParticleType<AttachedMuzzleFlashOptions>(true) {
 				@Override
-				public Codec<AttachedMuzzleFlashOptions> codec() {
+				public MapCodec<AttachedMuzzleFlashOptions> codec() {
 					return AttachedMuzzleFlashOptions.CODEC;
+				}
+
+				@Override
+				public StreamCodec<? super RegistryFriendlyByteBuf, AttachedMuzzleFlashOptions> streamCodec() {
+					return AttachedMuzzleFlashOptions.STREAM_CODEC;
 				}
 			}
 	);
@@ -559,39 +576,39 @@ public class PomkotsMechs {
 	public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(MODID, Registries.ITEM);
 
 	// ITEMS
-	public static final RegistrySupplier<Item> MECH_WORKBENCH_BLOCK_ITEM = ITEMS.register("mechworkbench_block_item", () -> new BlockItem(MECH_WORKBENCH_BLOCK.get(), new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> PARTS_WORKBENCH_BLOCK_ITEM = ITEMS.register("partsworkbench_block_item", () -> new BlockItem(PARTS_WORKBENCH_BLOCK.get(), new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> MECH_SALVAGER_BLOCK_ITEM = ITEMS.register("mechsalvager_block_item", () -> new BlockItem(MECH_SALVAGER_BLOCK.get(), new Item.Properties().stacksTo(64)));
+	public static final RegistrySupplier<Item> MECH_WORKBENCH_BLOCK_ITEM = ITEMS.register("mechworkbench_block_item", () -> new BlockItem(MECH_WORKBENCH_BLOCK.get(), new Item.Properties().overrideDescription(MECH_WORKBENCH_BLOCK.get().getDescriptionId()).stacksTo(64)));
+	public static final RegistrySupplier<Item> PARTS_WORKBENCH_BLOCK_ITEM = ITEMS.register("partsworkbench_block_item", () -> new BlockItem(PARTS_WORKBENCH_BLOCK.get(), new Item.Properties().overrideDescription(PARTS_WORKBENCH_BLOCK.get().getDescriptionId()).stacksTo(64)));
+	public static final RegistrySupplier<Item> MECH_SALVAGER_BLOCK_ITEM = ITEMS.register("mechsalvager_block_item", () -> new BlockItem(MECH_SALVAGER_BLOCK.get(), new Item.Properties().overrideDescription(MECH_SALVAGER_BLOCK.get().getDescriptionId()).stacksTo(64)));
 
-	public static final RegistrySupplier<Item> CORE_STONE_BLOCK_ITEM = ITEMS.register("corestone_block_item", () -> new BlockItem(CORE_STONE_BLOCK.get(), new Item.Properties().stacksTo(64)));
+	public static final RegistrySupplier<Item> CORE_STONE_BLOCK_ITEM = ITEMS.register("corestone_block_item", () -> new BlockItem(CORE_STONE_BLOCK.get(), new Item.Properties().overrideDescription(CORE_STONE_BLOCK.get().getDescriptionId()).stacksTo(64)));
 
-	public static final RegistrySupplier<Item> POMKOTS_CUBE_BLOCK_ITEM = ITEMS.register("pomkotscube", () -> new BlockItem(POMKOTS_CUBE_BLOCK.get(), new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> POMKOTS_CUBE_BLOCK_ITEM_YELLOW = ITEMS.register("pomkotscube_yellow", () -> new BlockItem(POMKOTS_CUBE_BLOCK_YELLOW.get(), new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> POMKOTS_CUBE_BLOCK_ITEM_RED = ITEMS.register("pomkotscube_red", () -> new BlockItem(POMKOTS_CUBE_BLOCK_RED.get(), new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> POMKOTS_CUBE_BLOCK_ITEM_PURPLE = ITEMS.register("pomkotscube_purple", () -> new BlockItem(POMKOTS_CUBE_BLOCK_PURPLE.get(), new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> PERSONAL_POMKOTS_CUBE_BLOCK_ITEM = ITEMS.register("personal_pomkots_cube", () -> new BlockItem(PERSONAL_POMKOTS_CUBE_BLOCK.get(), new Item.Properties().stacksTo(1)));
+	public static final RegistrySupplier<Item> POMKOTS_CUBE_BLOCK_ITEM = ITEMS.register("pomkotscube", () -> new BlockItem(POMKOTS_CUBE_BLOCK.get(), new Item.Properties().overrideDescription(POMKOTS_CUBE_BLOCK.get().getDescriptionId()).stacksTo(64)));
+	public static final RegistrySupplier<Item> POMKOTS_CUBE_BLOCK_ITEM_YELLOW = ITEMS.register("pomkotscube_yellow", () -> new BlockItem(POMKOTS_CUBE_BLOCK_YELLOW.get(), new Item.Properties().overrideDescription(POMKOTS_CUBE_BLOCK_YELLOW.get().getDescriptionId()).stacksTo(64)));
+	public static final RegistrySupplier<Item> POMKOTS_CUBE_BLOCK_ITEM_RED = ITEMS.register("pomkotscube_red", () -> new BlockItem(POMKOTS_CUBE_BLOCK_RED.get(), new Item.Properties().overrideDescription(POMKOTS_CUBE_BLOCK_RED.get().getDescriptionId()).stacksTo(64)));
+	public static final RegistrySupplier<Item> POMKOTS_CUBE_BLOCK_ITEM_PURPLE = ITEMS.register("pomkotscube_purple", () -> new BlockItem(POMKOTS_CUBE_BLOCK_PURPLE.get(), new Item.Properties().overrideDescription(POMKOTS_CUBE_BLOCK_PURPLE.get().getDescriptionId()).stacksTo(64)));
+	public static final RegistrySupplier<Item> PERSONAL_POMKOTS_CUBE_BLOCK_ITEM = ITEMS.register("personal_pomkots_cube", () -> new BlockItem(PERSONAL_POMKOTS_CUBE_BLOCK.get(), new Item.Properties().overrideDescription(PERSONAL_POMKOTS_CUBE_BLOCK.get().getDescriptionId()).stacksTo(1)));
 
-	public static final RegistrySupplier<Item> POMKOTS_LEVER_BLOCK_ITEM = ITEMS.register("pomkotslever", () -> new BlockItem(POMKOTS_LEVER_BLOCK.get(), new Item.Properties().stacksTo(64)));
+	public static final RegistrySupplier<Item> POMKOTS_LEVER_BLOCK_ITEM = ITEMS.register("pomkotslever", () -> new BlockItem(POMKOTS_LEVER_BLOCK.get(), new Item.Properties().overrideDescription(POMKOTS_LEVER_BLOCK.get().getDescriptionId()).stacksTo(64)));
 
-	public static final RegistrySupplier<Item> EXCHANGE_BLOCK_ITEM = ITEMS.register("exchange", () -> new BlockItem(EXCHANGE_BLOCK.get(), new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> CASK_BLOCK_ITEM = ITEMS.register("cask", () -> new BlockItem(CASK_BLOCK.get(), new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> STRUCTURE_SPAWNER_BLOCK_ITEM = ITEMS.register("structure_spawner", () -> new BlockItem(STRUCTURE_SPAWNER_BLOCK.get(), new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> ENTITY_SPAWNER_BLOCK_ITEM = ITEMS.register("entity_spawner", () -> new BlockItem(ENTITY_SPAWNER_BLOCK.get(), new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> CUSTOM_SPAWNER_BLOCK_ITEM = ITEMS.register("custom_spawner", () -> new BlockItem(CUSTOM_SPAWNER_BLOCK.get(), new Item.Properties().stacksTo(64)));
+	public static final RegistrySupplier<Item> EXCHANGE_BLOCK_ITEM = ITEMS.register("exchange", () -> new BlockItem(EXCHANGE_BLOCK.get(), new Item.Properties().overrideDescription(EXCHANGE_BLOCK.get().getDescriptionId()).stacksTo(64)));
+	public static final RegistrySupplier<Item> CASK_BLOCK_ITEM = ITEMS.register("cask", () -> new BlockItem(CASK_BLOCK.get(), new Item.Properties().overrideDescription(CASK_BLOCK.get().getDescriptionId()).stacksTo(64)));
+	public static final RegistrySupplier<Item> STRUCTURE_SPAWNER_BLOCK_ITEM = ITEMS.register("structure_spawner", () -> new BlockItem(STRUCTURE_SPAWNER_BLOCK.get(), new Item.Properties().overrideDescription(STRUCTURE_SPAWNER_BLOCK.get().getDescriptionId()).stacksTo(64)));
+	public static final RegistrySupplier<Item> ENTITY_SPAWNER_BLOCK_ITEM = ITEMS.register("entity_spawner", () -> new BlockItem(ENTITY_SPAWNER_BLOCK.get(), new Item.Properties().overrideDescription(ENTITY_SPAWNER_BLOCK.get().getDescriptionId()).stacksTo(64)));
+	public static final RegistrySupplier<Item> CUSTOM_SPAWNER_BLOCK_ITEM = ITEMS.register("custom_spawner", () -> new BlockItem(CUSTOM_SPAWNER_BLOCK.get(), new Item.Properties().overrideDescription(CUSTOM_SPAWNER_BLOCK.get().getDescriptionId()).stacksTo(64)));
 
-	public static final RegistrySupplier<Item> COMMAND_EXECUTOR_BLOCK_ITEM = ITEMS.register("command_executor", () -> new BlockItem(COMMAND_EXECUTOR_BLOCK.get(), new Item.Properties().stacksTo(64)));
+	public static final RegistrySupplier<Item> COMMAND_EXECUTOR_BLOCK_ITEM = ITEMS.register("command_executor", () -> new BlockItem(COMMAND_EXECUTOR_BLOCK.get(), new Item.Properties().overrideDescription(COMMAND_EXECUTOR_BLOCK.get().getDescriptionId()).stacksTo(64)));
 
-	public static final RegistrySupplier<Item> PLACE_HOLDER_BLOCK_ITEM = ITEMS.register("place_holder", () -> new BlockItem(PLACE_HOLDER_BLOCK.get(), new Item.Properties().stacksTo(64)));
+	public static final RegistrySupplier<Item> PLACE_HOLDER_BLOCK_ITEM = ITEMS.register("place_holder", () -> new BlockItem(PLACE_HOLDER_BLOCK.get(), new Item.Properties().overrideDescription(PLACE_HOLDER_BLOCK.get().getDescriptionId()).stacksTo(64)));
 
-	public static final RegistrySupplier<Item> ARENA_CONTROLLER_BLOCK_ITEM = ITEMS.register("arena_controller", () -> new BlockItem(ARENA_CONTROLLER_BLOCK.get(), new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> ARENA_GATE_BLOCK_ITEM = ITEMS.register("arena_gate", () -> new BlockItem(ARENA_GATE_BLOCK.get(), new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> ARENA_BATTLEFIELD_ANCHOR_BLOCK_ITEM = ITEMS.register("arena_battlefield_anchor", () -> new BlockItem(ARENA_BATTLEFIELD_ANCHOR_BLOCK.get(), new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> ARENA_TELEPORT_BLOCK_ITEM = ITEMS.register("arena_teleport", () -> new BlockItem(ARENA_TELEPORT_BLOCK.get(), new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> MISSION_ANCHOR_BLOCK_ITEM = ITEMS.register("mission_anchor", () -> new BlockItem(MISSION_ANCHOR_BLOCK.get(), new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> GENERIC_ELEVATOR_CONTROLLER_BLOCK_ITEM = ITEMS.register("elevator_controller", () -> new BlockItem(GENERIC_ELEVATOR_CONTROLLER_BLOCK.get(), new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> HORIZONTAL_GATE_CONTROLLER_BLOCK_ITEM = ITEMS.register("gate_horizontal_controller", () -> new BlockItem(HORIZONTAL_GATE_CONTROLLER_BLOCK.get(), new Item.Properties().stacksTo(64)));
+	public static final RegistrySupplier<Item> ARENA_CONTROLLER_BLOCK_ITEM = ITEMS.register("arena_controller", () -> new BlockItem(ARENA_CONTROLLER_BLOCK.get(), new Item.Properties().overrideDescription(ARENA_CONTROLLER_BLOCK.get().getDescriptionId()).stacksTo(64)));
+	public static final RegistrySupplier<Item> ARENA_GATE_BLOCK_ITEM = ITEMS.register("arena_gate", () -> new BlockItem(ARENA_GATE_BLOCK.get(), new Item.Properties().overrideDescription(ARENA_GATE_BLOCK.get().getDescriptionId()).stacksTo(64)));
+	public static final RegistrySupplier<Item> ARENA_BATTLEFIELD_ANCHOR_BLOCK_ITEM = ITEMS.register("arena_battlefield_anchor", () -> new BlockItem(ARENA_BATTLEFIELD_ANCHOR_BLOCK.get(), new Item.Properties().overrideDescription(ARENA_BATTLEFIELD_ANCHOR_BLOCK.get().getDescriptionId()).stacksTo(64)));
+	public static final RegistrySupplier<Item> ARENA_TELEPORT_BLOCK_ITEM = ITEMS.register("arena_teleport", () -> new BlockItem(ARENA_TELEPORT_BLOCK.get(), new Item.Properties().overrideDescription(ARENA_TELEPORT_BLOCK.get().getDescriptionId()).stacksTo(64)));
+	public static final RegistrySupplier<Item> MISSION_ANCHOR_BLOCK_ITEM = ITEMS.register("mission_anchor", () -> new BlockItem(MISSION_ANCHOR_BLOCK.get(), new Item.Properties().overrideDescription(MISSION_ANCHOR_BLOCK.get().getDescriptionId()).stacksTo(64)));
+	public static final RegistrySupplier<Item> GENERIC_ELEVATOR_CONTROLLER_BLOCK_ITEM = ITEMS.register("elevator_controller", () -> new BlockItem(GENERIC_ELEVATOR_CONTROLLER_BLOCK.get(), new Item.Properties().overrideDescription(GENERIC_ELEVATOR_CONTROLLER_BLOCK.get().getDescriptionId()).stacksTo(64)));
+	public static final RegistrySupplier<Item> HORIZONTAL_GATE_CONTROLLER_BLOCK_ITEM = ITEMS.register("gate_horizontal_controller", () -> new BlockItem(HORIZONTAL_GATE_CONTROLLER_BLOCK.get(), new Item.Properties().overrideDescription(HORIZONTAL_GATE_CONTROLLER_BLOCK.get().getDescriptionId()).stacksTo(64)));
 
-	public static final RegistrySupplier<Item> ASSET_ANCHOR_ITEM = ITEMS.register("asset_anchor", () -> new BlockItem(ASSET_ANCHOR.get(), new Item.Properties().stacksTo(64)));
+	public static final RegistrySupplier<Item> ASSET_ANCHOR_ITEM = ITEMS.register("asset_anchor", () -> new BlockItem(ASSET_ANCHOR.get(), new Item.Properties().overrideDescription(ASSET_ANCHOR.get().getDescriptionId()).stacksTo(64)));
 
 	public static final RegistrySupplier<Item> WRENCH_ITEM = ITEMS.register("pomkots_wrench", () -> new PomkotsWrenchItem(new Item.Properties().stacksTo(1)));
 	public static final RegistrySupplier<Item> SPANNER_ITEM = ITEMS.register("pomkots_spanner", () -> new PomkotsSpannerItem(new Item.Properties().stacksTo(1)));
@@ -745,15 +762,15 @@ public class PomkotsMechs {
 
 	public static final RegistrySupplier<Item> PELLET = ITEMS.register("pellet", () -> new PelletItem(new Item.Properties().stacksTo(64)));
 
-	public static final RegistrySupplier<ArmorItem> POMKOTS_ARMOR_HELMET = ITEMS.register("pomkotsarmorhelmet", () -> new PomkotsArmorItem(ArmorMaterials.NETHERITE, ArmorItem.Type.HELMET, new Item.Properties().stacksTo(1)));
-	public static final RegistrySupplier<ArmorItem> POMKOTS_ARMOR_CHESTPLATE = ITEMS.register("pomkotsarmorchestplate", () -> new PomkotsArmorItem(ArmorMaterials.NETHERITE, ArmorItem.Type.CHESTPLATE, new Item.Properties().stacksTo(1)));
-	public static final RegistrySupplier<ArmorItem> POMKOTS_ARMOR_LEGGINGS = ITEMS.register("pomkotsarmorleggings", () -> new PomkotsArmorItem(ArmorMaterials.NETHERITE, ArmorItem.Type.LEGGINGS, new Item.Properties().stacksTo(1)));
-	public static final RegistrySupplier<ArmorItem> POMKOTS_ARMOR_BOOTS = ITEMS.register("pomkotsarmorboots", () -> new PomkotsArmorItem(ArmorMaterials.NETHERITE, ArmorItem.Type.BOOTS, new Item.Properties().stacksTo(1)));
+	public static final RegistrySupplier<Item> POMKOTS_ARMOR_HELMET = ITEMS.register("pomkotsarmorhelmet", () -> new PomkotsArmorItem(ArmorMaterials.NETHERITE, ArmorType.HELMET, new Item.Properties().stacksTo(1)));
+	public static final RegistrySupplier<Item> POMKOTS_ARMOR_CHESTPLATE = ITEMS.register("pomkotsarmorchestplate", () -> new PomkotsArmorItem(ArmorMaterials.NETHERITE, ArmorType.CHESTPLATE, new Item.Properties().stacksTo(1)));
+	public static final RegistrySupplier<Item> POMKOTS_ARMOR_LEGGINGS = ITEMS.register("pomkotsarmorleggings", () -> new PomkotsArmorItem(ArmorMaterials.NETHERITE, ArmorType.LEGGINGS, new Item.Properties().stacksTo(1)));
+	public static final RegistrySupplier<Item> POMKOTS_ARMOR_BOOTS = ITEMS.register("pomkotsarmorboots", () -> new PomkotsArmorItem(ArmorMaterials.NETHERITE, ArmorType.BOOTS, new Item.Properties().stacksTo(1)));
 
-	public static final RegistrySupplier<ArmorItem> WANDERER_ARMOR_HELMET = ITEMS.register("wandererarmorhelmet", () -> new WandererArmorItem(ArmorMaterials.NETHERITE, ArmorItem.Type.HELMET, new Item.Properties().stacksTo(1)));
-	public static final RegistrySupplier<ArmorItem> WANDERER_ARMOR_CHESTPLATE = ITEMS.register("wandererarmorchestplate", () -> new WandererArmorItem(ArmorMaterials.NETHERITE, ArmorItem.Type.CHESTPLATE, new Item.Properties().stacksTo(1)));
-	public static final RegistrySupplier<ArmorItem> WANDERER_ARMOR_LEGGINGS = ITEMS.register("wandererarmorleggings", () -> new WandererArmorItem(ArmorMaterials.NETHERITE, ArmorItem.Type.LEGGINGS, new Item.Properties().stacksTo(1)));
-	public static final RegistrySupplier<ArmorItem> WANDERER_ARMOR_BOOTS = ITEMS.register("wandererarmorboots", () -> new WandererArmorItem(ArmorMaterials.NETHERITE, ArmorItem.Type.BOOTS, new Item.Properties().stacksTo(1)));
+	public static final RegistrySupplier<Item> WANDERER_ARMOR_HELMET = ITEMS.register("wandererarmorhelmet", () -> new WandererArmorItem(ArmorMaterials.NETHERITE, ArmorType.HELMET, new Item.Properties().stacksTo(1)));
+	public static final RegistrySupplier<Item> WANDERER_ARMOR_CHESTPLATE = ITEMS.register("wandererarmorchestplate", () -> new WandererArmorItem(ArmorMaterials.NETHERITE, ArmorType.CHESTPLATE, new Item.Properties().stacksTo(1)));
+	public static final RegistrySupplier<Item> WANDERER_ARMOR_LEGGINGS = ITEMS.register("wandererarmorleggings", () -> new WandererArmorItem(ArmorMaterials.NETHERITE, ArmorType.LEGGINGS, new Item.Properties().stacksTo(1)));
+	public static final RegistrySupplier<Item> WANDERER_ARMOR_BOOTS = ITEMS.register("wandererarmorboots", () -> new WandererArmorItem(ArmorMaterials.NETHERITE, ArmorType.BOOTS, new Item.Properties().stacksTo(1)));
 
 	public static final RegistrySupplier<Item> CARTON = ITEMS.register("carton", () -> new CartonItem(new Item.Properties().stacksTo(1)));
 
@@ -767,29 +784,29 @@ public class PomkotsMechs {
 
 	public static final RegistrySupplier<Item> CORESTONE_PMB01 = ITEMS.register("corestone_pmb01", () -> new CoreStonePMB01Item(new Item.Properties()));
 
-	public static final RegistrySupplier<Item> PMB01_SPAWN_EGG = ITEMS.register("pmb01_spawn_egg", () -> new ArchitecturySpawnEggItem(PomkotsMechs.PMB01, 0x111111, 0xFF0000, new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> PMB01MK2_SPAWN_EGG = ITEMS.register("pmb01mk2_spawn_egg", () -> new ArchitecturySpawnEggItem(PomkotsMechs.PMB01MK2, 0x111111, 0xFF0000, new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> PMB02_SPAWN_EGG = ITEMS.register("pmb02_spawn_egg", () -> new ArchitecturySpawnEggItem(PomkotsMechs.PMB02, 0x111111, 0xFF0000, new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> PMB03_SPAWN_EGG = ITEMS.register("pmb03_spawn_egg", () -> new ArchitecturySpawnEggItem(PomkotsMechs.PMB03, 0x111111, 0xFF0000, new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> PMB04_SPAWN_EGG = ITEMS.register("pmb04_spawn_egg", () -> new ArchitecturySpawnEggItem(PomkotsMechs.PMB04, 0x111111, 0xFF0000, new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> PMB05_SPAWN_EGG = ITEMS.register("pmb05_spawn_egg", () -> new ArchitecturySpawnEggItem(PomkotsMechs.PMB05, 0x111111, 0xFF0000, new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> PMB06_SPAWN_EGG = ITEMS.register("pmb06_spawn_egg", () -> new ArchitecturySpawnEggItem(PomkotsMechs.PMB06, 0x111111, 0xFF0000, new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> PMB07_SPAWN_EGG = ITEMS.register("pmb07_spawn_egg", () -> new ArchitecturySpawnEggItem(PomkotsMechs.PMB07, 0x111111, 0xFF0000, new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> PMB08_SPAWN_EGG = ITEMS.register("pmb08_spawn_egg", () -> new ArchitecturySpawnEggItem(PomkotsMechs.PMB08, 0x111111, 0xFF0000, new Item.Properties().stacksTo(64)));
+	public static final RegistrySupplier<Item> PMB01_SPAWN_EGG = ITEMS.register("pmb01_spawn_egg", () -> new SpawnEggItem(new Item.Properties().stacksTo(64).spawnEgg(PMB01.get())));
+	public static final RegistrySupplier<Item> PMB01MK2_SPAWN_EGG = ITEMS.register("pmb01mk2_spawn_egg", () -> new SpawnEggItem(new Item.Properties().stacksTo(64).spawnEgg(PMB01MK2.get())));
+	public static final RegistrySupplier<Item> PMB02_SPAWN_EGG = ITEMS.register("pmb02_spawn_egg", () -> new SpawnEggItem(new Item.Properties().stacksTo(64).spawnEgg(PMB02.get())));
+	public static final RegistrySupplier<Item> PMB03_SPAWN_EGG = ITEMS.register("pmb03_spawn_egg", () -> new SpawnEggItem(new Item.Properties().stacksTo(64).spawnEgg(PMB03.get())));
+	public static final RegistrySupplier<Item> PMB04_SPAWN_EGG = ITEMS.register("pmb04_spawn_egg", () -> new SpawnEggItem(new Item.Properties().stacksTo(64).spawnEgg(PMB04.get())));
+	public static final RegistrySupplier<Item> PMB05_SPAWN_EGG = ITEMS.register("pmb05_spawn_egg", () -> new SpawnEggItem(new Item.Properties().stacksTo(64).spawnEgg(PMB05.get())));
+	public static final RegistrySupplier<Item> PMB06_SPAWN_EGG = ITEMS.register("pmb06_spawn_egg", () -> new SpawnEggItem(new Item.Properties().stacksTo(64).spawnEgg(PMB06.get())));
+	public static final RegistrySupplier<Item> PMB07_SPAWN_EGG = ITEMS.register("pmb07_spawn_egg", () -> new SpawnEggItem(new Item.Properties().stacksTo(64).spawnEgg(PMB07.get())));
+	public static final RegistrySupplier<Item> PMB08_SPAWN_EGG = ITEMS.register("pmb08_spawn_egg", () -> new SpawnEggItem(new Item.Properties().stacksTo(64).spawnEgg(PMB08.get())));
 
-	public static final RegistrySupplier<Item> PMS01_SPAWN_EGG = ITEMS.register("pms01_spawn_egg", () -> new ArchitecturySpawnEggItem(PomkotsMechs.PMS01, 0x111111, 0x555555, new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> PMS02_SPAWN_EGG = ITEMS.register("pms02_spawn_egg", () -> new ArchitecturySpawnEggItem(PomkotsMechs.PMS02, 0x111111, 0x555555, new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> PMS03_SPAWN_EGG = ITEMS.register("pms03_spawn_egg", () -> new ArchitecturySpawnEggItem(PomkotsMechs.PMS03, 0x111111, 0x555555, new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> PMS04_SPAWN_EGG = ITEMS.register("pms04_spawn_egg", () -> new ArchitecturySpawnEggItem(PomkotsMechs.PMS04, 0x111111, 0x555555, new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> PMS05_SPAWN_EGG = ITEMS.register("pms05_spawn_egg", () -> new ArchitecturySpawnEggItem(PomkotsMechs.PMS05, 0x111111, 0x555555, new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> PMS06_SPAWN_EGG = ITEMS.register("pms06_spawn_egg", () -> new ArchitecturySpawnEggItem(PomkotsMechs.PMS06, 0x111111, 0x555555, new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> PMS07_SPAWN_EGG = ITEMS.register("pms07_spawn_egg", () -> new ArchitecturySpawnEggItem(PomkotsMechs.PMS07, 0x111111, 0x555555, new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> PMS08_SPAWN_EGG = ITEMS.register("pms08_spawn_egg", () -> new ArchitecturySpawnEggItem(PomkotsMechs.PMS08, 0x111111, 0x555555, new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> PMS09_SPAWN_EGG = ITEMS.register("pms09_spawn_egg", () -> new ArchitecturySpawnEggItem(PomkotsMechs.PMS09, 0x111111, 0x555555, new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> PMS10_SPAWN_EGG = ITEMS.register("pms10_spawn_egg", () -> new ArchitecturySpawnEggItem(PomkotsMechs.PMS10, 0x111111, 0x555555, new Item.Properties().stacksTo(64)));
+	public static final RegistrySupplier<Item> PMS01_SPAWN_EGG = ITEMS.register("pms01_spawn_egg", () -> new SpawnEggItem(new Item.Properties().stacksTo(64).spawnEgg(PMS01.get())));
+	public static final RegistrySupplier<Item> PMS02_SPAWN_EGG = ITEMS.register("pms02_spawn_egg", () -> new SpawnEggItem(new Item.Properties().stacksTo(64).spawnEgg(PMS02.get())));
+	public static final RegistrySupplier<Item> PMS03_SPAWN_EGG = ITEMS.register("pms03_spawn_egg", () -> new SpawnEggItem(new Item.Properties().stacksTo(64).spawnEgg(PMS03.get())));
+	public static final RegistrySupplier<Item> PMS04_SPAWN_EGG = ITEMS.register("pms04_spawn_egg", () -> new SpawnEggItem(new Item.Properties().stacksTo(64).spawnEgg(PMS04.get())));
+	public static final RegistrySupplier<Item> PMS05_SPAWN_EGG = ITEMS.register("pms05_spawn_egg", () -> new SpawnEggItem(new Item.Properties().stacksTo(64).spawnEgg(PMS05.get())));
+	public static final RegistrySupplier<Item> PMS06_SPAWN_EGG = ITEMS.register("pms06_spawn_egg", () -> new SpawnEggItem(new Item.Properties().stacksTo(64).spawnEgg(PMS06.get())));
+	public static final RegistrySupplier<Item> PMS07_SPAWN_EGG = ITEMS.register("pms07_spawn_egg", () -> new SpawnEggItem(new Item.Properties().stacksTo(64).spawnEgg(PMS07.get())));
+	public static final RegistrySupplier<Item> PMS08_SPAWN_EGG = ITEMS.register("pms08_spawn_egg", () -> new SpawnEggItem(new Item.Properties().stacksTo(64).spawnEgg(PMS08.get())));
+	public static final RegistrySupplier<Item> PMS09_SPAWN_EGG = ITEMS.register("pms09_spawn_egg", () -> new SpawnEggItem(new Item.Properties().stacksTo(64).spawnEgg(PMS09.get())));
+	public static final RegistrySupplier<Item> PMS10_SPAWN_EGG = ITEMS.register("pms10_spawn_egg", () -> new SpawnEggItem(new Item.Properties().stacksTo(64).spawnEgg(PMS10.get())));
 
-	public static final RegistrySupplier<Item> MECH_PILOT_SPAWN_EGG = ITEMS.register("mech_pilot_spawn_egg", () -> new ArchitecturySpawnEggItem(PomkotsMechs.MECH_PILOT, 0xAAAAFF, 0x888888, new Item.Properties().stacksTo(64)));
-	public static final RegistrySupplier<Item> ARENA_RECEP_SPAWN_EGG = ITEMS.register("arena_receptionist_spawn_egg", () -> new ArchitecturySpawnEggItem(PomkotsMechs.ARENA_RECEP, 0xFFAAFF, 0x888888, new Item.Properties().stacksTo(64)));
+	public static final RegistrySupplier<Item> MECH_PILOT_SPAWN_EGG = ITEMS.register("mech_pilot_spawn_egg", () -> new SpawnEggItem(new Item.Properties().stacksTo(64).spawnEgg(MECH_PILOT.get())));
+	public static final RegistrySupplier<Item> ARENA_RECEP_SPAWN_EGG = ITEMS.register("arena_receptionist_spawn_egg", () -> new SpawnEggItem(new Item.Properties().stacksTo(64).spawnEgg(ARENA_RECEP.get())));
 
 	public static ItemStack createMechTemplate(String mechName, int pColor, int sColor) {
 		ItemStack stack = new ItemStack(PomkotsMechs.MECH_CAPSULE_ITEM.get());
@@ -1399,7 +1416,8 @@ public class PomkotsMechs {
 					)
 			);
 
-	public static final GameRules.Key<GameRules.BooleanValue> RULE_MAP_EDIT = GameRules.register("pomkotsmechsMapEditMode", GameRules.Category.MISC, GameRules.BooleanValue.create(false));
+	// 26.3: game rules are registry entries; was "pomkotsmechsMapEditMode" in 1.20.1
+	public static GameRule<Boolean> RULE_MAP_EDIT;
 
 	public static void initialize() {
 		AutoConfig.register(PomkotsConfig.class, GsonConfigSerializer::new);
@@ -1419,80 +1437,80 @@ public class PomkotsMechs {
 
 		ENTITIES.register();
 
-		EntityAttributeRegistry.register(PMV01::get, Pmv01Entity::createMobAttributes);
-		EntityAttributeRegistry.register(PMV01B::get, Pmv01bEntity::createMobAttributes);
-		EntityAttributeRegistry.register(PMV02::get, Pmv02Entity::createMobAttributes);
-		EntityAttributeRegistry.register(PMV03P::get, Pmv03pEntity::createMobAttributes);
-		EntityAttributeRegistry.register(PMV03::get, Pmv03Entity::createMobAttributes);
+		FabricDefaultAttributeRegistry.register(PMV01.get(), Pmv01Entity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(PMV01B.get(), Pmv01bEntity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(PMV02.get(), Pmv02Entity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(PMV03P.get(), Pmv03pEntity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(PMV03.get(), Pmv03Entity.createMobAttributes());
 
-		EntityAttributeRegistry.register(PMVC01::get, Pmvc01Entity::createMobAttributes);
+		FabricDefaultAttributeRegistry.register(PMVC01.get(), Pmvc01Entity.createMobAttributes());
 
-		EntityAttributeRegistry.register(PMVT01::get, Pmvt01Entity::createMobAttributes);
+		FabricDefaultAttributeRegistry.register(PMVT01.get(), Pmvt01Entity.createMobAttributes());
 
-		EntityAttributeRegistry.register(PMB01::get, Pmb01Entity::createMobAttributes);
-		EntityAttributeRegistry.register(PMB01MK2::get, Pmb01mk2Entity::createMobAttributes);
-		EntityAttributeRegistry.register(PMB02::get, Pmb02Entity::createMobAttributes);
-		EntityAttributeRegistry.register(PMB03::get, Pmb03Entity::createMobAttributes);
-		EntityAttributeRegistry.register(PMB04::get, Pmb04Entity::createMobAttributes);
-		EntityAttributeRegistry.register(PMB05::get, Pmb05Entity::createMobAttributes);
-		EntityAttributeRegistry.register(PMB06::get, Pmb06Entity::createMobAttributes);
-		EntityAttributeRegistry.register(PMB07::get, Pmb07Entity::createMobAttributes);
-		EntityAttributeRegistry.register(PMB08::get, Pmb07Entity::createMobAttributes);
+		FabricDefaultAttributeRegistry.register(PMB01.get(), Pmb01Entity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(PMB01MK2.get(), Pmb01mk2Entity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(PMB02.get(), Pmb02Entity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(PMB03.get(), Pmb03Entity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(PMB04.get(), Pmb04Entity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(PMB05.get(), Pmb05Entity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(PMB06.get(), Pmb06Entity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(PMB07.get(), Pmb07Entity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(PMB08.get(), Pmb07Entity.createMobAttributes());
 
-		EntityAttributeRegistry.register(PMB99::get, Pmb99Entity::createMobAttributes);
+		FabricDefaultAttributeRegistry.register(PMB99.get(), Pmb99Entity.createMobAttributes());
 
-		EntityAttributeRegistry.register(PMSS01::get, Pmss01Entity::createMobAttributes);
-		EntityAttributeRegistry.register(PMSS02::get, Pmss02Entity::createMobAttributes);
-		EntityAttributeRegistry.register(PMSS03::get, Pmss03Entity::createMobAttributes);
+		FabricDefaultAttributeRegistry.register(PMSS01.get(), Pmss01Entity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(PMSS02.get(), Pmss02Entity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(PMSS03.get(), Pmss03Entity.createMobAttributes());
 
-		EntityAttributeRegistry.register(PMS01::get, Pms01Entity::createMobAttributes);
-		EntityAttributeRegistry.register(PMS02::get, Pms02Entity::createMobAttributes);
-		EntityAttributeRegistry.register(PMS03::get, Pms03Entity::createMobAttributes);
-		EntityAttributeRegistry.register(PMS04::get, Pms04Entity::createMobAttributes);
-		EntityAttributeRegistry.register(PMS05::get, Pms05Entity::createMobAttributes);
-		EntityAttributeRegistry.register(PMS06::get, Pms06Entity::createMobAttributes);
-		EntityAttributeRegistry.register(PMS07::get, Pms07Entity::createMobAttributes);
-		EntityAttributeRegistry.register(PMS08::get, Pms08Entity::createMobAttributes);
-		EntityAttributeRegistry.register(PMS09::get, Pms09Entity::createMobAttributes);
-		EntityAttributeRegistry.register(PMS10::get, Pms09Entity::createMobAttributes);
+		FabricDefaultAttributeRegistry.register(PMS01.get(), Pms01Entity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(PMS02.get(), Pms02Entity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(PMS03.get(), Pms03Entity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(PMS04.get(), Pms04Entity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(PMS05.get(), Pms05Entity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(PMS06.get(), Pms06Entity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(PMS07.get(), Pms07Entity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(PMS08.get(), Pms08Entity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(PMS09.get(), Pms09Entity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(PMS10.get(), Pms09Entity.createMobAttributes());
 
-		EntityAttributeRegistry.register(PMC01::get, Pmc01Entity::createMobAttributes);
-		EntityAttributeRegistry.register(PMC02::get, Pmc02Entity::createMobAttributes);
+		FabricDefaultAttributeRegistry.register(PMC01.get(), Pmc01Entity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(PMC02.get(), Pmc02Entity.createMobAttributes());
 
-		EntityAttributeRegistry.register(PMT01::get, Pmt01Entity::createMobAttributes);
-		EntityAttributeRegistry.register(PMT02::get, Pmt02Entity::createMobAttributes);
-		EntityAttributeRegistry.register(PMT03::get, Pmt03Entity::createMobAttributes);
-		EntityAttributeRegistry.register(PMT04::get, Pmt04Entity::createMobAttributes);
+		FabricDefaultAttributeRegistry.register(PMT01.get(), Pmt01Entity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(PMT02.get(), Pmt02Entity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(PMT03.get(), Pmt03Entity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(PMT04.get(), Pmt04Entity.createMobAttributes());
 
-		EntityAttributeRegistry.register(MECH_TRADER::get, MechTraderEntity::createMobAttributes);
-		EntityAttributeRegistry.register(MECH_PILOT::get, MechPilotEntity::createMobAttributes);
-		EntityAttributeRegistry.register(KARAN::get, MechPilotEntity::createMobAttributes);
-		EntityAttributeRegistry.register(ARENA_RECEP::get, ArenaReceptionistEntity::createMobAttributes);
+		FabricDefaultAttributeRegistry.register(MECH_TRADER.get(), MechTraderEntity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(MECH_PILOT.get(), MechPilotEntity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(KARAN.get(), MechPilotEntity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(ARENA_RECEP.get(), ArenaReceptionistEntity.createMobAttributes());
 
-		EntityAttributeRegistry.register(PLAYERDUMMY::get, PlayerDummyEntity::createMobAttributes);
-		EntityAttributeRegistry.register(HITBOX1::get, HitBoxEntity::createMobAttributes);
-		EntityAttributeRegistry.register(HITBOX2::get, HitBoxEntity::createMobAttributes);
-		EntityAttributeRegistry.register(HITBOX_PMB02::get, BossHitBoxEntity::createMobAttributes);
-		EntityAttributeRegistry.register(HITBOX_PMB03::get, BossHitBoxEntity::createMobAttributes);
-		EntityAttributeRegistry.register(HITBOX_PMB06::get, BossHitBoxEntity::createMobAttributes);
-		EntityAttributeRegistry.register(HITBOX_PMB08::get, BossHitBoxEntity::createMobAttributes);
+		FabricDefaultAttributeRegistry.register(PLAYERDUMMY.get(), PlayerDummyEntity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(HITBOX1.get(), HitBoxEntity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(HITBOX2.get(), HitBoxEntity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(HITBOX_PMB02.get(), BossHitBoxEntity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(HITBOX_PMB03.get(), BossHitBoxEntity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(HITBOX_PMB06.get(), BossHitBoxEntity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(HITBOX_PMB08.get(), BossHitBoxEntity.createMobAttributes());
 
-		EntityAttributeRegistry.register(RAID_CONTROLLER::get, RaidControllerEntity::createMobAttributes);
-		EntityAttributeRegistry.register(RAID_OBJECTIVE::get, RaidObjectiveEntity::createMobAttributes);
-		EntityAttributeRegistry.register(DEFENSE_SHELTER::get, DefenseShelterEntity::createMobAttributes);
-		EntityAttributeRegistry.register(TRANSPORT_SHIP::get, TransportShipEntity::createAttributes);
+		FabricDefaultAttributeRegistry.register(RAID_CONTROLLER.get(), RaidControllerEntity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(RAID_OBJECTIVE.get(), RaidObjectiveEntity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(DEFENSE_SHELTER.get(), DefenseShelterEntity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(TRANSPORT_SHIP.get(), TransportShipEntity.createAttributes());
 
-		EntityAttributeRegistry.register(BLOCK_MASS::get, BlockMassEntity::createMobAttributes);
-		EntityAttributeRegistry.register(PRESENT_BOX::get, PresentBoxEntity::createMobAttributes);
-		EntityAttributeRegistry.register(KUJIRA::get, KujiraEntity::createMobAttributes);
-		EntityAttributeRegistry.register(PLATE::get, PlateEntity::createMobAttributes);
-		EntityAttributeRegistry.register(ELEVATOR::get, ElevatorEntity::createMobAttributes);
-		EntityAttributeRegistry.register(GENERIC_ELEVATOR::get, GenericElevatorEntity::createAttributes);
-		EntityAttributeRegistry.register(ELEVATOR_LARGE::get, GenericElevatorEntity::createAttributes);
-		EntityAttributeRegistry.register(ELEVATOR_MIDDLE::get, GenericElevatorEntity::createAttributes);
-		EntityAttributeRegistry.register(GATE_HORIZONTAL::get, HorizontalGateEntity::createAttributes);
-		EntityAttributeRegistry.register(ARENA_CAMERA::get, ArenaCameraEntity::createMobAttributes);
-		EntityAttributeRegistry.register(CUTSCENE_CAMERA::get, CutsceneCameraEntity::createAttributes);
+		FabricDefaultAttributeRegistry.register(BLOCK_MASS.get(), BlockMassEntity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(PRESENT_BOX.get(), PresentBoxEntity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(KUJIRA.get(), KujiraEntity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(PLATE.get(), PlateEntity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(ELEVATOR.get(), ElevatorEntity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(GENERIC_ELEVATOR.get(), GenericElevatorEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(ELEVATOR_LARGE.get(), GenericElevatorEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(ELEVATOR_MIDDLE.get(), GenericElevatorEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(GATE_HORIZONTAL.get(), HorizontalGateEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(ARENA_CAMERA.get(), ArenaCameraEntity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(CUTSCENE_CAMERA.get(), CutsceneCameraEntity.createAttributes());
 
 		BLOCKS.register();
 		BLOCK_ENTITIES.register();
@@ -1502,13 +1520,15 @@ public class PomkotsMechs {
 		SOUNDS.register();
 		MENUS.register();
 
-		SpawnPlacementsRegistry.register(PMS01, SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Pms01Entity::canSpawn);
-		SpawnPlacementsRegistry.register(PMS02, SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Pms02Entity::canSpawn);
-		SpawnPlacementsRegistry.register(PMS03, SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Pms03Entity::canSpawn);
-		SpawnPlacementsRegistry.register(PMS04, SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Pms04Entity::canSpawn);
-		SpawnPlacementsRegistry.register(PMS05, SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Pms05Entity::canSpawn);
+		SpawnPlacements.register(PMS01.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Pms01Entity::canSpawn);
+		SpawnPlacements.register(PMS02.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Pms02Entity::canSpawn);
+		SpawnPlacements.register(PMS03.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Pms03Entity::canSpawn);
+		SpawnPlacements.register(PMS04.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Pms04Entity::canSpawn);
+		SpawnPlacements.register(PMS05.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Pms05Entity::canSpawn);
 
-		CommandRegistrationEvent.EVENT.register((dispatcher, registryAccess, environment) -> {
+		RULE_MAP_EDIT = GameRuleBuilder.forBoolean(false).category(GameRuleCategory.MISC).buildAndRegister(id("map_edit_mode"));
+
+		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
 			PomkotsCommands.register(dispatcher);
 		});
 
@@ -1519,28 +1539,23 @@ public class PomkotsMechs {
 		registerServerPartsWorkbenchReceiver();
 		registerServerArenaRecipientisReceiver();
 
-		if (Platform.isFabric()) {
-			LifecycleEvent.SERVER_STARTED.register(SurvivalInitActions::onServerStarted);
-			PlayerEvent.PLAYER_JOIN.register(SurvivalInitActions::onPlayerJoin);
-		}
+		ServerLifecycleEvents.SERVER_STARTED.register(SurvivalInitActions::onServerStarted);
+		ServerPlayerEvents.JOIN.register(SurvivalInitActions::onPlayerJoin);
 
-		LifecycleEvent.SERVER_STARTED.register(
+		ServerLifecycleEvents.SERVER_STARTED.register(
                 ArenaManager::onServerStarted
 		);
-		LifecycleEvent.SERVER_STARTED.register(MissionManager::onServerStarted);
-		LifecycleEvent.SERVER_STOPPING.register(MissionManager::onServerStopping);
+		ServerLifecycleEvents.SERVER_STARTED.register(MissionManager::onServerStarted);
+		ServerLifecycleEvents.SERVER_STOPPING.register(MissionManager::onServerStopping);
 
-		PlayerEvent.PLAYER_JOIN.register(PomkotsMechs::sendDataPack2Player);
-		PlayerEvent.PLAYER_JOIN.register(MissionManager::onPlayerJoin);
-		PlayerEvent.PLAYER_QUIT.register(MissionManager::onPlayerQuit);
-		EntityEvent.LIVING_DEATH.register((entity, source) -> {
-			MissionManager.onEntityDeath(entity);
-			return EventResult.pass();
-		});
-		PlayerEvent.PICKUP_ITEM_POST.register((player, itemEntity, stack) ->
-			MissionManager.onTrackedItemPickedUp(itemEntity));
-		PlayerEvent.PLAYER_CLONE.register((oldPlayer, newPlayer, wonGame) -> {
-			if (!wonGame && !newPlayer.level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) {
+		ServerPlayerEvents.JOIN.register(PomkotsMechs::sendDataPack2Player);
+		ServerPlayerEvents.JOIN.register(MissionManager::onPlayerJoin);
+		ServerPlayerEvents.LEAVE.register(MissionManager::onPlayerQuit);
+		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> MissionManager.onEntityDeath(entity));
+		// 1.20.1 used Architectury PICKUP_ITEM_POST; Fabric has no such event -> mixin/ItemEntityPickupMixin calls this.
+		// MissionManager.onTrackedItemPickedUp(itemEntity)
+		ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) -> {
+			if (!alive && !newPlayer.level().getGameRules().get(GameRules.KEEP_INVENTORY)) {
 				var oldInventory = oldPlayer.getInventory();
 				for (int i = 0; i < oldInventory.getContainerSize(); i++) {
 					var stack = oldInventory.getItem(i);
@@ -1551,20 +1566,32 @@ public class PomkotsMechs {
 			}
 		});
 
-		TickEvent.PLAYER_POST.register((player)->{
-			if (player instanceof ServerPlayer sp && (sp.tickCount % 100) == 0) {
-				ServerBGMTracker.tick(sp);
-			}
-		});
-
-		TickEvent.SERVER_PRE.register(
+		ServerTickEvents.START_SERVER_TICK.register(
 			ArenaManager::tick
 		);
 
-		TickEvent.SERVER_POST.register(
+		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			// was Architectury TickEvent.PLAYER_POST (per player, after its tick)
+			for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+				if ((sp.tickCount % 100) == 0) {
+					ServerBGMTracker.tick(sp);
+				}
+			}
+		});
+		ServerTickEvents.END_SERVER_TICK.register(
 			AssetMigrationManager::tick
 		);
-		TickEvent.SERVER_POST.register(MissionManager::tick);
+		ServerTickEvents.END_SERVER_TICK.register(MissionManager::tick);
+
+		for (var f : PomkotsMechs.class.getFields()) {
+			if (f.getName().startsWith("PACKET_") && f.getType() == String.class) {
+				try {
+					NetworkManager.registerPayloadType(id((String) f.get(null)));
+				} catch (IllegalAccessException e) {
+					throw new IllegalStateException(e);
+				}
+			}
+		}
 	}
 
 	public static void sendDataPack2Player(ServerPlayer player) {
@@ -1690,7 +1717,7 @@ public class PomkotsMechs {
 
 		NetworkManager.registerReceiver(NetworkManager.Side.C2S, PomkotsMechs.id(PACKET_PARTS_WKBNCH_CRAFT), (buf, context) -> {
 			Player p = context.getPlayer();
-			var item = buf.readById(BuiltInRegistries.ITEM);
+			var item = buf.readById(BuiltInRegistries.ITEM::byId);
 
 			if (p instanceof ServerPlayer player && player.containerMenu instanceof PartsWorkbenchMenu menu) {
 				menu.craftItem(item, player);
@@ -1699,7 +1726,7 @@ public class PomkotsMechs {
 
 		NetworkManager.registerReceiver(NetworkManager.Side.C2S, PomkotsMechs.id(PACKET_PARTS_WKBNCH_UPGRADE), (buf, context) -> {
 			Player p = context.getPlayer();
-			var item = buf.readById(BuiltInRegistries.ITEM);
+			var item = buf.readById(BuiltInRegistries.ITEM::byId);
 
 			if (p instanceof ServerPlayer player && player.containerMenu instanceof PartsWorkbenchMenu menu) {
 				menu.upgradeParts(player);
@@ -1999,6 +2026,6 @@ public class PomkotsMechs {
 	}
 
 	public static Path getModRootPath() {
-		return Platform.getMod(MODID).getFilePaths().get(0);
+		return Platform.getModRootPath(MODID);
 	}
 }

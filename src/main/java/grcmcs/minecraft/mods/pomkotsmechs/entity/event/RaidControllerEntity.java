@@ -1,6 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.event;
 
-import dev.architectury.registry.registries.RegistrySupplier;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.RegistrySupplier;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.config.datapack.PomkotsDataPackManager;
 import grcmcs.minecraft.mods.pomkotsmechs.config.datapack.raid.EventDefinition;
@@ -23,7 +23,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
@@ -175,7 +175,7 @@ public class RaidControllerEntity extends LivingEntity {
         return level.getEntitiesOfClass(Player.class, area);
     }
 
-    public static Optional<SoundEvent> getSoundEvent(ResourceLocation id) {
+    public static Optional<SoundEvent> getSoundEvent(Identifier id) {
         return BuiltInRegistries.SOUND_EVENT.getOptional(id);
     }
 
@@ -299,13 +299,13 @@ public class RaidControllerEntity extends LivingEntity {
 
     @Override
     public void tick() {
-        if (this.firstTick && !this.level().isClientSide) {
+        if (this.firstTick && !this.level().isClientSide()) {
             loadSpawnedMobs();
         }
 
         super.tick();
 
-        if (this.level().isClientSide) return;
+        if (this.level().isClientSide()) return;
 
         if (this.tickCount > MAX_LIVING_TICK) {
             PomkotsMechs.LOGGER.info("MAX Tick Count exceeded: {}", this);
@@ -758,7 +758,7 @@ public class RaidControllerEntity extends LivingEntity {
                 && raidDefinition.advancement != null
                 && !raidDefinition.advancement.isEmpty()
                 && raidOwner instanceof Player p) {
-            Utils.completeAdvancement(new ResourceLocation(raidDefinition.advancement), p);
+            Utils.completeAdvancement(Identifier.parse(raidDefinition.advancement), p);
         }
 
         endRaid(victory, "");
@@ -815,7 +815,7 @@ public class RaidControllerEntity extends LivingEntity {
 
     @Override
     public void remove(RemovalReason reason) {
-        if (!level().isClientSide
+        if (!level().isClientSide()
                 && (reason == RemovalReason.DISCARDED || reason == RemovalReason.KILLED)) {
             setBossBarVisibility(false);
             if (raidTargetEntity instanceof RaidObjectiveEntity && raidTargetEntity.isAlive()) {
@@ -863,7 +863,7 @@ public class RaidControllerEntity extends LivingEntity {
     }
 
     private RegistrySupplier<EntityType<?>> getEntityType(String typeId) {
-        ResourceLocation rl = new ResourceLocation(typeId);
+        Identifier rl = Identifier.parse(typeId);
         for (RegistrySupplier<EntityType<?>> entityType : PomkotsMechs.ENTITIES) {
             if (entityType.getId().equals(rl)) return entityType;
         }

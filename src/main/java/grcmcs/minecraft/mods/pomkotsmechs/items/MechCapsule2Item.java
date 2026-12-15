@@ -47,7 +47,7 @@ public class MechCapsule2Item extends Item {
             return InteractionResult.PASS;
         }
 
-        if (!player.level().isClientSide) {
+        if (!player.level().isClientSide()) {
             CompoundTag storedMech = MechCapsuleData.capture(mech);
 
             /*
@@ -93,7 +93,7 @@ public class MechCapsule2Item extends Item {
         }
 
         return InteractionResult.sidedSuccess(
-                player.level().isClientSide
+                player.level().isClientSide()
         );
     }
 
@@ -119,7 +119,7 @@ public class MechCapsule2Item extends Item {
             return InteractionResultHolder.pass(stack);
         }
 
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return InteractionResultHolder.sidedSuccess(
                     stack,
                     true

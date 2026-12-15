@@ -505,7 +505,7 @@ public class ActionWeapon extends Action {
                     }
                 }
 
-                if (world.isClientSide) {
+                if (world.isClientSide()) {
                     mechInterface.playSoundEffect(PomkotsMechs.SE_PILEBUNKER_EVENT.get());
                 }
             }

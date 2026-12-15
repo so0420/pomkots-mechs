@@ -84,7 +84,7 @@ public class RockLargeEntity extends PomkotsThrowableProjectile implements GeoEn
     }
 
     private void explode() {
-        if (this.level().isClientSide) return;
+        if (this.level().isClientSide()) return;
 
         explodeVisual();
         spawnSmallRocks();
@@ -128,7 +128,7 @@ public class RockLargeEntity extends PomkotsThrowableProjectile implements GeoEn
 
     private void createExplosion(Vec3 pos) {
         Level world = level();
-        if (!world.isClientSide) {
+        if (!world.isClientSide()) {
             if (Utils.isBlockDestructionAllowed(shooter)) {
                 Utils.explode(this,  pos.x, pos.y, pos.z, explosionScale, false, Level.ExplosionInteraction.BLOCK, world);
             } else {
@@ -141,7 +141,7 @@ public class RockLargeEntity extends PomkotsThrowableProjectile implements GeoEn
 
     @Override
     public void onClientRemoval() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             addParticles(this.position());
         }
     }

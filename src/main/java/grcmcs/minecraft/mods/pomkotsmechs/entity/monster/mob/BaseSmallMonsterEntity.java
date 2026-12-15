@@ -75,7 +75,7 @@ public abstract class BaseSmallMonsterEntity extends GenericPomkotsMonster {
 
         handleElectricStun();
 
-        if (!level().isClientSide && usesSeparateDamageHitBox()) {
+        if (!level().isClientSide() && usesSeparateDamageHitBox()) {
             ensureDamageHitBox();
         }
     }

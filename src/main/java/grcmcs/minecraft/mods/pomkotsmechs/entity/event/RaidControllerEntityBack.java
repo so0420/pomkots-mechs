@@ -1,6 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.event;
 
-import dev.architectury.registry.registries.RegistrySupplier;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.RegistrySupplier;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.config.datapack.PomkotsDataPackManager;
 import grcmcs.minecraft.mods.pomkotsmechs.config.datapack.raid.EventDefinition;
@@ -23,7 +23,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
@@ -275,13 +275,13 @@ public class RaidControllerEntityBack extends LivingEntity {
 
     @Override
     public void tick() {
-        if (this.firstTick && !this.level().isClientSide) {
+        if (this.firstTick && !this.level().isClientSide()) {
             loadSpawnedMobs();
         }
 
         super.tick();
 
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             return;
         }
 
@@ -496,7 +496,7 @@ public class RaidControllerEntityBack extends LivingEntity {
 
     @Override
     public void remove(RemovalReason removalReason) {
-        if (!level().isClientSide
+        if (!level().isClientSide()
                 && (removalReason == RemovalReason.DISCARDED || removalReason == RemovalReason.KILLED)) {
             this.setBossBarVisibility(false);
             if (this.raidTargetEntity != null && this.raidTargetEntity.isAlive() && (raidTargetEntity instanceof RaidObjectiveEntity)) {
@@ -538,7 +538,7 @@ public class RaidControllerEntityBack extends LivingEntity {
         }
     }
 
-    public static Optional<SoundEvent> getSoundEvent(ResourceLocation id) {
+    public static Optional<SoundEvent> getSoundEvent(Identifier id) {
         return BuiltInRegistries.SOUND_EVENT.getOptional(id);
     }
 
@@ -822,7 +822,7 @@ public class RaidControllerEntityBack extends LivingEntity {
     }
 
     private RegistrySupplier<EntityType<?>> getEntityType(String typeId) {
-        ResourceLocation rl = new ResourceLocation(typeId);
+        Identifier rl = Identifier.parse(typeId);
 
         RegistrySupplier<EntityType<?>> et = null;
         for (RegistrySupplier<EntityType<?>> entityType : PomkotsMechs.ENTITIES) {
