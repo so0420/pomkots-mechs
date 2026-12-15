@@ -6,8 +6,9 @@ import net.minecraft.client.particle.*;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.util.RandomSource;
 
-public class SpiralAttractParticle extends TextureSheetParticle {
+public class SpiralAttractParticle extends SingleQuadParticle {
     private final double baseRadius;
     private final double spiralSpeed;
     private final double attractionStrength;
@@ -16,7 +17,7 @@ public class SpiralAttractParticle extends TextureSheetParticle {
 
     protected SpiralAttractParticle(ClientLevel level, double x, double y, double z,
                                     Entity target, SpriteSet spriteSet) {
-        super(level, x, y, z, 0, 0, 0);
+        super(level, x, y, z, 0, 0, 0, spriteSet.first());
         this.target = target;
         this.baseRadius = 1.5 + this.random.nextDouble() * 0.5;
         this.spiralSpeed = 0.3 + this.random.nextDouble() * 0.2;
@@ -30,8 +31,8 @@ public class SpiralAttractParticle extends TextureSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_OPAQUE;
+    protected SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.OPAQUE;
     }
 
     @Override
@@ -81,7 +82,7 @@ public class SpiralAttractParticle extends TextureSheetParticle {
     }
 
     @Override
-    public int getLightColor(float f) {
+    public int getLightCoords(float f) {
         return 0xF000F0;
     }
 
@@ -93,7 +94,7 @@ public class SpiralAttractParticle extends TextureSheetParticle {
 
         @Override
         public Particle createParticle(SimpleParticleType type, ClientLevel level,
-                                       double x, double y, double z, double dx, double dy, double dz) {
+                                       double x, double y, double z, double dx, double dy, double dz, RandomSource random) {
             // dxにエンティティIDを入れる
             Entity target = Minecraft.getInstance().level.getEntity((int)dx);
             return new SpiralAttractParticle(level, x, y, z, target, spriteSet);

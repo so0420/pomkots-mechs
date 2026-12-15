@@ -4,13 +4,14 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 
-public class ExplosionCore extends TextureSheetParticle {
+public class ExplosionCore extends SingleQuadParticle {
 
     private final SpriteSet spriteSet;
 
     public ExplosionCore(ClientLevel level, double x, double y, double z, double velocityX, double velocityY, double velocityZ, SpriteSet spriteSet) {
-        super(level, x, y, z);
+        super(level, x, y, z, spriteSet.first());
 
         this.spriteSet = spriteSet;
         this.lifetime = 20; // パーティクルの寿命（20ティック＝1秒）
@@ -52,13 +53,13 @@ public class ExplosionCore extends TextureSheetParticle {
     }
 
     @Override
-    public int getLightColor(float f) {
+    public int getLightCoords(float f) {
         return 15728880;
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT; // 半透明のパーティクル
+    protected SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.TRANSLUCENT; // 半透明のパーティクル
     }
 
     public static class Provider implements ParticleProvider<SimpleParticleType> {
@@ -70,7 +71,7 @@ public class ExplosionCore extends TextureSheetParticle {
         }
 
         @Override
-        public Particle createParticle(SimpleParticleType type, ClientLevel world, double x, double y, double z, double velocityX, double velocityY, double velocityZ) {
+        public Particle createParticle(SimpleParticleType type, ClientLevel world, double x, double y, double z, double velocityX, double velocityY, double velocityZ, RandomSource random) {
             ExplosionCore particle = new ExplosionCore(world, x, y, z, velocityX, velocityY, velocityZ, spriteSet);
             return particle;
         }

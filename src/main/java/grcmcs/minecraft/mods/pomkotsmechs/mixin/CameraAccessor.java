@@ -32,4 +32,11 @@ public interface CameraAccessor {
     @Accessor("left")
     Vector3f pomkotsmechs$getLeft();
 
+    // PORT-NOTE(26.3): Camera caches its view matrices; direct rotation writes must mark them dirty like setRotation does.
+    @Accessor("matrixPropertiesDirty")
+    int pomkotsmechs$getDirty();
+
+    @Accessor("matrixPropertiesDirty")
+    void pomkotsmechs$setDirty(int dirty);
+
 }

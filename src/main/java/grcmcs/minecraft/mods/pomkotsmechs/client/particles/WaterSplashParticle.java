@@ -3,15 +3,15 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.particles;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
-import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
-import net.minecraft.client.particle.TextureSheetParticle;
+import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.util.RandomSource;
 
 /**
  * Large white spray that keeps its launch velocity and falls in an arc.
  */
-public class WaterSplashParticle extends TextureSheetParticle {
+public class WaterSplashParticle extends SingleQuadParticle {
     private final SpriteSet spriteSet;
     private final float initialSize;
 
@@ -30,7 +30,7 @@ public class WaterSplashParticle extends TextureSheetParticle {
             double upwardVelocity,
             int minimumLifetime,
             int lifetimeVariation) {
-        super(level, x, y, z);
+        super(level, x, y, z, spriteSet.first());
         this.spriteSet = spriteSet;
 
         // The vanilla dust particle damps the supplied velocity heavily.
@@ -65,8 +65,8 @@ public class WaterSplashParticle extends TextureSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+    protected SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.TRANSLUCENT;
     }
 
     public static class Provider implements ParticleProvider<SimpleParticleType> {
@@ -108,7 +108,7 @@ public class WaterSplashParticle extends TextureSheetParticle {
                 double z,
                 double xSpeed,
                 double ySpeed,
-                double zSpeed) {
+                double zSpeed, RandomSource random) {
             return new WaterSplashParticle(
                     level, x, y, z, xSpeed, ySpeed, zSpeed, this.spriteSet,
                     this.minimumSize, this.sizeVariation,

@@ -46,7 +46,7 @@ public abstract class ElevatorCollisionMixin implements EntityGetter {
                 area.inflate(POMKOTSMECHS_ELEVATOR_QUERY_INFLATION, 2.0D,
                         POMKOTSMECHS_ELEVATOR_QUERY_INFLATION),
                 platform -> !platform.isRemoved()
-                        && platform != entity && platform.canBeCollidedWith()
+                        && platform != entity && platform.canBeCollidedWith(entity)
                         && platform.getBoundingBox().intersects(area)
                         && (entity == null || !platform.isPassengerOfSameVehicle(entity)))) {
             AABB box = elevator.getBoundingBox();

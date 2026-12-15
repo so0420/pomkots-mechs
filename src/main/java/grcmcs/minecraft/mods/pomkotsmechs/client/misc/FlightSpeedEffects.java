@@ -1,16 +1,10 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.misc;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import grcmcs.minecraft.mods.pomkotsmechs.client.hud.HudPipelines;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.Mth;
-import org.joml.Matrix4f;
 
 /** Lightweight, deterministic flight-speed feedback. No particles or post-processing. */
 public final class FlightSpeedEffects {
@@ -20,6 +14,7 @@ public final class FlightSpeedEffects {
     private static float flightBlend;
     private static float verticalDodgeBlend;
     private static long lastHudFrameNanos;
+    private static final HudPipelines.Vertices VERTICES = new HudPipelines.Vertices();
 
     private FlightSpeedEffects() {}
 
@@ -35,7 +30,7 @@ public final class FlightSpeedEffects {
         return boostBlend;
     }
 
-    public static void render(GuiGraphics graphics, Pmvc01Entity mech, float partialTick) {
+    public static void render(GuiGraphicsExtractor graphics, Pmvc01Entity mech, float partialTick) {
         long now = System.nanoTime();
         float elapsed = lastHudFrameNanos == 0 ? 0.0F
                 : Mth.clamp((now - lastHudFrameNanos) / 1_000_000_000.0F, 0.0F, 0.1F);
@@ -54,15 +49,8 @@ public final class FlightSpeedEffects {
         float time = Minecraft.getInstance().level.getGameTime() + partialTick;
         float centerX = width * 0.5F;
         float centerY = height * 0.5F;
-        graphics.flush();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.disableDepthTest();
-        RenderSystem.disableCull();
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferBuilder buffer = Tesselator.getInstance().getBuilder();
-        buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        Matrix4f pose = graphics.pose().last().pose();
+        // PORT-NOTE(26.3): Tesselator + RenderSystem state became one GUI element (translucent POSITION_COLOR quads, no cull).
+        HudPipelines.Vertices buffer = VERTICES;
         for (int i = 0; i < LINE_COUNT; i++) {
             // Keep geometry and speed independent of boostBlend: changing a multiplier of
             // absolute time here caused every streak to jump during acceleration.
@@ -103,30 +91,27 @@ public final class FlightSpeedEffects {
             for (int layer = 0; layer < 2; layer++) {
                 float spread = layer == 0 ? 2.0F : 1.0F;
                 int layerAlpha = layer == 0 ? alpha / 3 : alpha;
-                ribbon(buffer, pose, x0, y0, midX, midY, dirX, dirY,
+                ribbon(buffer, x0, y0, midX, midY, dirX, dirY,
                         widthStart * spread, midWidth * spread,
                         red, green, blue, 0, layerAlpha);
-                ribbon(buffer, pose, midX, midY, x1, y1, dirX, dirY,
+                ribbon(buffer, midX, midY, x1, y1, dirX, dirY,
                         midWidth * spread, widthEnd * spread,
                         red, green, blue, layerAlpha, 0);
             }
         }
-        Tesselator.getInstance().end();
-        RenderSystem.enableCull();
-        RenderSystem.enableDepthTest();
-        RenderSystem.disableBlend();
+        buffer.submit(graphics, HudPipelines.GUI_QUADS_NO_CULL);
     }
 
-    private static void ribbon(BufferBuilder buffer, Matrix4f pose,
+    private static void ribbon(HudPipelines.Vertices buffer,
                                float x0, float y0, float x1, float y1,
                                float dirX, float dirY, float width0, float width1,
                                int red, int green, int blue, int alpha0, int alpha1) {
         float nx = -dirY;
         float ny = dirX;
-        buffer.vertex(pose, x0 + nx * width0, y0 + ny * width0, 0.0F).color(red, green, blue, alpha0).endVertex();
-        buffer.vertex(pose, x0 - nx * width0, y0 - ny * width0, 0.0F).color(red, green, blue, alpha0).endVertex();
-        buffer.vertex(pose, x1 - nx * width1, y1 - ny * width1, 0.0F).color(red, green, blue, alpha1).endVertex();
-        buffer.vertex(pose, x1 + nx * width1, y1 + ny * width1, 0.0F).color(red, green, blue, alpha1).endVertex();
+        buffer.add(x0 + nx * width0, y0 + ny * width0, red, green, blue, alpha0);
+        buffer.add(x0 - nx * width0, y0 - ny * width0, red, green, blue, alpha0);
+        buffer.add(x1 - nx * width1, y1 - ny * width1, red, green, blue, alpha1);
+        buffer.add(x1 + nx * width1, y1 + ny * width1, red, green, blue, alpha1);
     }
 
     private static float hash(int value) {

@@ -1,7 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.hud;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.Mth;
 
 public final class MissionPresentationHud {
@@ -10,10 +10,10 @@ public final class MissionPresentationHud {
     public static final int EXIT_TICKS = 6;
     private MissionPresentationHud() { }
 
-    public void render(GuiGraphics graphics, float partialTick) {
+    public void render(GuiGraphicsExtractor graphics, float partialTick) {
         var snapshot = MissionHudManager.presentation(partialTick);
         Minecraft mc = Minecraft.getInstance();
-        if (mc.options.hideGui || snapshot == null || snapshot.flicker()) return;
+        if (mc.gui.hud.isHidden() || snapshot == null || snapshot.flicker()) return;
         float alpha = Mth.clamp(snapshot.alpha(), 0, 1);
         int width = Math.min(430, graphics.guiWidth() - 24);
         int height = 64;
@@ -21,17 +21,17 @@ public final class MissionPresentationHud {
         int y = (graphics.guiHeight() - height) / 2;
         int openHeight = Math.max(1, Math.round(height * alpha));
         int top = y + (height - openHeight) / 2;
-        graphics.pose().pushPose();
-        graphics.pose().translate(0, 0, 1200);
+        graphics.pose().pushMatrix();
+        // PORT-NOTE(26.3): the GUI pose is 2D; the old Z=1200 layering comes from the HUD element order (registered last).
         graphics.enableScissor(x, top, x + width, top + openHeight);
         graphics.fill(x, y, x + width, y + height, Mth.clamp(Math.round(alpha * 175), 0, 255) << 24 | 0x08151D);
         int titleWidth = mc.font.width(snapshot.value().title());
-        graphics.drawString(mc.font, snapshot.value().title(), x + (width - titleWidth) / 2, y + 17,
-                Mth.clamp(Math.round(alpha * 255), 0, 255) << 24 | 0x55DDF5, false);
+        graphics.text(mc.font, snapshot.value().title(), x + (width - titleWidth) / 2, y + 17,
+                HudTextColor.legacy(Mth.clamp(Math.round(alpha * 255), 0, 255) << 24 | 0x55DDF5), false);
         int messageWidth = mc.font.width(snapshot.value().message());
-        graphics.drawString(mc.font, snapshot.value().message(), x + (width - messageWidth) / 2, y + 35,
-                Mth.clamp(Math.round(alpha * 255), 0, 255) << 24 | 0xFFFFFF, false);
+        graphics.text(mc.font, snapshot.value().message(), x + (width - messageWidth) / 2, y + 35,
+                HudTextColor.legacy(Mth.clamp(Math.round(alpha * 255), 0, 255) << 24 | 0xFFFFFF), false);
         graphics.disableScissor();
-        graphics.pose().popPose();
+        graphics.pose().popMatrix();
     }
 }

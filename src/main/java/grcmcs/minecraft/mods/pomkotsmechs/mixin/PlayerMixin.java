@@ -1,24 +1,22 @@
 package grcmcs.minecraft.mods.pomkotsmechs.mixin;
 
-import com.google.common.collect.ImmutableList;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
-import net.minecraft.core.NonNullList;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.gamerules.GameRules;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-
-import java.util.List;
 
 @Mixin(Player.class)
 public abstract class PlayerMixin extends LivingEntity {
@@ -29,24 +27,24 @@ public abstract class PlayerMixin extends LivingEntity {
     }
 
     @Inject(method = "dropEquipment", cancellable = true, at = @At("HEAD"))
-    private void onDropEquipment(CallbackInfo ci) {
-        super.dropEquipment();
+    private void onDropEquipment(ServerLevel level, CallbackInfo ci) {
+        super.dropEquipment(level);
 
-        Player entity = (Player) (Object) this;
-
-        if (!entity.level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) {
+        if (!level.getGameRules().get(GameRules.KEEP_INVENTORY)) {
             var inv = getInventory();
             this.destroyVanishingCursedItems(inv);
 
-            List<NonNullList<ItemStack>> invItems = ImmutableList.of(inv.items, inv.armor, inv.offhand);
-
-            for (List<ItemStack> invItem : invItems) {
-                for (int i = 0; i < invItem.size(); i++) {
-                    ItemStack itemStack = invItem.get(i);
-                    if (!itemStack.isEmpty() && isDropTarget(itemStack)) {
-                        inv.player.drop(itemStack, true, false);
-                        invItem.set(i, ItemStack.EMPTY);
+            // PORT-NOTE(26.3): Inventory.items/armor/offhand are no longer public lists; armor and offhand live in the
+            // entity equipment. Walking every inventory slot covers main + armor + offhand (body/saddle are always empty
+            // for players), and createItemStackToDrop(randomly) + addFreshEntity is the old drop(stack, true, false).
+            for (int i = 0; i < inv.getContainerSize(); i++) {
+                ItemStack itemStack = inv.getItem(i);
+                if (!itemStack.isEmpty() && isDropTarget(itemStack)) {
+                    ItemEntity drop = inv.player.createItemStackToDrop(itemStack, true, false);
+                    if (drop != null) {
+                        level.addFreshEntity(drop);
                     }
+                    inv.setItem(i, ItemStack.EMPTY);
                 }
             }
         }
@@ -61,7 +59,7 @@ public abstract class PlayerMixin extends LivingEntity {
     protected void destroyVanishingCursedItems(Inventory inventory) {
         for(int i = 0; i < inventory.getContainerSize(); ++i) {
             ItemStack itemStack = inventory.getItem(i);
-            if (!itemStack.isEmpty() && EnchantmentHelper.hasVanishingCurse(itemStack)) {
+            if (!itemStack.isEmpty() && EnchantmentHelper.has(itemStack, EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP)) {
                 inventory.removeItemNoUpdate(i);
             }
         }

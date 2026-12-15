@@ -1,7 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.hud;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.Mth;
 
 /** Client-only, full-screen warning-light effect used by mission events. */
@@ -34,9 +34,9 @@ public final class MissionAlertOverlay {
         if (++elapsedTicks >= durationTicks) active = false;
     }
 
-    public void render(GuiGraphics graphics, float partialTick) {
+    public void render(GuiGraphicsExtractor graphics, float partialTick) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (!active || minecraft.options.hideGui) return;
+        if (!active || minecraft.gui.hud.isHidden()) return;
 
         float time = Math.min(durationTicks, elapsedTicks + partialTick);
         float pulse = 0.5F - 0.5F * Mth.cos((float) (Math.PI * 2.0D * time / periodTicks));
@@ -50,11 +50,9 @@ public final class MissionAlertOverlay {
         int alpha = Mth.clamp(Math.round(255.0F * maxAlpha * pulse * envelope), 0, 255);
         if (alpha == 0) return;
 
-        graphics.pose().pushPose();
         // Keep the warning tint above ordinary HUD elements but below the
         // radio (Z=1000) and mission presentation (Z=1200).
-        graphics.pose().translate(0.0F, 0.0F, 900.0F);
+        // PORT-NOTE(26.3): the GUI pose is 2D; that layering now comes from the HUD element registration order.
         graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), alpha << 24 | colorRgb);
-        graphics.pose().popPose();
     }
 }

@@ -1,13 +1,13 @@
 package grcmcs.minecraft.mods.pomkotsmechs.mixin;
 
-import com.mojang.blaze3d.audio.OggAudioStream;
 import grcmcs.minecraft.mods.pomkotsmechs.util.CryptoUtil;
-import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.sounds.AudioStream;
+import net.minecraft.client.sounds.JOrbisAudioStream;
 import net.minecraft.client.sounds.LoopingAudioStream;
 import net.minecraft.client.sounds.SoundBufferLibrary;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -46,9 +46,10 @@ public class SoundBufferLibraryMixin {
 
                 InputStream decrypted = CryptoUtil.decrypt(dat);
 
+                // PORT-NOTE(26.3): OggAudioStream was replaced by JOrbisAudioStream in vanilla.
                 return loop
-                        ? new LoopingAudioStream(OggAudioStream::new, decrypted)
-                        : new OggAudioStream(decrypted);
+                        ? new LoopingAudioStream(JOrbisAudioStream::new, decrypted)
+                        : new JOrbisAudioStream(decrypted);
 
             } catch (IOException e) {
                 throw new CompletionException(e);

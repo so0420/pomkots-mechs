@@ -54,7 +54,7 @@ public final class ClientElevatorRider {
             return;
         }
 
-        if (player.input.jumping) {
+        if (player.input.keyPresses.jump()) {
             SUPPORTED_LAST_TICK.remove(elevator);
             FALLING_TOWARD_PLATFORM.put(elevator, false);
             return;
@@ -97,7 +97,7 @@ public final class ClientElevatorRider {
         int ticks = STOP_SETTLE_TICKS.getOrDefault(elevator, 0);
         if (ticks <= 0) return false;
         STOP_SETTLE_TICKS.put(elevator, ticks - 1);
-        if (!isOnPlatform(player, elevator) || player.input.jumping) return true;
+        if (!isOnPlatform(player, elevator) || player.input.keyPresses.jump()) return true;
 
         landOnce(player, elevator);
         return true;
@@ -105,7 +105,7 @@ public final class ClientElevatorRider {
 
     private static void landOnce(LocalPlayer player, GenericElevatorEntity elevator) {
         double correction = elevator.getBoundingBox().maxY - player.getY();
-        if (correction <= 1.0E-5D || player.input.jumping
+        if (correction <= 1.0E-5D || player.input.keyPresses.jump()
                 || !overlapsPlatform(player, elevator)
                 || !player.level().noCollision(player, player.getBoundingBox().move(0, correction, 0).deflate(0.001D))) return;
         player.setPos(player.getX(), elevator.getBoundingBox().maxY, player.getZ());
@@ -117,7 +117,7 @@ public final class ClientElevatorRider {
 
     private static void stabilizeOnGroundedPlatform(LocalPlayer player, GenericElevatorEntity elevator) {
         if (!elevator.isStoppedOnGround()
-                || player.input.jumping
+                || player.input.keyPresses.jump()
                 || !isOnPlatform(player, elevator)) return;
         landOnce(player, elevator);
     }

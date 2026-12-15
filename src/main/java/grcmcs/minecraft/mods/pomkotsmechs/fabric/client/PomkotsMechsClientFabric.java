@@ -2,7 +2,6 @@ package grcmcs.minecraft.mods.pomkotsmechs.fabric.client;
 
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechsClient;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.impl.resource.loader.ModResourcePackCreator;
 
 public final class PomkotsMechsClientFabric implements ClientModInitializer {
     @Override

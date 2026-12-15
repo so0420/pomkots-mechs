@@ -478,10 +478,10 @@ public class TargetLocker {
     }
 
     private boolean isInLockonTraceRange(Entity ent, float cosineThreshold) {
-        Camera cam = minecraft.gameRenderer.getMainCamera();
+        Camera cam = minecraft.gameRenderer.mainCamera();
 
-        Vec3 playerToEnemy = ent.position().subtract(cam.getPosition()).normalize();
-        Vec3 playerLookDirection = new Vec3(cam.getLookVector().normalize());
+        Vec3 playerToEnemy = ent.position().subtract(cam.position()).normalize();
+        Vec3 playerLookDirection = new Vec3(cam.forwardVector()).normalize();
 
         double dotProduct = playerToEnemy.dot(playerLookDirection);
 
@@ -523,7 +523,7 @@ public class TargetLocker {
     // ロックオンターゲットの取得を色々試した残骸。いつか使うかもしんないので取っておく
 
     private Entity getCrossHairTargetFromPick() {
-        HitResult hit = minecraft.gameRenderer.getMainCamera().getEntity().pick(1000, 1.0F, true);
+        HitResult hit = minecraft.gameRenderer.mainCamera().entity().pick(1000, 1.0F, true);
         if (hit.getType() == HitResult.Type.ENTITY) {
             EntityHitResult entityHit = (EntityHitResult) hit;
             Entity entity = entityHit.getEntity();
@@ -575,7 +575,7 @@ public class TargetLocker {
 
             double h = vec3.distanceToSqr(vec34);
             if (bl && h > 9.0) {
-                hitResult = BlockHitResult.miss(vec34, Direction.getNearest(vec32.x, vec32.y, vec32.z), BlockPos.containing(vec34));
+                hitResult = BlockHitResult.miss(vec34, Direction.getApproximateNearest(vec32.x, vec32.y, vec32.z), BlockPos.containing(vec34));
             } else if (h < e || hitResult == null) {
                 hitResult = entityHitResult;
                 if (entity2 instanceof LivingEntity || entity2 instanceof ItemFrame) {

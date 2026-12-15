@@ -41,10 +41,10 @@ public class TargetFinder {
 
     public LivingEntity findTargetEntity(Player player) {
         double maxDistance = getLockDistance(player);
-        Camera cam = minecraft.gameRenderer.getMainCamera();
+        Camera cam = minecraft.gameRenderer.mainCamera();
         List<LivingEntity> candidates = getEntitiesInViewDirection(cam, player, maxDistance);
-        Vec3 cameraPos = cam.getPosition();
-        Vec3 lookDirection = new Vec3(cam.getLookVector()).normalize();
+        Vec3 cameraPos = cam.position();
+        Vec3 lookDirection = new Vec3(cam.forwardVector()).normalize();
         List<ScoredCandidate> rankedCandidates = new ArrayList<>(candidates.size());
 
         // Perform cheap distance and angle checks before any block ray cast.
@@ -83,8 +83,8 @@ public class TargetFinder {
     private List<LivingEntity> getEntitiesInViewDirection(Camera cam, Player player, double maxDistance) {
         Level level = player.level();
 
-        Vec3 eyePos = cam.getPosition();
-        Vec3 lookDirection = new Vec3(cam.getLookVector());
+        Vec3 eyePos = cam.position();
+        Vec3 lookDirection = new Vec3(cam.forwardVector());
 
         double searchWidth = maxDistance * Math.tan(Math.toRadians(viewAngle / 2.0)) * 2.2; // 少し余裕を持たせる
         AABB roughBox = createDirectionalAABB(eyePos, lookDirection, maxDistance, searchWidth);
@@ -137,8 +137,8 @@ public class TargetFinder {
     }
 
     private boolean isInLockonTraceRange(Camera cam, Entity ent, float cosineThreshold) {
-        Vec3 playerToEnemy = ent.position().subtract(cam.getPosition()).normalize();
-        Vec3 playerLookDirection = new Vec3(cam.getLookVector().normalize());
+        Vec3 playerToEnemy = ent.position().subtract(cam.position()).normalize();
+        Vec3 playerLookDirection = new Vec3(cam.forwardVector()).normalize();
 
         double dotProduct = playerToEnemy.dot(playerLookDirection);
 

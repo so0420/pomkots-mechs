@@ -18,7 +18,7 @@ public class PlacementPreviewEntityManager {
                 PomkotsMechs.PLACEMENT_PREVIEW.get(),
                 level
         );
-        preview.setPos(Minecraft.getInstance().cameraEntity.position());
+        preview.setPos(Minecraft.getInstance().getCameraEntity().position());
         level.addFreshEntity(preview);
     }
 
@@ -36,7 +36,7 @@ public class PlacementPreviewEntityManager {
         if (!(hit instanceof BlockHitResult bhr)) return;
 
 
-        Vec3 pos = bhr.getBlockPos().getCenter();
+        Vec3 pos = Vec3.atCenterOf(bhr.getBlockPos());
         preview.setPos(pos.x, pos.y, pos.z);
 
         // 視点に追従

@@ -1,26 +1,21 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.hud;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import grcmcs.minecraft.mods.pomkotsmechs.radio.RadioPortraitType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
-import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
-import com.mojang.math.Axis;
-import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -51,22 +46,21 @@ public final class RadioCommunicationHud {
     private static final int OPENING_EDGE_RGB = 0xEAF4FF;
     private static final int OPENING_EDGE_ALPHA = 255;
 
-    private PlayerModel<LivingEntity> playerModel;
-    private PlayerModel<LivingEntity> slimPlayerModel;
+    private PlayerModel playerModel;
+    private PlayerModel slimPlayerModel;
     private final Map<net.minecraft.resources.Identifier, LivingEntity> portraitEntities = new HashMap<>();
 
     private RadioCommunicationHud() {
     }
 
-    public void renderHud(GuiGraphics graphics, float partialTick) {
+    public void renderHud(GuiGraphicsExtractor graphics, float partialTick) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.options.hideGui || minecraft.player == null) return;
+        if (minecraft.gui.hud.isHidden() || minecraft.player == null) return;
         RadioCommunicationManager.Snapshot snapshot = RadioCommunicationManager.snapshot(partialTick);
         if (snapshot == null || snapshot.flicker()) return;
 
-        graphics.pose().pushPose();
-        graphics.pose().translate(0.0F, 0.0F, 1000.0F);
-        RenderSystem.disableDepthTest();
+        // PORT-NOTE(26.3): the GUI pose is 2D and has no depth test toggle; the old Z=1000 layering comes from the HUD
+        // element registration order.
 
         int panelWidth = Math.min(MAX_WIDTH, graphics.guiWidth() - 24);
         int x = (graphics.guiWidth() - panelWidth) / 2;
@@ -104,12 +98,10 @@ public final class RadioCommunicationHud {
                     edgeAlpha << 24 | OPENING_EDGE_RGB);
         }
 
-        RenderSystem.enableDepthTest();
-        graphics.pose().popPose();
     }
 
     private void drawPortrait(
-            GuiGraphics graphics,
+            GuiGraphicsExtractor graphics,
             RadioCommunicationManager.Snapshot snapshot,
             int x,
             int y,
@@ -120,7 +112,7 @@ public final class RadioCommunicationHud {
                 backgroundAlpha << 24 | PORTRAIT_BACKGROUND_RGB);
 
         // Keep enlarged player/GeckoLib models inside the 64 x 64 portrait.
-        // GuiGraphics maintains a scissor stack, so this is nested inside the
+        // GuiGraphicsExtractor maintains a scissor stack, so this is nested inside the
         // radio panel's existing opening-animation scissor.
         graphics.enableScissor(x, y, x + PORTRAIT_SIZE, y + PORTRAIT_SIZE);
         try {
@@ -133,70 +125,40 @@ public final class RadioCommunicationHud {
                 return;
             }
 
-            RenderSystem.enableBlend();
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, snapshot.panelAlpha());
-            graphics.blit(snapshot.message().portrait().texture(), x, y, 0.0F, 0.0F,
-                    PORTRAIT_SIZE, PORTRAIT_SIZE, PORTRAIT_SIZE, PORTRAIT_SIZE);
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-            RenderSystem.disableBlend();
+            graphics.blit(RenderPipelines.GUI_TEXTURED, snapshot.message().portrait().texture(), x, y, 0.0F, 0.0F,
+                    PORTRAIT_SIZE, PORTRAIT_SIZE, PORTRAIT_SIZE, PORTRAIT_SIZE, ARGB.white(snapshot.panelAlpha()));
         } finally {
             graphics.disableScissor();
         }
     }
 
     private void drawPlayerModelPortrait(
-            GuiGraphics graphics,
+            GuiGraphicsExtractor graphics,
             RadioCommunicationManager.Snapshot snapshot,
             int x,
             int y
     ) {
         Minecraft minecraft = Minecraft.getInstance();
-        PlayerModel<LivingEntity> model = getPlayerModel(
+        PlayerModel model = getPlayerModel(
                 minecraft, snapshot.message().portrait().slimPlayerModel());
         float alpha = Mth.clamp(snapshot.panelAlpha(), 0.0F, 1.0F);
         float modelScale = 36.0F * Math.max(0.1F, snapshot.message().portrait().scale());
 
-        resetPlayerModel(model);
-        model.head.xRot = snapshot.message().portrait().pitch() * Mth.DEG_TO_RAD;
-        model.hat.copyFrom(model.head);
-        model.leftArm.zRot = -0.08F;
-        model.rightArm.zRot = 0.08F;
-        model.leftLeg.visible = false;
-        model.rightLeg.visible = false;
-
-        PoseStack pose = graphics.pose();
-        pose.pushPose();
-        pose.translate(x + PORTRAIT_SIZE / 2.0F, y + PORTRAIT_SIZE / 2.0F, 100.0F);
-        pose.scale(modelScale, modelScale, -modelScale);
-        pose.mulPose(Axis.YP.rotationDegrees(snapshot.message().portrait().yaw()));
-
-        Lighting.setupForEntityInInventory();
-        RenderSystem.setShaderLights(
-                new Vector3f(-0.35F, -0.45F, 1.0F).normalize(),
-                new Vector3f(0.45F, 0.15F, 0.75F).normalize()
-        );
-        RenderSystem.enableDepthTest();
-        VertexConsumer consumer = graphics.bufferSource().getBuffer(
-                RenderType.entityTranslucent(snapshot.message().portrait().texture())
-        );
-        model.renderToBuffer(
-                pose,
-                consumer,
-                15728880,
-                OverlayTexture.NO_OVERLAY,
-                1.0F,
-                1.0F,
-                1.0F,
-                alpha
-        );
-        graphics.flush();
-        RenderSystem.disableDepthTest();
-        Lighting.setupFor3DItems();
-        pose.popPose();
+        // PORT-NOTE(26.3): posing (reset, head pitch, arms, hidden legs) and the translucent draw moved into
+        // RadioPlayerPortraitRenderer (picture-in-picture over the 64 x 64 portrait).
+        graphics.guiRenderState.addPicturesInPictureState(new RadioPlayerPortraitRenderer.State(
+                model,
+                snapshot.message().portrait().texture(),
+                snapshot.message().portrait().yaw(),
+                snapshot.message().portrait().pitch(),
+                alpha,
+                x, y, x + PORTRAIT_SIZE, y + PORTRAIT_SIZE,
+                modelScale,
+                graphics.scissorStack.peek()));
     }
 
     private void drawEntityModelPortrait(
-            GuiGraphics graphics,
+            GuiGraphicsExtractor graphics,
             RadioCommunicationManager.Snapshot snapshot,
             int x,
             int y,
@@ -209,7 +171,7 @@ public final class RadioCommunicationHud {
         LivingEntity entity = portraitEntities.get(portrait.entityType());
         if (entity == null || entity.level() != minecraft.level) {
             Entity created = BuiltInRegistries.ENTITY_TYPE.getOptional(portrait.entityType())
-                    .map(type -> type.create(minecraft.level))
+                    .map(type -> type.create(minecraft.level, EntitySpawnReason.LOAD))
                     .orElse(null);
             if (!(created instanceof LivingEntity living)) return;
             entity = living;
@@ -228,6 +190,8 @@ public final class RadioCommunicationHud {
         int renderY = Math.round(baseY + portrait.offsetY());
         renderEntityPortrait(
                 graphics,
+                x,
+                y,
                 renderX,
                 renderY,
                 scale,
@@ -239,7 +203,9 @@ public final class RadioCommunicationHud {
     }
 
     private static void renderEntityPortrait(
-            GuiGraphics graphics,
+            GuiGraphicsExtractor graphics,
+            int portraitX,
+            int portraitY,
             int x,
             int y,
             float scale,
@@ -248,14 +214,16 @@ public final class RadioCommunicationHud {
             float partialTick,
             LivingEntity entity
     ) {
-        PoseStack pose = graphics.pose();
-        pose.pushPose();
-        pose.translate(x, y, 100.0F);
-        pose.mulPoseMatrix(new Matrix4f().scaling(scale, scale, -scale));
+        // PORT-NOTE(26.3): the entity is drawn through GuiGraphicsExtractor.entity (picture-in-picture over the portrait).
+        // The PiP is centred on the portrait and scales by (s, s, -s) like the old pose, so the old origin (x, y) becomes a
+        // translation in model units before the same Z(180deg) X(pitch) rotation.
         Quaternionf rotation = new Quaternionf()
                 .rotateZ((float) Math.PI)
                 .rotateX(pitch * Mth.DEG_TO_RAD);
-        pose.mulPose(rotation);
+        Vector3f translation = new Vector3f(
+                (x - (portraitX + PORTRAIT_SIZE / 2.0F)) / scale,
+                (y - (portraitY + PORTRAIT_SIZE / 2.0F)) / scale,
+                0.0F);
 
         float oldBodyYaw = entity.yBodyRot;
         float oldBodyYawO = entity.yBodyRotO;
@@ -275,15 +243,12 @@ public final class RadioCommunicationHud {
         entity.yHeadRot = entity.getYRot();
         entity.yHeadRotO = entity.getYRot();
 
-        Lighting.setupForEntityInInventory();
         EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
-        dispatcher.setRenderShadow(false);
-        RenderSystem.runAsFancy(() -> dispatcher.render(
-                entity, 0.0D, 0.0D, 0.0D, 0.0F, partialTick,
-                pose, graphics.bufferSource(), 15728880));
-        graphics.flush();
-        dispatcher.setRenderShadow(true);
-        Lighting.setupFor3DItems();
+        EntityRenderState renderState = dispatcher.extractEntity(entity, partialTick);
+        // was dispatcher.setRenderShadow(false)
+        renderState.shadowPieces.clear();
+        graphics.entity(renderState, scale, translation, rotation, null,
+                portraitX, portraitY, portraitX + PORTRAIT_SIZE, portraitY + PORTRAIT_SIZE);
 
         entity.yBodyRot = oldBodyYaw;
         entity.yBodyRotO = oldBodyYawO;
@@ -293,52 +258,35 @@ public final class RadioCommunicationHud {
         entity.xRotO = oldPitchO;
         entity.yHeadRot = oldHeadYaw;
         entity.yHeadRotO = oldHeadYawO;
-        pose.popPose();
     }
 
-    private PlayerModel<LivingEntity> getPlayerModel(Minecraft minecraft, boolean slim) {
+    private PlayerModel getPlayerModel(Minecraft minecraft, boolean slim) {
         if (slim) {
             if (slimPlayerModel == null) {
-                slimPlayerModel = new PlayerModel<>(
+                slimPlayerModel = new PlayerModel(
                         minecraft.getEntityModels().bakeLayer(ModelLayers.PLAYER_SLIM), true);
             }
             return slimPlayerModel;
         }
         if (playerModel == null) {
-            playerModel = new PlayerModel<>(
+            playerModel = new PlayerModel(
                     minecraft.getEntityModels().bakeLayer(ModelLayers.PLAYER), false);
         }
         return playerModel;
     }
 
-    private static void resetPlayerModel(PlayerModel<LivingEntity> model) {
-        ModelPart[] parts = {
-                model.head, model.hat, model.body,
-                model.leftArm, model.rightArm, model.leftLeg, model.rightLeg,
-                model.jacket, model.leftSleeve, model.rightSleeve,
-                model.leftPants, model.rightPants
-        };
-        for (ModelPart part : parts) {
-            part.resetPose();
-        }
-        model.setAllVisible(true);
-        model.crouching = false;
-        model.young = false;
-        model.attackTime = 0.0F;
-    }
-
-    private void drawText(GuiGraphics graphics, RadioCommunicationManager.Snapshot snapshot,
+    private void drawText(GuiGraphicsExtractor graphics, RadioCommunicationManager.Snapshot snapshot,
                           int x, int y, int width) {
         Font font = Minecraft.getInstance().font;
         int speakerAlpha = Mth.clamp(Math.round(snapshot.panelAlpha() * 255.0F), 0, 255);
         int textAlpha = Mth.clamp(Math.round(snapshot.textAlpha() * 255.0F), 0, 255);
         if (speakerAlpha < 4 || textAlpha < 4) return;
 
-        graphics.drawString(font, snapshot.message().speaker(), x, y,
+        graphics.text(font, snapshot.message().speaker(), x, y,
                 speakerAlpha << 24 | 0x55DDF5, false);
         List<FormattedCharSequence> lines = font.split(snapshot.text().text(), width);
         for (int i = 0; i < lines.size() && i < 5; i++) {
-            graphics.drawString(font, lines.get(i), x, y + 16 + i * 10,
+            graphics.text(font, lines.get(i), x, y + 16 + i * 10,
                     textAlpha << 24 | 0xFFFFFF, false);
         }
     }

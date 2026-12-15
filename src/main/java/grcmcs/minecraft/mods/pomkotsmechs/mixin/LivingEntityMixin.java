@@ -2,10 +2,13 @@ package grcmcs.minecraft.mods.pomkotsmechs.mixin;
 
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.BaseBossEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -15,8 +18,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(LivingEntity.class)
 public class LivingEntityMixin {
 
-    @Inject(method = "hurt", at = @At("HEAD"), cancellable = true)
-    public void onHurt(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
+    // PORT-NOTE(26.3): LivingEntity.hurt is now hurtServer (the old hurt returned false on the client anyway).
+    @Inject(method = "hurtServer", at = @At("HEAD"), cancellable = true)
+    public void onHurt(ServerLevel level, DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         LivingEntity livingEntity = (LivingEntity) (Object) this;
 
         if (livingEntity instanceof Player player) {
@@ -27,7 +31,7 @@ public class LivingEntityMixin {
     }
 
     @Inject(method = "shouldDropLoot", at = @At("HEAD"), cancellable = true)
-    private void pomkotsmechs$suppressMissionMobLoot(CallbackInfoReturnable<Boolean> cir) {
+    private void pomkotsmechs$suppressMissionMobLoot(ServerLevel level, CallbackInfoReturnable<Boolean> cir) {
         LivingEntity entity = (LivingEntity) (Object) this;
         if (pomkotsmechs$isMissionNonBossEnemy(entity)) {
             cir.setReturnValue(false);
@@ -41,6 +45,7 @@ public class LivingEntityMixin {
      */
     @Inject(method = "dropAllDeathLoot", at = @At("HEAD"), cancellable = true)
     private void pomkotsmechs$suppressMissionMobDeathDrops(
+            ServerLevel level,
             DamageSource damageSource,
             CallbackInfo ci) {
         LivingEntity entity = (LivingEntity) (Object) this;
@@ -60,7 +65,7 @@ public class LivingEntityMixin {
 
     /** Final guard for Forge's experience-drop hook. */
     @Inject(method = "dropExperience", at = @At("HEAD"), cancellable = true)
-    private void pomkotsmechs$suppressMissionMobExperienceDrop(CallbackInfo ci) {
+    private void pomkotsmechs$suppressMissionMobExperienceDrop(ServerLevel level, @Nullable Entity killer, CallbackInfo ci) {
         LivingEntity entity = (LivingEntity) (Object) this;
         if (pomkotsmechs$isMissionNonBossEnemy(entity)) {
             ci.cancel();
@@ -70,6 +75,6 @@ public class LivingEntityMixin {
     private static boolean pomkotsmechs$isMissionNonBossEnemy(LivingEntity entity) {
         return entity instanceof Enemy
                 && !(entity instanceof BaseBossEntity)
-                && entity.getTags().stream().anyMatch(tag -> tag.startsWith("pomkots_mission:"));
+                && entity.entityTags().stream().anyMatch(tag -> tag.startsWith("pomkots_mission:"));
     }
 }

@@ -1,14 +1,9 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.hud;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.misc.MissionMarkerEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.GenericPomkotsMonster;
 import grcmcs.minecraft.mods.pomkotsmechs.cutscene.CutsceneCameraEntity;
@@ -16,8 +11,6 @@ import grcmcs.minecraft.mods.pomkotsmechs.misc.arena.core.ArenaCameraEntity;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix4f;
-import org.lwjgl.opengl.GL11;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -33,30 +26,30 @@ public final class MissionTargetMarkerHud {
     private static final float POMKOTS_MONSTER_EXTRA_HEIGHT = 1.5F;
     private static final float POSITION_SMOOTHING = 0.28F;
     private static final Map<UUID, ScreenPoint> LAST_POSITIONS = new HashMap<>();
+    private static final HudPipelines.Vertices VERTICES = new HudPipelines.Vertices();
 
     private MissionTargetMarkerHud() { }
 
-    public void render(GuiGraphics graphics, float partialTick) {
+    public void render(GuiGraphicsExtractor graphics, float partialTick) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.options.hideGui || mc.level == null || mc.player == null) return;
+        if (mc.gui.hud.isHidden() || mc.level == null || mc.player == null) return;
 
-        Camera camera = mc.gameRenderer.getMainCamera();
-        if (camera.getEntity() instanceof CutsceneCameraEntity
-                || camera.getEntity() instanceof ArenaCameraEntity) return;
-        Vec3 cameraPos = camera.getPosition();
-        Vec3 forward = new Vec3(camera.getLookVector()).normalize();
-        Vec3 up = new Vec3(camera.getUpVector()).normalize();
-        Vec3 left = new Vec3(camera.getLeftVector()).normalize();
+        Camera camera = mc.gameRenderer.mainCamera();
+        if (camera.entity() instanceof CutsceneCameraEntity
+                || camera.entity() instanceof ArenaCameraEntity) return;
+        Vec3 cameraPos = camera.position();
+        Vec3 forward = new Vec3(camera.forwardVector()).normalize();
+        Vec3 up = new Vec3(camera.upVector()).normalize();
+        Vec3 left = new Vec3(camera.leftVector()).normalize();
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
         double fov = mc.options.fov().get();
         double focal = height * 0.5D / Math.tan(Math.toRadians(fov) * 0.5D);
 
-        graphics.pose().pushPose();
-        graphics.pose().translate(0.0F, 0.0F, 700.0F);
+        // PORT-NOTE(26.3): the GUI pose is 2D; the old Z=700 layering comes from the HUD element registration order.
         Set<UUID> visibleMarkers = new HashSet<>();
         for (MissionTargetMarkerManager.Marker marker : MissionTargetMarkerManager.markers()) {
-            if (!marker.dimension().equals(mc.level.dimension().location())) continue;
+            if (!marker.dimension().equals(mc.level.dimension().identifier())) continue;
             Entity markerEntity = mc.level.getEntity(marker.entityId());
             if (markerEntity instanceof CutsceneCameraEntity) continue;
             visibleMarkers.add(marker.uuid());
@@ -95,10 +88,9 @@ public final class MissionTargetMarkerHud {
                     ? (float) Math.atan2(point.y() - height * 0.5F, point.x() - width * 0.5F)
                         - Mth.HALF_PI
                     : 0.0F;
-            drawGlowTriangle(graphics.pose().last().pose(), point.x(), point.y(), rotation, marker.hostile());
+            drawGlowTriangle(graphics, point.x(), point.y(), rotation, marker.hostile());
         }
         LAST_POSITIONS.keySet().retainAll(visibleMarkers);
-        graphics.pose().popPose();
     }
 
     private static ScreenPoint edgeIntersection(int width, int height, double dx, double dy,
@@ -166,43 +158,35 @@ public final class MissionTargetMarkerHud {
         return marker.height();
     }
 
-    private static void drawGlowTriangle(Matrix4f pose, float x, float y, float rotation, boolean hostile) {
+    // PORT-NOTE(26.3): the blendFunc(SRC_ALPHA, ONE) / defaultBlendFunc switches and the disabled cull/depth test are
+    // now the HudPipelines triangle pipelines; each triangle is still its own draw, in the same order.
+    private static void drawGlowTriangle(GuiGraphicsExtractor graphics, float x, float y, float rotation, boolean hostile) {
         int r = hostile ? 210 : 0;
         int g = hostile ? 4 : 210;
         int b = hostile ? 2 : 105;
-        RenderSystem.disableDepthTest();
-        RenderSystem.disableCull();
-        RenderSystem.enableBlend();
-        RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        triangle(pose, x, y, CORE_SIZE * 2.2F, rotation, r, g, b, hostile ? 22 : 42);
-        triangle(pose, x, y, CORE_SIZE * 1.55F, rotation, r, g, b, hostile ? 48 : 82);
+        triangle(graphics, HudPipelines.GUI_TRIANGLES_GLOW, x, y, CORE_SIZE * 2.2F, rotation, r, g, b, hostile ? 22 : 42);
+        triangle(graphics, HudPipelines.GUI_TRIANGLES_GLOW, x, y, CORE_SIZE * 1.55F, rotation, r, g, b, hostile ? 48 : 82);
         // 芯は通常のアルファ合成に戻し、明るい背景でも色が白く抜けないようにする。
-        RenderSystem.defaultBlendFunc();
-        triangle(pose, x, y, CORE_SIZE, rotation, r, g, b, 255);
-        RenderSystem.disableBlend();
-        RenderSystem.enableCull();
-        RenderSystem.enableDepthTest();
+        triangle(graphics, HudPipelines.GUI_TRIANGLES, x, y, CORE_SIZE, rotation, r, g, b, 255);
     }
 
-    private static void triangle(Matrix4f pose, float x, float y, float size, float rotation,
+    private static void triangle(GuiGraphicsExtractor graphics, RenderPipeline pipeline, float x, float y, float size, float rotation,
                                  int r, int g, int b, int a) {
-        BufferBuilder buffer = Tesselator.getInstance().getBuilder();
-        buffer.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
-        vertex(buffer, pose, x, y, 0.0F, size * 0.5F, rotation, r, g, b, a);
-        vertex(buffer, pose, x, y, -size, -size * 0.5F, rotation, r, g, b, a);
-        vertex(buffer, pose, x, y, size, -size * 0.5F, rotation, r, g, b, a);
-        Tesselator.getInstance().end();
+        HudPipelines.Vertices buffer = VERTICES;
+        vertex(buffer, x, y, 0.0F, size * 0.5F, rotation, r, g, b, a);
+        vertex(buffer, x, y, -size, -size * 0.5F, rotation, r, g, b, a);
+        vertex(buffer, x, y, size, -size * 0.5F, rotation, r, g, b, a);
+        buffer.submit(graphics, pipeline);
     }
 
-    private static void vertex(BufferBuilder buffer, Matrix4f pose, float centerX, float centerY,
+    private static void vertex(HudPipelines.Vertices buffer, float centerX, float centerY,
                                float localX, float localY, float rotation,
                                int r, int g, int b, int a) {
         float sin = Mth.sin(rotation);
         float cos = Mth.cos(rotation);
         float x = centerX + localX * cos - localY * sin;
         float y = centerY + localX * sin + localY * cos;
-        buffer.vertex(pose, x, y, 0.0F).color(r, g, b, a).endVertex();
+        buffer.add(x, y, r, g, b, a);
     }
 
     private record ScreenPoint(float x, float y) { }

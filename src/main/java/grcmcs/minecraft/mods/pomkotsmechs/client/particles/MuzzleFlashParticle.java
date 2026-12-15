@@ -4,14 +4,14 @@ import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
-import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
-import net.minecraft.client.particle.TextureSheetParticle;
+import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.util.RandomSource;
 
-public final class MuzzleFlashParticle extends TextureSheetParticle {
+public final class MuzzleFlashParticle extends SingleQuadParticle {
 
     private static final int LIFETIME = 5;
     private static final double POSITION_JITTER = 0.025D;
@@ -32,7 +32,7 @@ public final class MuzzleFlashParticle extends TextureSheetParticle {
             Vec3 localOffset,
             SpriteSet sprites
     ) {
-        super(level, 0.0D, 0.0D, 0.0D);
+        super(level, 0.0D, 0.0D, 0.0D, sprites.first());
 
         this.sprites = sprites;
 
@@ -43,9 +43,9 @@ public final class MuzzleFlashParticle extends TextureSheetParticle {
         this.weaponAttachPoint = weaponAttachPoint;
 
         Vec3 randomOffset = new Vec3(
-                (level.random.nextDouble() - 0.5D) * 2.0D * POSITION_JITTER,
-                (level.random.nextDouble() - 0.5D) * 2.0D * POSITION_JITTER,
-                (level.random.nextDouble() - 0.5D) * 2.0D * POSITION_JITTER
+                (level.getRandom().nextDouble() - 0.5D) * 2.0D * POSITION_JITTER,
+                (level.getRandom().nextDouble() - 0.5D) * 2.0D * POSITION_JITTER,
+                (level.getRandom().nextDouble() - 0.5D) * 2.0D * POSITION_JITTER
         );
 
         this.localOffset = localOffset.add(randomOffset);
@@ -54,7 +54,7 @@ public final class MuzzleFlashParticle extends TextureSheetParticle {
         this.gravity = 0.0F;
         this.lifetime = 6;
 
-        this.pickSprite(sprites);
+        this.setSprite(sprites.get(this.random));
 
         Entity parent = level.getEntity(parentEntityId);
         if (parent == null) {
@@ -74,7 +74,7 @@ public final class MuzzleFlashParticle extends TextureSheetParticle {
         this.bCol = 1.0F;
         this.alpha = 1.0F;
 
-        this.roll = level.random.nextFloat() * ((float) Math.PI * 2.0F);
+        this.roll = level.getRandom().nextFloat() * ((float) Math.PI * 2.0F);
         this.oRoll = this.roll;
     }
 
@@ -190,16 +190,16 @@ public final class MuzzleFlashParticle extends TextureSheetParticle {
      * 常に最大輝度で描画する。
      */
     @Override
-    protected int getLightColor(float partialTick) {
+    protected int getLightCoords(float partialTick) {
         return 0xF000F0;
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
+    protected SingleQuadParticle.Layer getLayer() {
         /*
          * 半透明のParticle Atlasを使用する。
          */
-        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+        return SingleQuadParticle.Layer.TRANSLUCENT;
     }
 
 public static final class Provider
@@ -220,8 +220,7 @@ public static final class Provider
             double z,
             double velocityX,
             double velocityY,
-            double velocityZ
-    ) {
+            double velocityZ, RandomSource random) {
         return new MuzzleFlashParticle(
                 level,
                 options.parentEntityId(),

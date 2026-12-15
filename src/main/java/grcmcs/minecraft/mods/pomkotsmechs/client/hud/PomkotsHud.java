@@ -1,9 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.hud;
 
 import com.mojang.blaze3d.platform.Window;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
-import dev.architectury.event.events.client.ClientGuiEvent;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.gui.ScreenFadeManager;
 import grcmcs.minecraft.mods.pomkotsmechs.client.input.TargetLocker;
@@ -22,10 +19,11 @@ import grcmcs.minecraft.mods.pomkotsmechs.items.parts.BasePartsItem;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -35,6 +33,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.*;
+import org.joml.Matrix3x2fStack;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
@@ -43,7 +43,8 @@ import org.slf4j.LoggerFactory;
 
 import java.util.Map;
 
-public class PomkotsHud implements ClientGuiEvent.RenderHud {
+// PORT-NOTE(26.3): was an Architectury ClientGuiEvent.RenderHud; registered as a Fabric HUD element in PomkotsMechsClient.
+public class PomkotsHud {
     private static final int FG_COLOR = 0x990086C9;
     private static final int BG_COLOR = 0x55555555;
 
@@ -91,7 +92,7 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
 
     private int prevTick;
 
-    public void renderHud(GuiGraphics guiGraphics, float tickDelta) {
+    public void render(GuiGraphicsExtractor guiGraphics, float tickDelta) {
         LocalPlayer pl = mc.player;
 
         if (pl != null) {
@@ -130,7 +131,7 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
         }
     }
 
-    public static void screenFade(GuiGraphics gui) {
+    public static void screenFade(GuiGraphicsExtractor gui) {
         float alpha = ScreenFadeManager.getAlpha();
 
         if (alpha <= 0) {
@@ -162,7 +163,7 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
         );
     }
 
-    public void renderLockOnMarks(PomkotsVehicleBase mech, GuiGraphics guiGraphics, float tickDelta) {
+    public void renderLockOnMarks(PomkotsVehicleBase mech, GuiGraphicsExtractor guiGraphics, float tickDelta) {
         TargetLocker locker = TargetLocker.getInstance();
 
         if (locker.getHardLockTarget() != null) {
@@ -183,7 +184,7 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
         return locker.getSoftLockTarget() != null || locker.getHardLockTarget() != null;
     }
 
-    private void renderMultiLockOnMarks(PomkotsVehicleBase mech,Map<Integer, Entity> multiLock, GuiGraphics guiGraphics, float tickDelta) {
+    private void renderMultiLockOnMarks(PomkotsVehicleBase mech,Map<Integer, Entity> multiLock, GuiGraphicsExtractor guiGraphics, float tickDelta) {
         if (!multiLock.isEmpty()) {
             for (var entry: multiLock.entrySet()) {
                 renderLockOnMark(mech, entry.getValue(), TARGET_LOCK_MULTI_TEXTURE, guiGraphics, tickDelta, false);
@@ -191,7 +192,7 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
         }
     }
 
-    private void renderLockOnMark(PomkotsVehicleBase mech, Entity targetEntity, Identifier texture, GuiGraphics guiGraphics, float tickDelta, boolean renderDistance) {
+    private void renderLockOnMark(PomkotsVehicleBase mech, Entity targetEntity, Identifier texture, GuiGraphicsExtractor guiGraphics, float tickDelta, boolean renderDistance) {
         Vector3f screenPos = projectEntityToScreen(targetEntity, tickDelta);
         if (screenPos == null) return;
 
@@ -205,15 +206,15 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
         int size = 16;
         int sizeSub = 10;
 
-        guiGraphics.blit(texture, screenX - size / 2, screenY - size / 2, 0, 0, size, size, size, size);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, texture, screenX - size / 2, screenY - size / 2, 0, 0, size, size, size, size);
 //        guiGraphics.blit(TARGET_LOCK_SOFT_TEXTURE2, screenX - sizeSub / 2, screenY - sizeSub * 2, sizeSub, sizeSub, 0, 0, 15, 16, 15, 16);
     }
 
     private Vector3f projectEntityToScreen(Entity entity, float tickDelta) {
-        Camera camera = mc.gameRenderer.getMainCamera();
+        Camera camera = mc.gameRenderer.mainCamera();
 
         Vec3 entityPos = entity.position().add(0, entity.getBbHeight() / 2, 0);
-        Vec3 camPos = camera.getPosition();
+        Vec3 camPos = camera.position();
         Quaternionf cameraRotation = camera.rotation();
 
         double x = Mth.lerp(tickDelta, entity.xOld, entity.getX()) - camPos.x;
@@ -226,6 +227,9 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
         Quaternionf q = new Quaternionf();
         Vector3f transformed = new Vector3f((float) relativePos.x, (float) relativePos.y, (float) relativePos.z);
         transformed.rotate(cameraRotation.conjugate(q));
+        // PORT-NOTE(26.3): Camera.rotation() is now the 1.20.1 rotation times rotY(180deg); turn back into the old camera frame
+        // (x and z negated) so the projection below stays identical.
+        transformed.rotateY((float) Math.PI);
 
         if (transformed.z() < 0.1F) return null;
 
@@ -317,21 +321,21 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
         return action.currentCoolTime;
     }
 
-    private void renderHudNormal(PomkotsVehicleBase protobot, GuiGraphics guiGraphics, float tickDelta) {
+    private void renderHudNormal(PomkotsVehicleBase protobot, GuiGraphicsExtractor guiGraphics, float tickDelta) {
         renderCrossHair(guiGraphics, tickDelta);
         renderHealthBar(protobot, guiGraphics, tickDelta);
         renderEnergyBar(protobot, guiGraphics, tickDelta);
         renderCooldowns(protobot, guiGraphics, tickDelta);
     }
 
-    private void renderHudBattle(PomkotsVehicleBase protobot, GuiGraphics guiGraphics, float tickDelta) {
+    private void renderHudBattle(PomkotsVehicleBase protobot, GuiGraphicsExtractor guiGraphics, float tickDelta) {
         renderCrossHair(guiGraphics, tickDelta);
         renderHealthBar(protobot, guiGraphics, tickDelta);
         renderEnergyBar(protobot, guiGraphics, tickDelta);
         renderCooldowns(protobot, guiGraphics, tickDelta);
     }
 
-    private void renderCrossHair(GuiGraphics guiGraphics, float tickDelta) {
+    private void renderCrossHair(GuiGraphicsExtractor guiGraphics, float tickDelta) {
         // テクスチャの幅と高さ（クロスヘアの画像サイズ）
         int textureWidth = 32;  // クロスヘアの幅
         int textureHeight = 32; // クロスヘアの高さ
@@ -344,24 +348,13 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
         int startX = (screenWidth / 2) - (textureWidth / 2);
         int startY = (screenHeight / 2) - (textureHeight / 2);
 
-        // クロスヘアのテクスチャをバインド
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc(); // デフォルトのブレンド関数を設定
-
-        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 0.6f); // R, G, B, A (Aが透明度)
-
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderTexture(0, CROSSHAIR_TEXTURE);
-
-        // `blit`メソッドでテクスチャを画面中央に描画
-        guiGraphics.blit(CROSSHAIR_TEXTURE, startX, startY, 0, 0, 0, textureWidth, textureHeight, textureWidth, textureHeight);
-
-        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f); // R, G, B, A (Aが透明度)
+        // `blit`メソッドでテクスチャを画面中央に描画 (alpha 0.6: was RenderSystem.setShaderColor(1, 1, 1, 0.6))
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, CROSSHAIR_TEXTURE, startX, startY, 0, 0, textureWidth, textureHeight, textureWidth, textureHeight, ARGB.white(0.6f));
 
     }
 
     // エンティティの体力バーを描画するメソッド
-    private void renderHealthBar(PomkotsVehicleBase protobot, GuiGraphics guiGraphics, float tickDelta) {
+    private void renderHealthBar(PomkotsVehicleBase protobot, GuiGraphicsExtractor guiGraphics, float tickDelta) {
         // 画面の幅と高さを取得
         int screenWidth = mc.getWindow().getGuiScaledWidth();
         int screenHeight = mc.getWindow().getGuiScaledHeight();
@@ -392,7 +385,7 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
     }
 
     // 燃料ゲージの描画
-    private void renderEnergyBar(PomkotsVehicleBase protobot, GuiGraphics guiGraphics, float tickDelta) {
+    private void renderEnergyBar(PomkotsVehicleBase protobot, GuiGraphicsExtractor guiGraphics, float tickDelta) {
         // 画面の幅と高さを取得
         int screenWidth = mc.getWindow().getGuiScaledWidth();
         int screenHeight = mc.getWindow().getGuiScaledHeight();
@@ -417,7 +410,7 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
         guiGraphics.fill((int)(x + ((float)width - fuelWidth)/2), y, (int)(x + ((float)width - fuelWidth)/2 + fuelWidth) + 1, y + height, FG_COLOR);
     }
 
-    private void renderCooldowns(PomkotsVehicleBase protobot, GuiGraphics guiGraphics, float tickDelta) {
+    private void renderCooldowns(PomkotsVehicleBase protobot, GuiGraphicsExtractor guiGraphics, float tickDelta) {
 
         int offx = mc.getWindow().getGuiScaledWidth()/2;
         int offy = mc.getWindow().getGuiScaledHeight()/2;
@@ -428,7 +421,7 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
         renderCooldown(prevCTLeftShoulder, curCTLeftShoulder, maxCTLeftShoulder, offx - 21, offy + 1, true, guiGraphics, tickDelta);
     }
 
-    private void renderCooldown(int prevCT, int curCT, int maxCT, int x, int y, boolean reverse, GuiGraphics guiGraphics, float tickDelta) {
+    private void renderCooldown(int prevCT, int curCT, int maxCT, int x, int y, boolean reverse, GuiGraphicsExtractor guiGraphics, float tickDelta) {
         int blockWidth = 2;
         int blockHeight = 8;
 
@@ -448,20 +441,20 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
     private static final Identifier DONUT_CD_FORE = PomkotsMechs.id("textures/crosshair/custom/front_cooldown.png");
     private static final Identifier DONUT_AM_FORE = PomkotsMechs.id("textures/crosshair/custom/front_ammo.png");
 
-    protected void renderCustomMechHud(Pmvc01Entity mech, GuiGraphics guiGraphics, float tickDelta) {
-        PoseStack pose = guiGraphics.pose();
+    protected void renderCustomMechHud(Pmvc01Entity mech, GuiGraphicsExtractor guiGraphics, float tickDelta) {
+        Matrix3x2fStack pose = guiGraphics.pose();
 
-        pose.pushPose();
+        pose.pushMatrix();
 
         float shake = ClientHudShake.shake;
         if (shake > 0f) {
             float offsetX =
-                    (Minecraft.getInstance().level.random.nextFloat() - 0.5f)
+                    (Minecraft.getInstance().level.getRandom().nextFloat() - 0.5f)
                             * shake;
             float offsetY =
-                    (Minecraft.getInstance().level.random.nextFloat() - 0.5f)
+                    (Minecraft.getInstance().level.getRandom().nextFloat() - 0.5f)
                             * shake;
-            pose.translate(offsetX, offsetY, 0);
+            pose.translate(offsetX, offsetY);
         }
 
         renderCrossHair2(guiGraphics, tickDelta);
@@ -473,21 +466,21 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
         renderRepairKitNum(mech, guiGraphics, tickDelta);
         renderMechHPWarnings(mech, guiGraphics, tickDelta);
 
-        pose.popPose();
+        pose.popMatrix();
     }
 
     private static final int[] DIST_COLOR_GREEN   = {0xFF00FF88, 0xFF003322};
     private static final int[] DIST_COLOR_YELLOW  = {0xE6DA00, 0xFF5E5A00};
     private static final int[] DIST_COLOR_RED     = {0xFFFF4444, 0xFF330000};
 
-    public static void renderPickedDistance(Pmvc01Entity mech, GuiGraphics guiGraphics, float partialTick) {
+    public static void renderPickedDistance(Pmvc01Entity mech, GuiGraphicsExtractor guiGraphics, float partialTick) {
         if (shouldRenderDistanceOnTarget()) {
             return;
         }
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
-        if (mc.options.hideGui) return;
+        if (mc.gui.hud.isHidden()) return;
 
         double maxDist = 150.0;
 
@@ -519,7 +512,7 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
         renderDistance(mech, centerX, centerY, blockHit, guiGraphics, partialTick, mc);
     }
 
-    private static void renderDistance(Pmvc01Entity mech, int centerX, int centerY, HitResult hitResult, GuiGraphics guiGraphics, float partialTick, Minecraft mc) {
+    private static void renderDistance(Pmvc01Entity mech, int centerX, int centerY, HitResult hitResult, GuiGraphicsExtractor guiGraphics, float partialTick, Minecraft mc) {
         String distText;
         int[] color;
 
@@ -547,8 +540,8 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
         int textX  = lineEndX + 3;
         int textY  = lineY - font.lineHeight / 2;
 
-        guiGraphics.drawString(font, distText, textX + 1, textY + 1, color[1], false);
-        guiGraphics.drawString(font, distText, textX,     textY,     color[0],   false);
+        guiGraphics.text(font, distText, textX + 1, textY + 1, HudTextColor.legacy(color[1]), false);
+        guiGraphics.text(font, distText, textX,     textY,     HudTextColor.legacy(color[0]),   false);
     }
 
     private static int[] chooseColor(Pmvc01Entity mech, boolean isEntity, double dist) {
@@ -588,12 +581,12 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
         return entityHit;
     }
 
-    protected void renderTurretHud(Pmvt01Entity mech, GuiGraphics guiGraphics, float tickDelta) {
+    protected void renderTurretHud(Pmvt01Entity mech, GuiGraphicsExtractor guiGraphics, float tickDelta) {
         renderCrossHair2(guiGraphics, tickDelta);
         renderHealthBar2(mech, guiGraphics, tickDelta);
     }
 
-    private void renderWeaponInformation(Pmvc01Entity mech, GuiGraphics guiGraphics, float tickDelta) {
+    private void renderWeaponInformation(Pmvc01Entity mech, GuiGraphicsExtractor guiGraphics, float tickDelta) {
         int offx = mc.getWindow().getGuiScaledWidth()/2;
         int offy = mc.getWindow().getGuiScaledHeight()/2;
 
@@ -616,7 +609,7 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
 
     }
 
-    private void renderCooldown2(int prevCT, int curCT, int maxCT, int x, int y, boolean reverse, GuiGraphics guiGraphics, float tickDelta) {
+    private void renderCooldown2(int prevCT, int curCT, int maxCT, int x, int y, boolean reverse, GuiGraphicsExtractor guiGraphics, float tickDelta) {
         int blockWidth = 2;
         int blockHeight = 12;
 
@@ -640,7 +633,7 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
         return Mth.clamp((int) (blockHeight * readyRatio), 0, blockHeight);
     }
 
-    private void renderBulletNum(Pmvc01Entity.AmmoManager amm, int x, int y, GuiGraphics guiGraphics) {
+    private void renderBulletNum(Pmvc01Entity.AmmoManager amm, int x, int y, GuiGraphicsExtractor guiGraphics) {
         int bulletNum = amm.getBulletNum();
         int maxBulletNum = amm.getBulletNumPerMagazine();
 
@@ -667,7 +660,7 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
         }
     }
 
-    private void renderAmmoLeft(Pmvc01Entity.AmmoManager amm, int x, int y, GuiGraphics gui) {
+    private void renderAmmoLeft(Pmvc01Entity.AmmoManager amm, int x, int y, GuiGraphicsExtractor gui) {
         if (amm.getBulletNumPerMagazine() != 0) {
             int bColor = 0xBCFFE1, mColor = FG_COLOR2;
             if (amm.getBulletNum() == 0) {
@@ -676,11 +669,11 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
             if (amm.getMagazineNum() == 0) {
                 mColor = 0xFF0000;
             }
-            gui.drawString(Minecraft.getInstance().font, String.format("%2s", amm.getMagazineNum()), (x - 20), y, mColor, false);
+            gui.text(Minecraft.getInstance().font, String.format("%2s", amm.getMagazineNum()), (x - 20), y, HudTextColor.legacy(mColor), false);
         }
     }
 
-    private void renderAmmoRight(Pmvc01Entity.AmmoManager amm, int x, int y, GuiGraphics gui) {
+    private void renderAmmoRight(Pmvc01Entity.AmmoManager amm, int x, int y, GuiGraphicsExtractor gui) {
         if (amm.getBulletNumPerMagazine() != 0) {
             int bColor = 0xBCFFE1, mColor = FG_COLOR2;
             if (amm.getBulletNum() == 0) {
@@ -689,12 +682,12 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
             if (amm.getMagazineNum() == 0) {
                 mColor = 0xFF0000;
             }
-            gui.drawString(Minecraft.getInstance().font, String.format("%-2s", amm.getMagazineNum()), x, y, mColor, false);
+            gui.text(Minecraft.getInstance().font, String.format("%-2s", amm.getMagazineNum()), x, y, HudTextColor.legacy(mColor), false);
         }
 
     }
 
-    private void renderCrossHair2(GuiGraphics guiGraphics, float tickDelta) {
+    private void renderCrossHair2(GuiGraphicsExtractor guiGraphics, float tickDelta) {
         // テクスチャの幅と高さ（クロスヘアの画像サイズ）
         int textureWidth = 64;  // クロスヘアの幅
         int textureHeight = 64; // クロスヘアの高さ
@@ -707,23 +700,12 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
         int startX = (screenWidth / 2) - (textureWidth / 2);
         int startY = (screenHeight / 2) - (textureHeight / 2);
 
-        // クロスヘアのテクスチャをバインド
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc(); // デフォルトのブレンド関数を設定
-
-        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 0.6f); // R, G, B, A (Aが透明度)
-
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderTexture(0, CROSSHAIR_TEXTURE2);
-
-        // `blit`メソッドでテクスチャを画面中央に描画
-        guiGraphics.blit(CROSSHAIR_TEXTURE2, startX, startY, 0, 0, 0, textureWidth, textureHeight, textureWidth, textureHeight);
-
-        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f); // R, G, B, A (Aが透明度)
+        // `blit`メソッドでテクスチャを画面中央に描画 (alpha 0.6: was RenderSystem.setShaderColor(1, 1, 1, 0.6))
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, CROSSHAIR_TEXTURE2, startX, startY, 0, 0, textureWidth, textureHeight, textureWidth, textureHeight, ARGB.white(0.6f));
 
     }
 
-    private void renderHealthBar2(PomkotsVehicleBase protobot, GuiGraphics guiGraphics, float tickDelta) {
+    private void renderHealthBar2(PomkotsVehicleBase protobot, GuiGraphicsExtractor guiGraphics, float tickDelta) {
         // 画面の幅と高さを取得
         int screenWidth = mc.getWindow().getGuiScaledWidth();
         int screenHeight = mc.getWindow().getGuiScaledHeight();
@@ -754,7 +736,7 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
         guiGraphics.fill(x, y, x + healthWidth, y + height, (healthWidth < 40) ? FG_ERR_COLOR2 : FG_COLOR2);
     }
 
-    private void renderFuelBar(Pmvc01Entity protobot, GuiGraphics guiGraphics, float tickDelta) {
+    private void renderFuelBar(Pmvc01Entity protobot, GuiGraphicsExtractor guiGraphics, float tickDelta) {
         // 画面の幅と高さを取得
         int screenWidth = mc.getWindow().getGuiScaledWidth();
         int screenHeight = mc.getWindow().getGuiScaledHeight();
@@ -780,7 +762,7 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
         guiGraphics.fill(x, y, x + (int)fuelWidth, y + height, (fuelWidth < 40) ? FG_ERR_COLOR2 : FG_COLOR2);
     }
 
-    private void renderEnergyBar2(PomkotsVehicleBase protobot, GuiGraphics guiGraphics, float tickDelta) {
+    private void renderEnergyBar2(PomkotsVehicleBase protobot, GuiGraphicsExtractor guiGraphics, float tickDelta) {
         // 画面の幅と高さを取得
         int screenWidth = mc.getWindow().getGuiScaledWidth();
         int screenHeight = mc.getWindow().getGuiScaledHeight();
@@ -815,7 +797,7 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
         }
     }
 
-    private void renderRepairKitNum(PomkotsVehicleBase protobot, GuiGraphics guiGraphics, float tickDelta) {
+    private void renderRepairKitNum(PomkotsVehicleBase protobot, GuiGraphicsExtractor guiGraphics, float tickDelta) {
         if (!(protobot instanceof Pmvc01Entity pmvc01)) {
             return;
         }
@@ -835,12 +817,12 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
 
         int size = 8;
 
-        guiGraphics.blit(REPAIR_KIT_ICON, x, y, 0, 0, size, size, size, size);
-        guiGraphics.drawString(Minecraft.getInstance().font, String.format("%2s", pmvc01.getRepairKitNum()), (x + 10), y, FG_COLOR2, false);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, REPAIR_KIT_ICON, x, y, 0, 0, size, size, size, size);
+        guiGraphics.text(Minecraft.getInstance().font, String.format("%2s", pmvc01.getRepairKitNum()), (x + 10), y, FG_COLOR2, false);
 
     }
 
-    private void renderMechHPWarnings(PomkotsVehicleBase mech, GuiGraphics guiGraphics, float tickDelta) {
+    private void renderMechHPWarnings(PomkotsVehicleBase mech, GuiGraphicsExtractor guiGraphics, float tickDelta) {
         Minecraft mc = Minecraft.getInstance();
 
         float hpRatio = mech.getHealth() / mech.getMaxHealth();
@@ -882,20 +864,20 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
 
             int xx = x - textWidth / 2;
 
-            guiGraphics.drawString(
+            guiGraphics.text(
                     font,
                     text,
                     xx,
                     y,
-                    color,
+                    HudTextColor.legacy(color),
                     false
             );
         }
     }
 
-    private void renderHealthBar(LivingEntity entity, GuiGraphics guiGraphics, float tickDelta) {
+    private void renderHealthBar(LivingEntity entity, GuiGraphicsExtractor guiGraphics, float tickDelta) {
         Minecraft client = Minecraft.getInstance();
-        Vec3 cameraPos = client.gameRenderer.getMainCamera().getPosition();
+        Vec3 cameraPos = client.gameRenderer.mainCamera().position();
         double distance = entity.distanceToSqr(cameraPos);
 
         // 遠すぎる場合はヘルスバーを描画しない
@@ -913,7 +895,9 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
 
         // 画面上の2D座標に変換
         Vector4f pos = new Vector4f((float) projectedPos.x, (float) projectedPos.y, (float) projectedPos.z, 1.0F);
-        pos = client.gameRenderer.getProjectionMatrix(tickDelta).transform(pos);
+        // PORT-NOTE(26.3): GameRenderer.getProjectionMatrix(float) is gone; this unused debug path now uses the camera's
+        // view-rotation-projection matrix (1.20.1 applied the projection only).
+        pos = client.gameRenderer.mainCamera().getViewRotationProjectionMatrix(new Matrix4f()).transform(pos);
 
         // ヘルスバーの描画位置を決定
         int screenX = (int)((client.getWindow().getGuiScaledWidth() / 2) + (pos.x() / pos.w() * client.getWindow().getGuiScaledWidth() / 2));
@@ -936,9 +920,9 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
         LOGGER.info("" + screenX + ":" + screenY);
     }
 
-    private void renderHealthBar(Monster monster, Camera camera, GuiGraphics guiGraphics, float tickDelta) {
+    private void renderHealthBar(Monster monster, Camera camera, GuiGraphicsExtractor guiGraphics, float tickDelta) {
         Vec3 entityPos = getEntityRenderPosition(monster, tickDelta); // モンスターの位置を取得
-        Vec3 cameraPos = camera.getPosition(); // カメラの位置を取得
+        Vec3 cameraPos = camera.position(); // カメラの位置を取得
 
         double x = entityPos.x - cameraPos.x;
         double y = entityPos.y - cameraPos.y + monster.getBbHeight() + 0.5; // モンスターの頭の上
@@ -972,10 +956,8 @@ public class PomkotsHud implements ClientGuiEvent.RenderHud {
         return new Vec3(x, y, z);
     }
 
-    private void fill(GuiGraphics guiGraphics, int x1, int y1, int x2, int y2, int color) {
+    private void fill(GuiGraphicsExtractor guiGraphics, int x1, int y1, int x2, int y2, int color) {
         // ヘルスバーの矩形を描画するためのコード
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-
         guiGraphics.fill(x1, y1, x2, y2, color);
         LOGGER.info("" + x1 + ":" + y1+ ":" + x2+ ":" + y2);
 

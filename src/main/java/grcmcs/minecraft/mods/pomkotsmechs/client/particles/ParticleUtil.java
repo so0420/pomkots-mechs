@@ -186,6 +186,7 @@ public class ParticleUtil {
                     player,
                     options,
                     true,
+                    false,
                     mech.getX(),
                     mech.getY(),
                     mech.getZ(),

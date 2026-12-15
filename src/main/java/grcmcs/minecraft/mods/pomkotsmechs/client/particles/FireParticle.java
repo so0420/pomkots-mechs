@@ -9,13 +9,14 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import net.minecraft.util.RandomSource;
 
 @Environment(EnvType.CLIENT)
-public class FireParticle extends TextureSheetParticle {
+public class FireParticle extends SingleQuadParticle {
     private final SpriteSet spriteSet;
 
     protected FireParticle(ClientLevel level, double x, double y, double z, double vx, double vy, double vz, SpriteSet spriteSet) {
-        super(level, x, y, z, vx, vy, vz);
+        super(level, x, y, z, vx, vy, vz, spriteSet.first());
         this.spriteSet = spriteSet;
         this.lifetime = 20; // パーティクルの寿命（20ティック＝1秒）
         this.gravity = 0.0F; // 重力の影響を受けない
@@ -26,8 +27,8 @@ public class FireParticle extends TextureSheetParticle {
 
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_OPAQUE;
+    protected SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.OPAQUE;
     }
 
     public static final Logger LOGGER = LoggerFactory.getLogger(PomkotsMechs.MODID);
@@ -50,11 +51,11 @@ public class FireParticle extends TextureSheetParticle {
 
 
     @Override
-    public int getLightColor(float f) {
+    public int getLightCoords(float f) {
 //        float g = ((float)this.age + f) / (float)this.lifetime;
         float g = (float)this.lifetime / ((float)this.age + f);
         g = Mth.clamp(g, 0.0F, 1.0F);
-        int i = super.getLightColor(f);
+        int i = super.getLightCoords(f);
         int j = i & 255;
         int k = i >> 16 & 255;
         j += (int)(g * 15.0F * 16.0F);
@@ -73,8 +74,8 @@ public class FireParticle extends TextureSheetParticle {
             this.spriteSet = spriteSet;
         }
 
-        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-            Particle p = new FireParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, this.spriteSet);
+        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
+            SingleQuadParticle p = new FireParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, this.spriteSet);
 //            p.scale(4.0F);
             p.setLifetime(40);
             return p;

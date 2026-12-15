@@ -9,13 +9,14 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import net.minecraft.util.RandomSource;
 
 @Environment(EnvType.CLIENT)
-public class SparkParticle extends TextureSheetParticle {
+public class SparkParticle extends SingleQuadParticle {
     private final SpriteSet spriteSet;
 
     protected SparkParticle(ClientLevel level, double x, double y, double z, double vx, double vy, double vz, SpriteSet spriteSet) {
-        super(level, x, y, z, vx, vy, vz);
+        super(level, x, y, z, vx, vy, vz, spriteSet.first());
         this.spriteSet = spriteSet;
         this.lifetime = 20;
         this.gravity = 0.9F;
@@ -25,8 +26,8 @@ public class SparkParticle extends TextureSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_OPAQUE;
+    protected SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.OPAQUE;
     }
 
     public static final Logger LOGGER = LoggerFactory.getLogger(PomkotsMechs.MODID);
@@ -37,7 +38,7 @@ public class SparkParticle extends TextureSheetParticle {
 
 
     @Override
-    public int getLightColor(float f) {
+    public int getLightCoords(float f) {
         return 0xF000F0;
     }
 
@@ -48,8 +49,8 @@ public class SparkParticle extends TextureSheetParticle {
             this.spriteSet = spriteSet;
         }
 
-        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-            Particle p = new SparkParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, this.spriteSet);
+        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
+            SingleQuadParticle p = new SparkParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, this.spriteSet);
 
             if (typeIn == PomkotsMechs.SPARK_RED.get()) {
                 p.setColor(1.0f, 0.1f, 0.0f);

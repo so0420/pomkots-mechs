@@ -1,19 +1,18 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.input;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import dev.architectury.event.EventResult;
-import dev.architectury.event.events.client.ClientTickEvent;
-import dev.architectury.event.events.common.PlayerEvent;
 import grcmcs.minecraft.mods.pomkotsmechs.platform.NetworkManager;
-import dev.architectury.registry.client.keymappings.KeyMappingRegistry;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.PomkotsVehicle;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import io.netty.buffer.Unpooled;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.network.FriendlyByteBuf;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.world.InteractionResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -26,10 +25,10 @@ public class UserInteractionManager {
 
     public enum Keys {
         // キーバインドに登録したくないやつは仮にDELETEキーにマップしとく（もっとかっこいい方法考える）
-        FORWARD            ((short)0b0000000000000001, GLFW.GLFW_KEY_DELETE, "none"),
-        BACK               ((short)0b0000000000000010, GLFW.GLFW_KEY_DELETE, "none"),
-        LEFT               ((short)0b0000000000000100, GLFW.GLFW_KEY_DELETE, "none"),
-        RIGHT              ((short)0b0000000000001000, GLFW.GLFW_KEY_DELETE, "none"),
+        FORWARD            ((short)0b0000000000000001, InputConstants.KEY_DELETE, "none"),
+        BACK               ((short)0b0000000000000010, InputConstants.KEY_DELETE, "none"),
+        LEFT               ((short)0b0000000000000100, InputConstants.KEY_DELETE, "none"),
+        RIGHT              ((short)0b0000000000001000, InputConstants.KEY_DELETE, "none"),
         EVASION            ((short)0b0000000000010000, InputConstants.KEY_L, "evasion"),
         JUMP               ((short)0b0000000000100000, InputConstants.KEY_B, "jump"),
         WEAPON_ARM_R       ((short)0b0000000001000000, InputConstants.KEY_J, "weapon_arm_r"),
@@ -66,6 +65,11 @@ public class UserInteractionManager {
         }
     }
 
+    // PORT-NOTE(26.3): key mapping categories are registered ids now; the old literal category "Pomkots-Bots" is the
+    // translation of key.category.pomkotsmechs.pomkots_bots.
+    public static final KeyMapping.Category CATEGORY =
+            KeyMapping.Category.register(PomkotsMechs.id("pomkots_bots"));
+
     private final TargetLocker targetLocker = TargetLocker.getInstance();
     private short prevDriverInput = 0;
     private byte prevFlightEvasionDirection = 0;
@@ -81,29 +85,29 @@ public class UserInteractionManager {
 
     public void registerClient() {
         // 左クリックでの攻撃抑制
-        PlayerEvent.ATTACK_ENTITY.register((player, world, hand, entity, hitResult) -> {
+        AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
             if (Utils.isRidingPomkotsControllable(player)) {
-                return EventResult.interruptFalse();
+                return InteractionResult.FAIL;
             }
-            return EventResult.pass();
+            return InteractionResult.PASS;
         });
 
         Map<Keys, KeyMapping> kbMap = new HashMap<>();
 
         for (Keys key: Keys.values()) {
-            if (key.getId() != GLFW.GLFW_KEY_DELETE) {
+            if (key.getId() != InputConstants.KEY_DELETE) {
                 KeyMapping kb = new KeyMapping(
                     key.getConfName(),
-                    InputConstants.Type.KEYSYM,
+                    InputConstants.Type.KEYBOARD,
                     key.getId(),
-                    "Pomkots-Bots");
+                    CATEGORY);
                 kbMap.put(key, kb);
-                KeyMappingRegistry.register(kb);
+                KeyMappingHelper.registerKeyMapping(kb);
             }
         }
 
         // クライアントのTickの最終段に、キー押下を検出してクラサバ両方にメッセージを送る処理を追加
-        ClientTickEvent.CLIENT_POST.register(client -> {
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
             short keyPressStatus = 0;
             if (client.player != null) {
                 if (Utils.isRidingPomkotsControllable(client.player)) {
@@ -119,16 +123,16 @@ public class UserInteractionManager {
                         }
                     }
 
-                    if (client.player.input.up) {
+                    if (client.player.input.keyPresses.forward()) {
                         keyPressStatus |= Keys.FORWARD.getKeyID();
                     }
-                    if (client.player.input.down) {
+                    if (client.player.input.keyPresses.backward()) {
                         keyPressStatus |= Keys.BACK.getKeyID();
                     }
-                    if (client.player.input.right) {
+                    if (client.player.input.keyPresses.right()) {
                         keyPressStatus |= Keys.RIGHT.getKeyID();
                     }
-                    if (client.player.input.left) {
+                    if (client.player.input.keyPresses.left()) {
                         keyPressStatus |= Keys.LEFT.getKeyID();
                     }
                     if (client.options.keyAttack.isDown()) {
@@ -149,8 +153,8 @@ public class UserInteractionManager {
                             && mech.isFlightMode()
                             && (keyPressStatus & Keys.EVASION.getKeyID()) != 0) {
                         flightEvasionDirection = selectFlightEvasionDirection(
-                                keyPressStatus, client.player.input.forwardImpulse,
-                                client.player.input.leftImpulse, prevFlightEvasionDirection);
+                                keyPressStatus, client.player.input.getMoveVector().y,
+                                client.player.input.getMoveVector().x, prevFlightEvasionDirection);
                     }
                     if (this.prevDriverInput != keyPressStatus
                             || this.prevFlightEvasionDirection != flightEvasionDirection) {
