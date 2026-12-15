@@ -1,13 +1,16 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.gui.components;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
+
+import java.util.Objects;
 
 public abstract class AbstractPomkotsSelectionList<T extends ObjectSelectionList.Entry<T>>
         extends ObjectSelectionList<T> {
@@ -43,7 +46,6 @@ public abstract class AbstractPomkotsSelectionList<T extends ObjectSelectionList
                 listWidth,
                 listHeight,
                 listY,
-                listY + listHeight,
                 rowHeight
         );
 
@@ -54,28 +56,24 @@ public abstract class AbstractPomkotsSelectionList<T extends ObjectSelectionList
         this.listWidth = listWidth;
         this.listHeight = listHeight;
 
-        this.setLeftPos(listX);
-        this.setRenderBackground(false);
-        this.setRenderTopAndBottom(false);
+        this.setX(listX);
+        // PORT-NOTE(26.3): setRenderBackground(false)/setRenderTopAndBottom(false) no longer exist; the list
+        // background and header/footer separators are simply not drawn by extractWidgetRenderState below.
     }
 
     @Override
-    public void render(
-            GuiGraphics guiGraphics,
+    public void extractWidgetRenderState(
+            GuiGraphicsExtractor guiGraphics,
             int mouseX,
             int mouseY,
             float partialTick
     ) {
-        this.renderBackground(guiGraphics);
         this.hovered = this.isMouseOver((double)mouseX, (double)mouseY) ? this.getEntryAtPosition((double)mouseX, (double)mouseY) : null;
 
         this.enableScissor(guiGraphics);
 
-        this.renderList(guiGraphics, mouseX, mouseY, partialTick);
+        this.extractListItems(guiGraphics, mouseX, mouseY, partialTick);
         guiGraphics.disableScissor();
-
-        this.renderDecorations(guiGraphics, mouseX, mouseY);
-        RenderSystem.disableBlend();
 
 
         renderCustomScrollbar(
@@ -83,19 +81,42 @@ public abstract class AbstractPomkotsSelectionList<T extends ObjectSelectionList
         );
     }
 
+    // 1.20.1 AbstractSelectionList.renderItem: renderBack, selection, then the entry itself.
+    // Row geometry of 1.20.1 (top = row top + 4, height = itemHeight - 4) is the entry content area in 26.3.
+    @Override
+    protected void extractItem(
+            GuiGraphicsExtractor graphics,
+            int mouseX,
+            int mouseY,
+            float partialTick,
+            T entry
+    ) {
+        boolean isHovered = Objects.equals(this.hovered, entry);
+
+        if (entry instanceof PomkotsEntry<?> pomkotsEntry) {
+            pomkotsEntry.renderBack(graphics, entry.getContentY(), entry.getX(), entry.getWidth(), entry.getContentHeight(), mouseX, mouseY, isHovered, partialTick);
+        }
+
+        if (this.entriesCanBeSelected() && this.getSelected() == entry) {
+            renderSelection(graphics, entry.getContentY(), entry.getWidth(), entry.getContentHeight());
+        }
+
+        entry.extractContent(graphics, mouseX, mouseY, isHovered, partialTick);
+    }
+
     protected T getHovered() {
         return this.hovered;
     }
 
     private void renderCustomScrollbar(
-            GuiGraphics graphics
+            GuiGraphicsExtractor graphics
     ) {
         if (!hasScrollbar()) {
             return;
         }
 
         int barX =
-                getScrollbarPosition();
+                scrollBarX();
 
         int barY =
                 listY;
@@ -113,7 +134,7 @@ public abstract class AbstractPomkotsSelectionList<T extends ObjectSelectionList
         );
 
         int maxScroll =
-                getMaxScroll();
+                maxScrollAmount();
 
         if (maxScroll <= 0) {
             return;
@@ -125,13 +146,13 @@ public abstract class AbstractPomkotsSelectionList<T extends ObjectSelectionList
                         (int)(
                                 (float) barHeight
                                         * barHeight
-                                        / getMaxPosition()
+                                        / (getItemCount() * defaultEntryHeight) // 1.20.1 getMaxPosition()
                         )
                 );
 
         int thumbY =
                 (int)(
-                        getScrollAmount()
+                        scrollAmount()
                                 * (barHeight - thumbHeight)
                                 / maxScroll
                 );
@@ -147,17 +168,14 @@ public abstract class AbstractPomkotsSelectionList<T extends ObjectSelectionList
     }
 
     private boolean hasScrollbar() {
-        return getMaxScroll() > 0;
+        return maxScrollAmount() > 0;
     }
 
-    @Override
     protected void renderSelection(
-            GuiGraphics graphics,
+            GuiGraphicsExtractor graphics,
             int top,
             int width,
-            int height,
-            int outerColor,
-            int innerColor
+            int height
     ) {
         renderBgTexture(
                 TEXTURE_LIST_SELECTION,
@@ -179,8 +197,9 @@ public abstract class AbstractPomkotsSelectionList<T extends ObjectSelectionList
         return listWidth;
     }
 
+    // 1.20.1 getScrollbarPosition()
     @Override
-    protected int getScrollbarPosition() {
+    protected int scrollBarX() {
         return getRowLeft()
                 + listWidth
                 - SCROLLBAR_WIDTH;
@@ -193,14 +212,13 @@ public abstract class AbstractPomkotsSelectionList<T extends ObjectSelectionList
         }
 
         @Override
-        public void render(GuiGraphics guiGraphics, int i, int j, int k, int l, int m, int n, int o, boolean bl, float f) {
+        public void extractContent(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, boolean hovered, float partialTick) {
 
         }
 
-        @Override
+        // PORT-NOTE(26.3): Entry.renderBack no longer exists; called from AbstractPomkotsSelectionList.extractItem (index dropped).
         public void renderBack(
-                GuiGraphics graphics,
-                int index,
+                GuiGraphicsExtractor graphics,
                 int top,
                 int left,
                 int width,
@@ -231,7 +249,7 @@ public abstract class AbstractPomkotsSelectionList<T extends ObjectSelectionList
             Identifier texture,
             int x, int y,
             int width, int height,
-            GuiGraphics guiGraphics) {
+            GuiGraphicsExtractor guiGraphics) {
         renderBgTexture(
                 texture,
                 x, y,
@@ -245,17 +263,10 @@ public abstract class AbstractPomkotsSelectionList<T extends ObjectSelectionList
             int x, int y,
             int width, int height,
             float alpha,
-            GuiGraphics guiGraphics) {
+            GuiGraphicsExtractor guiGraphics) {
 
-        RenderSystem.setShaderColor(
-                1.0F,
-                1.0F,
-                1.0F,
-                alpha // alpha
-        );
-        RenderSystem.enableBlend();
-        RenderSystem.setShaderTexture(0, texture);
         guiGraphics.blit(
+                RenderPipelines.GUI_TEXTURED,
                 texture,
                 x,
                 y,
@@ -264,14 +275,8 @@ public abstract class AbstractPomkotsSelectionList<T extends ObjectSelectionList
                 width,
                 height,
                 width,
-                height
-        );
-
-        RenderSystem.setShaderColor(
-                1.0F,
-                1.0F,
-                1.0F,
-                1.0F
+                height,
+                ARGB.white(alpha) // alpha
         );
     }
 }

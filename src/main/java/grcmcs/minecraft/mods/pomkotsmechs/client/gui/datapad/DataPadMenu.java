@@ -1,6 +1,5 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.gui.datapad;
 
-import dev.architectury.registry.menu.MenuRegistry;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.gui.MechWorkbenchMenu;
 import grcmcs.minecraft.mods.pomkotsmechs.client.gui.RadarTargetSelectMenu;
@@ -13,6 +12,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.items.datapad.PomkotsDatapadItem;
 import grcmcs.minecraft.mods.pomkotsmechs.misc.arena.core.ArenaManager;
 import grcmcs.minecraft.mods.pomkotsmechs.misc.arena.dto.ArenaFighterData;
 import grcmcs.minecraft.mods.pomkotsmechs.misc.arena.dto.ArenaMechData;
+import grcmcs.minecraft.mods.pomkotsmechs.platform.MenuRegistry;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
@@ -83,7 +83,7 @@ public class DataPadMenu
 
         if (player instanceof ServerPlayer sp && this.dataPadStack != null) {
             for (var req: PomkotsDatapadItem.getArenaRequests(this.dataPadStack)) {
-                var match = ArenaManager.getActiveMatch(req.arenaId(), req.requestUuid(), sp.getServer());
+                var match = ArenaManager.getActiveMatch(req.arenaId(), req.requestUuid(), sp.level().getServer());
                 if (match == null) {
                     PomkotsDatapadItem.removeArenaRequest(datapad, req.requestUuid());
                 }
@@ -159,7 +159,7 @@ public class DataPadMenu
                             ArenaReceptionistMenu.MODE_DATAPAD,
                             dataPadStack,
                             ArenaManager.buildRanking(
-                                    serverPlayer.server,
+                                    serverPlayer.level().getServer(),
                                     "default"
                             )
                     );
@@ -202,8 +202,8 @@ public class DataPadMenu
                 }
                 case 4 -> {
                     serverPlayer.closeContainer();
-                    serverPlayer.server.execute(
-                            () -> serverPlayer.server.getCommands()
+                    serverPlayer.level().getServer().execute(
+                            () -> serverPlayer.level().getServer().getCommands()
                                     .performPrefixedCommand(
                                             serverPlayer.createCommandSourceStack(),
                                             "ftbquests open_book"

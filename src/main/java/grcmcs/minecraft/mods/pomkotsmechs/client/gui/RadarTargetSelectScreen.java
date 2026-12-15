@@ -1,6 +1,5 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.gui;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.datafixers.util.Pair;
 import grcmcs.minecraft.mods.pomkotsmechs.platform.NetworkManager;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
@@ -9,13 +8,15 @@ import grcmcs.minecraft.mods.pomkotsmechs.items.datapad.PomkotsDatapadItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.radar.PomkotsRadarItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.radar.RadarTarget;
 import io.netty.buffer.Unpooled;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.util.ARGB;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,9 +37,7 @@ public class RadarTargetSelectScreen extends AbstractContainerScreen<RadarTarget
     private RadarTargetList targetList;
 
     public RadarTargetSelectScreen(RadarTargetSelectMenu menu, Inventory inv, Component title) {
-        super(menu, inv, title);
-        this.imageWidth = GUI_WIDTH;
-        this.imageHeight = GUI_HEIGHT;
+        super(menu, inv, title, GUI_WIDTH, GUI_HEIGHT);
     }
 
     @Override
@@ -92,14 +91,12 @@ public class RadarTargetSelectScreen extends AbstractContainerScreen<RadarTarget
     }
 
     @Override
-    public void render(
-            GuiGraphics graphics,
+    public void extractRenderState(
+            GuiGraphicsExtractor graphics,
             int mouseX,
             int mouseY,
             float partialTick
     ) {
-
-        renderBackground(graphics);
 
         renderBgTexture(
                 TEXTURE_BG_1,
@@ -107,29 +104,18 @@ public class RadarTargetSelectScreen extends AbstractContainerScreen<RadarTarget
                 leftPos + GUI_WIDTH, topPos + GUI_HEIGHT,
                 graphics);
 
-        graphics.drawCenteredString(font, "Select Radar Target", leftPos + imageWidth / 2, buttonOffsetY - 10, 0xFFFFFF);
+        graphics.centeredText(font, "Select Radar Target", leftPos + imageWidth / 2, buttonOffsetY - 10, 0xFFFFFFFF);
 
-        super.render(
+        super.extractRenderState(
                 graphics,
                 mouseX,
                 mouseY,
                 partialTick
         );
-
-        renderTooltip(
-                graphics,
-                mouseX,
-                mouseY
-        );
     }
 
     @Override
-    protected void renderBg(GuiGraphics gui, float partialTick, int mouseX, int mouseY) {
-
-    }
-
-    @Override
-    protected void renderLabels(GuiGraphics gui, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor gui, int mouseX, int mouseY) {
         // 上書きして何も描画しない（ラベル不要）
     }
 
@@ -160,7 +146,7 @@ public class RadarTargetSelectScreen extends AbstractContainerScreen<RadarTarget
             Identifier texture,
             int x, int y,
             int width, int height,
-            GuiGraphics guiGraphics) {
+            GuiGraphicsExtractor guiGraphics) {
         renderBgTexture(
                 texture,
                 x, y,
@@ -174,17 +160,10 @@ public class RadarTargetSelectScreen extends AbstractContainerScreen<RadarTarget
             int x, int y,
             int width, int height,
             float alpha,
-            GuiGraphics guiGraphics) {
+            GuiGraphicsExtractor guiGraphics) {
 
-        RenderSystem.setShaderColor(
-                1.0F,
-                1.0F,
-                1.0F,
-                alpha // alpha
-        );
-        RenderSystem.enableBlend();
-        RenderSystem.setShaderTexture(0, texture);
         guiGraphics.blit(
+                RenderPipelines.GUI_TEXTURED,
                 texture,
                 x,
                 y,
@@ -193,14 +172,8 @@ public class RadarTargetSelectScreen extends AbstractContainerScreen<RadarTarget
                 width,
                 height,
                 width,
-                height
-        );
-
-        RenderSystem.setShaderColor(
-                1.0F,
-                1.0F,
-                1.0F,
-                1.0F
+                height,
+                ARGB.white(alpha) // alpha
         );
     }
 }

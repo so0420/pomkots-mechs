@@ -93,7 +93,7 @@ public class RadarTargetSelectMenu extends AbstractContainerMenu {
                 && getDatapadItemStackForMenu() != null
                 && getDatapadItemStackForMenu().getItem() instanceof PomkotsDatapadItem) {
 
-            serverPlayer.server.execute(
+            serverPlayer.level().getServer().execute(
                     () -> {
                         serverPlayer.openMenu(
                                 new SimpleMenuProvider(

@@ -3,7 +3,8 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.gui.components;
 import com.mojang.datafixers.util.Pair;
 import grcmcs.minecraft.mods.pomkotsmechs.client.gui.MechSalvagerScreen;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.MouseButtonEvent;
 
 import java.util.List;
 import java.util.UUID;
@@ -83,35 +84,32 @@ public class SummonMechList
         }
 
         @Override
-        public void render(
-                GuiGraphics graphics,
-                int index,
-                int top,
-                int left,
-                int width,
-                int height,
+        public void extractContent(
+                GuiGraphicsExtractor graphics,
                 int mouseX,
                 int mouseY,
                 boolean hovered,
                 float partialTick
         ) {
-            super.render(graphics, index, top, left, width, height, mouseX, mouseY, hovered, partialTick);
+            super.extractContent(graphics, mouseX, mouseY, hovered, partialTick);
 
-            graphics.drawString(
+            int top = getContentY();
+            int left = getX();
+
+            graphics.text(
                     Minecraft.getInstance().font,
                     "Name : " + mechName + " / ID : " + mechId,
                     left + TEXT_X,
                     top + TEXT_Y,
-                    0xFFFFFF,
+                    0xFFFFFFFF,
                     false
             );
         }
 
         @Override
         public boolean mouseClicked(
-                double mouseX,
-                double mouseY,
-                int button
+                MouseButtonEvent event,
+                boolean doubleClick
         ) {
             System.out.println(this.mechName);
             parent.setSelected(this.mechId);

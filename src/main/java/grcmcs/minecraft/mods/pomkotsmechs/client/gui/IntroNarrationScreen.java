@@ -1,10 +1,11 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.gui;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
@@ -59,32 +60,39 @@ public class IntroNarrationScreen extends Screen {
         tickCounter = 0;
         lineIndex++;
         if (lineIndex >= NARRATION.size()) {
-            this.minecraft.setScreen(null); // 閉じる
+            this.minecraft.gui.setScreen(null); // 閉じる
         }
     }
 
+    // PORT-NOTE(26.3): the framework now draws a screen background before extractRenderState; 1.20.1 drew none here.
     @Override
-    public void render(GuiGraphics gfx, int mouseX, int mouseY, float partialTicks) {
+    public void extractBackground(GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTicks) {
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTicks) {
         // 背景黒
         gfx.fill(0, 0, this.width, this.height, 0xFF000000);
         // 背景画像
         if (lineIndex / 4 < BACKGROUNDS.length)
-            gfx.blit(BACKGROUNDS[lineIndex / 4], 0, 0, 0, 0, this.width, this.height, this.width, this.height);
+            gfx.blit(RenderPipelines.GUI_TEXTURED, BACKGROUNDS[lineIndex / 4], 0, 0, 0, 0, this.width, this.height, this.width, this.height);
 
         // テキスト
         if (lineIndex < NARRATION.size() && alpha != 0) {
             int color = ((int)(alpha) << 24) | 0xFFFFFF;
-            gfx.drawCenteredString(this.font, NARRATION.get(lineIndex), this.width / 2, this.height / 2, color);
+            // PORT-NOTE(26.3): 1.20.1 Font drew text with alpha < 4 as opaque; 26.3 skips alpha 0, so the old adjustment is kept here.
+            if ((color & 0xFC000000) == 0) color |= 0xFF000000;
+            gfx.centeredText(this.font, NARRATION.get(lineIndex), this.width / 2, this.height / 2, color);
         }
-        super.render(gfx, mouseX, mouseY, partialTicks);
+        super.extractRenderState(gfx, mouseX, mouseY, partialTicks);
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
-            this.minecraft.setScreen(null);
+    public boolean keyPressed(KeyEvent event) {
+        if (event.isEscape()) {
+            this.minecraft.gui.setScreen(null);
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 }

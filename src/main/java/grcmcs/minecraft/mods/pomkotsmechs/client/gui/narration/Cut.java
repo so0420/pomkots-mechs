@@ -1,17 +1,18 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.gui.narration;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 
 import java.util.List;
 
 public abstract class Cut {
     public abstract void tick(IntroNarrationScreen screen);
-    public abstract void render(GuiGraphics gfx, IntroNarrationScreen screen, Font font, float partialTicks);
+    public abstract void render(GuiGraphicsExtractor gfx, IntroNarrationScreen screen, Font font, float partialTicks);
     public abstract boolean isFinished();
 
     public static class ImageCut extends Cut {
@@ -78,7 +79,7 @@ public abstract class Cut {
         }
 
         @Override
-        public void render(GuiGraphics gfx, IntroNarrationScreen screen, Font font, float partialTicks) {
+        public void render(GuiGraphicsExtractor gfx, IntroNarrationScreen screen, Font font, float partialTicks) {
             Minecraft mc = Minecraft.getInstance();
             int screenWidth = mc.getWindow().getGuiScaledWidth();
             int screenHeight = mc.getWindow().getGuiScaledHeight();
@@ -86,31 +87,30 @@ public abstract class Cut {
             if (background != null) {
 
                 // 背景画像をスケーリングして画面に合わせる
-                if (shouldFadeImage()) {
-                    RenderSystem.enableBlend();
-                    RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, alpha);
-                }
-
+                // PORT-NOTE(26.3): 1.20.1 never reset the shader colour after the faded blit, so the alpha
+                // leaked into later draws; the tint is now applied to this blit only.
                 gfx.blit(
+                        RenderPipelines.GUI_TEXTURED,
                         background,
                         0, 0,                       // 描画開始位置
                         0.0f, 0.0f,                 // UV
                         screenWidth, screenHeight,  // 表示サイズ
-                        screenWidth, screenHeight   // 元テクスチャサイズ（比率合わせにする）
+                        screenWidth, screenHeight,  // 元テクスチャサイズ（比率合わせにする）
+                        shouldFadeImage() ? ARGB.white(alpha) : -1
                 );
-
-                if (shouldFadeImage()) {
-                    RenderSystem.disableBlend();
-                }
 
                 if (lineIndex < lines.size() && alpha != 0) {
                     int color = ((int)(alpha * 255) << 24) | 0xFFFFFF;
-                    gfx.drawCenteredString(font, getLocalizedString(lines.get(lineIndex)), screen.width / 2, screen.height / 2, color);
+                    // PORT-NOTE(26.3): 1.20.1 Font drew text with alpha < 4 as opaque; 26.3 skips alpha 0, so the old adjustment is kept here.
+                    if ((color & 0xFC000000) == 0) color |= 0xFF000000;
+                    gfx.centeredText(font, getLocalizedString(lines.get(lineIndex)), screen.width / 2, screen.height / 2, color);
                 }
             } else {
                 if (lineIndex < lines.size() && alpha != 0) {
                     int color = ((int)(alpha * 255) << 24) | 0xFFFFFF;
-                    gfx.drawCenteredString(font, getLocalizedString(lines.get(lineIndex)), screen.width / 2, screen.height / 2, color);
+                    // PORT-NOTE(26.3): 1.20.1 Font drew text with alpha < 4 as opaque; 26.3 skips alpha 0, so the old adjustment is kept here.
+                    if ((color & 0xFC000000) == 0) color |= 0xFF000000;
+                    gfx.centeredText(font, getLocalizedString(lines.get(lineIndex)), screen.width / 2, screen.height / 2, color);
                 }
             }
         }
@@ -143,7 +143,7 @@ public abstract class Cut {
         }
 
         @Override
-        public void render(GuiGraphics gfx, IntroNarrationScreen screen, Font font, float partialTicks) {
+        public void render(GuiGraphicsExtractor gfx, IntroNarrationScreen screen, Font font, float partialTicks) {
             gfx.fill(0, 0, screen.width, screen.height, 0xFF000000);
         }
 

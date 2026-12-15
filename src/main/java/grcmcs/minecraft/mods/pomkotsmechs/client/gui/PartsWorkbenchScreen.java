@@ -1,10 +1,9 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.gui;
 
 import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.math.Axis;
+import grcmcs.minecraft.mods.pomkotsmechs.client.gui.pip.GuiItemModelRenderer;
 import grcmcs.minecraft.mods.pomkotsmechs.platform.NetworkManager;
 import grcmcs.minecraft.mods.pomkotsmechs.platform.RegistrySupplier;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
@@ -15,7 +14,9 @@ import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import io.netty.buffer.Unpooled;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -28,6 +29,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import org.joml.Matrix3x2fStack;
+import org.joml.Matrix4f;
 
 import java.util.*;
 
@@ -59,9 +62,7 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
     private Button upgradeButton;
 
     public PartsWorkbenchScreen(PartsWorkbenchMenu menu, Inventory inv, Component title) {
-        super(menu, inv, title);
-        this.imageWidth = 400;
-        this.imageHeight = 180;
+        super(menu, inv, title, 400, 180);
 
         this.previewSectionWidth = 80;
         this.materialSectionWidth = 80;
@@ -193,7 +194,7 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
 
         Identifier bluePrintId = getBluePrintId(partsId.getNamespace(), partsName);
 
-        Item bluePrint = BuiltInRegistries.ITEM.get(bluePrintId);
+        Item bluePrint = BuiltInRegistries.ITEM.getValue(bluePrintId);
         if (bluePrint == Items.AIR) return false; // BluePrintアイテム自体が存在しない
 
         return inventory.countItem(bluePrint) > 0;
@@ -283,10 +284,14 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
     private ItemStack upgradeTarget = ItemStack.EMPTY;
     private List<ItemStack> upgradeTargetLevels = new ArrayList<>();
 
+    // PORT-NOTE(26.3): 1.20.1 render() never called renderBackground, so the 26.3 background pass is a no-op here.
     @Override
-    public void render(GuiGraphics guiGraphics, int i, int j, float f) {
-        super.render(guiGraphics, i, j, f);
-        this.renderTooltip(guiGraphics, i, j);
+    public void extractBackground(GuiGraphicsExtractor guiGraphics, int i, int j, float f) {
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int i, int j, float f) {
+        super.extractRenderState(guiGraphics, i, j, f);
 
         if (PartsWorkbenchMenu.Tab.UPGRADE == currentTab) {
             prevUpgradeTarget = upgradeTarget;
@@ -298,8 +303,14 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
         }
     }
 
+    // PORT-NOTE(26.3): renderBg is no longer a hook; 1.20.1 AbstractContainerScreen.render drew it right before the widgets and slots.
     @Override
-    protected void renderBg(GuiGraphics gui, float partialTick, int mouseX, int mouseY) {
+    public void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        this.renderBg(g, partialTick, mouseX, mouseY);
+        super.extractContents(g, mouseX, mouseY, partialTick);
+    }
+
+    protected void renderBg(GuiGraphicsExtractor gui, float partialTick, int mouseX, int mouseY) {
         if (currentTab == PartsWorkbenchMenu.Tab.CRAFT) {
             renderBgTexture(TEXTURE_PROD, gui);
 
@@ -352,36 +363,37 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
         }
     }
 
-    private void renderBgTexture(Identifier texture, GuiGraphics gfx) {
-        RenderSystem.setShaderTexture(0, texture);
+    private void renderBgTexture(Identifier texture, GuiGraphicsExtractor gfx) {
 
         int x = this.leftPos;
         int y = this.topPos;
-        gfx.blit(texture, x, y, 0, 0, this.imageWidth, this.imageHeight, this.imageWidth, 256);
+        gfx.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0, 0, this.imageWidth, this.imageHeight, this.imageWidth, 256);
     }
 
     @Override
-    protected void renderLabels(GuiGraphics guiGraphics, int i, int j) {
-        guiGraphics.drawCenteredString(font, "Parts Workbench: Level " + 1, imageWidth / 2, this.titleLabelY, 0xFFFFFF);
+    protected void extractLabels(GuiGraphicsExtractor guiGraphics, int i, int j) {
+        guiGraphics.centeredText(font, "Parts Workbench: Level " + 1, imageWidth / 2, this.titleLabelY, 0xFFFFFFFF);
 
         if (currentTab == PartsWorkbenchMenu.Tab.CRAFT) {
-            guiGraphics.drawCenteredString(this.font, getLocalizedString("{text.pomkotsmechs.gui.partsworkbench.tab.craft}"), 30, 18, 0xFFFFFF);
-            guiGraphics.drawCenteredString(this.font, getLocalizedString("{text.pomkotsmechs.gui.partsworkbench.tab.upgrade}"),81, 18, 0x404040);
-            guiGraphics.drawString(this.font, getLocalizedString("{text.pomkotsmechs.gui.partsworkbench.label.output}"), 30, 145, 0xFFFFFF, false);
+            guiGraphics.centeredText(this.font, getLocalizedString("{text.pomkotsmechs.gui.partsworkbench.tab.craft}"), 30, 18, 0xFFFFFFFF);
+            guiGraphics.centeredText(this.font, getLocalizedString("{text.pomkotsmechs.gui.partsworkbench.tab.upgrade}"),81, 18, 0xFF404040);
+            guiGraphics.text(this.font, getLocalizedString("{text.pomkotsmechs.gui.partsworkbench.label.output}"), 30, 145, 0xFFFFFFFF, false);
 
         } else if (currentTab == PartsWorkbenchMenu.Tab.UPGRADE) {
-            guiGraphics.drawCenteredString(this.font, getLocalizedString("{text.pomkotsmechs.gui.partsworkbench.tab.craft}"), 30, 18, 0x404040);
-            guiGraphics.drawCenteredString(this.font, getLocalizedString("{text.pomkotsmechs.gui.partsworkbench.tab.upgrade}"),81, 18, 0xFFFFFF);
-            guiGraphics.drawString(this.font, getLocalizedString("{text.pomkotsmechs.gui.partsworkbench.label.target}"), 30, 145, 0xFFFFFF, false);
+            guiGraphics.centeredText(this.font, getLocalizedString("{text.pomkotsmechs.gui.partsworkbench.tab.craft}"), 30, 18, 0xFF404040);
+            guiGraphics.centeredText(this.font, getLocalizedString("{text.pomkotsmechs.gui.partsworkbench.tab.upgrade}"),81, 18, 0xFFFFFFFF);
+            guiGraphics.text(this.font, getLocalizedString("{text.pomkotsmechs.gui.partsworkbench.label.target}"), 30, 145, 0xFFFFFFFF, false);
         }
     }
 
     // == セクション毎の描画処理[プレビュー] ====================================================================================
 
-    private void renderPreview(GuiGraphics gui, ItemStack stack, int left, int top, int width, int size, float partialTicks) {
-        Lighting.setupForEntityInInventory();
+    // PORT-NOTE(26.3): the spinning model goes through the GuiItemModelRenderer picture-in-picture renderer with the same
+    // pose and the inventory entity lighting; the lighting no longer leaks into the rest of the frame. 1.20.1 did not
+    // clip the model; the picture box is twice the preview size around the old translate point.
+    private void renderPreview(GuiGraphicsExtractor gui, ItemStack stack, int left, int top, int width, int size, float partialTicks) {
 
-        gui.drawCenteredString(font, getLocalizedString("{text.pomkotsmechs.gui.partsworkbench.label.preview}"), left + width / 2, top + 33, 0xFFFFFF);
+        gui.centeredText(font, getLocalizedString("{text.pomkotsmechs.gui.partsworkbench.label.preview}"), left + width / 2, top + 33, 0xFFFFFFFF);
 
         left += previewX;
         top += previewY;
@@ -393,12 +405,11 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
         }
 
         Minecraft mc = Minecraft.getInstance();
-        PoseStack pose = gui.pose();
-
-        pose.pushPose();
+        Matrix4f pose = new Matrix4f();
 
         // 座標：中央に配置
-        pose.translate(left + size / 2.0, top + size / 2.0 + 8, 150);
+        float centerX = (float) (left + size / 2.0);
+        float centerY = (float) (top + size / 2.0 + 8);
 
         // GUI空間のY軸は逆なので反転
         pose.scale(1.0F, -1.0F, 1.0F);
@@ -410,30 +421,27 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
         // 回転（ゆっくり回る）
         double time = (System.currentTimeMillis() % 8000L) / 8000.0;
         float rotation = (float) (time * 360.0);
-        pose.mulPose(Axis.YP.rotationDegrees(rotation));
-        pose.mulPose(Axis.XP.rotationDegrees(-25.0F)); // 少し傾ける
+        pose.rotate(Axis.YP.rotationDegrees(rotation));
+        pose.rotate(Axis.XP.rotationDegrees(-25.0F)); // 少し傾ける
 
         // ライトを適用して描画
-        mc.getItemRenderer().renderStatic(
+        GuiItemModelRenderer.submit(
+                gui,
                 stack,
                 ItemDisplayContext.GROUND,
-                15728880, // ライト
-                0, // オーバーレイ
-                pose,
-                gui.bufferSource(),
                 mc.level,
-                0
+                0,
+                pose,
+                Lighting.Entry.ENTITY_IN_UI,
+                centerX,
+                centerY,
+                size
         );
-
-        gui.bufferSource().endBatch();
-        pose.popPose();
-
-        Lighting.setupFor3DItems();
     }
 
     @Override
-    protected void renderTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
-        super.renderTooltip(graphics, mouseX, mouseY);
+    protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        super.extractTooltip(graphics, mouseX, mouseY);
 
         if (PartsWorkbenchMenu.Tab.CRAFT == currentTab) {
             // プレビュー上にマウスがある場合、ツールチップ表示
@@ -441,7 +449,7 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
             int py = topPos + previewY;
             if (mouseX >= px && mouseX <= px + previewSize && mouseY >= py && mouseY <= py + previewSize) {
                 if (!previewItem.isEmpty()) {
-                    graphics.renderTooltip(font, previewItem, mouseX, mouseY);
+                    graphics.setTooltipForNextFrame(font, previewItem, mouseX, mouseY);
                 }
             }
         }
@@ -449,8 +457,8 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
 
     // == セクション毎の描画処理[必要素材] ====================================================================================
 
-    private void renderMaterialSection(GuiGraphics gui, int left, int top, int width, int mouseX, int mouseY) {
-        gui.drawCenteredString(font, getLocalizedString("{text.pomkotsmechs.gui.partsworkbench.label.requirements}"), left + width / 2, top + 33, 0xFFFFFF);
+    private void renderMaterialSection(GuiGraphicsExtractor gui, int left, int top, int width, int mouseX, int mouseY) {
+        gui.centeredText(font, getLocalizedString("{text.pomkotsmechs.gui.partsworkbench.label.requirements}"), left + width / 2, top + 33, 0xFFFFFFFF);
 
         if (previewItem.isEmpty()) {
             return;
@@ -471,16 +479,16 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
 
             // アイテムアイコン
             ItemStack stack = new ItemStack(item);
-            gui.renderItem(stack, x + 1, y + 1);
+            gui.item(stack, x + 1, y + 1);
 
             // 所持数 / 必要数 のテキストを右下に描画
             String countText = has + "/" + required;
-            int color = has >= required ? 0x80FF80 : 0xFF8080;
+            int color = has >= required ? 0xFF80FF80 : 0xFFFF8080;
             drawScaledTextCentered(gui, font, Component.literal(countText), x + slotSize/2, y + slotSize + 2, slotSize, color);
 
             // ホバー判定
             if (mouseX >= x && mouseX <= x + slotSize && mouseY >= y && mouseY <= y + slotSize) {
-                gui.renderTooltip(font, stack, mouseX, mouseY);
+                gui.setTooltipForNextFrame(font, stack, mouseX, mouseY);
             }
 
             // グリッド配置（3列ごとに折り返し）
@@ -499,8 +507,8 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
     private static final int ENTRY_SIZE = 24; // 1アイコン24px（16pxアイテム＋余白）
     private static final int ENTRIES_PER_ROW = 4;
 
-    private void renderPartList(GuiGraphics gui, int left, int top, int width, int mouseX, int mouseY) {
-        gui.drawCenteredString(font, getLocalizedString("{text.pomkotsmechs.gui.partsworkbench.label.selectparts}"), left + width / 2, top + 33, 0xFFFFFF);
+    private void renderPartList(GuiGraphicsExtractor gui, int left, int top, int width, int mouseX, int mouseY) {
+        gui.centeredText(font, getLocalizedString("{text.pomkotsmechs.gui.partsworkbench.label.selectparts}"), left + width / 2, top + 33, 0xFFFFFFFF);
 
         int listTop = top + 45;
         int listHeight = imageHeight - 55;
@@ -530,7 +538,7 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
                 int bg = hovered ? 0xFF505050 : (selected ? 0xFF6060A0 : 0xFF303030);
                 gui.fill(x, y, x + ENTRY_SIZE, y + ENTRY_SIZE, bg);
 
-                gui.renderItem(entry.getItemStack(), x + 4, y + 4);
+                gui.item(entry.getItemStack(), x + 4, y + 4);
             }
         }
 
@@ -550,8 +558,8 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
 
                 if (isInside(mouseX, mouseY, x, y, ENTRY_SIZE, ENTRY_SIZE)) {
                     PartEntry entry = craftablePartsList.get(index);
-//                    gui.renderTooltip(font, List.of(entry.getName(), Component.literal(entry.itemParams.description)), Optional.empty(), mouseX, mouseY);
-                    gui.renderTooltip(font, entry.getItemStack(), mouseX, mouseY);
+//                    gui.setTooltipForNextFrame(font, List.of(entry.getName(), Component.literal(entry.itemParams.description)), Optional.empty(), mouseX, mouseY);
+                    gui.setTooltipForNextFrame(font, entry.getItemStack(), mouseX, mouseY);
 
                     return;
                 }
@@ -563,8 +571,8 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
 
     private static int LEVEL_ROW_WIDTH = 110;
     private static int LEVEL_ROW_HEIGHT = 20;
-    private void renderPartsLevels(GuiGraphics gui, int left, int top, int width, int mouseX, int mouseY) {
-        gui.drawCenteredString(font, getLocalizedString("{text.pomkotsmechs.gui.partsworkbench.label.partslevels}"), left + width / 2, top + 33, 0xFFFFFF);
+    private void renderPartsLevels(GuiGraphicsExtractor gui, int left, int top, int width, int mouseX, int mouseY) {
+        gui.centeredText(font, getLocalizedString("{text.pomkotsmechs.gui.partsworkbench.label.partslevels}"), left + width / 2, top + 33, 0xFFFFFFFF);
 
         if (upgradeTargetLevels.isEmpty() || !(upgradeTarget.getItem() instanceof BasePartsItem parts)) {
             return;
@@ -585,10 +593,10 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
             int bg = isCurrent ? 0xFF6060A0 : 0xFF303030;
 
             gui.fill(x, y, x + LEVEL_ROW_WIDTH, y + LEVEL_ROW_HEIGHT, bg);
-            gui.drawString(font, "Level " + (row + 1) + (isCurrent ? ": Current" : ""), left + 24, y + 6, 0xFFFFFF, false);
+            gui.text(font, "Level " + (row + 1) + (isCurrent ? ": Current" : ""), left + 24, y + 6, 0xFFFFFFFF, false);
 
             var itemStack = upgradeTargetLevels.get(row);
-            gui.renderItem(itemStack, x + 4, y + 4);
+            gui.item(itemStack, x + 4, y + 4);
         }
 
         // ==== ツールチップ ====
@@ -599,7 +607,7 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
             boolean hovered = isInside(mouseX, mouseY, x, y, LEVEL_ROW_WIDTH, LEVEL_ROW_HEIGHT);
             var itemStack = upgradeTargetLevels.get(row);
             if (hovered) {
-                gui.renderTooltip(font, itemStack, mouseX, mouseY);
+                gui.setTooltipForNextFrame(font, itemStack, mouseX, mouseY);
             }
         }
     }
@@ -625,14 +633,14 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
         }
     }
 
-    private void renderInventory(GuiGraphics gui, int left, int top, int width, int mouseX, int mouseY) {
-        gui.drawCenteredString(font, getLocalizedString("{text.pomkotsmechs.gui.partsworkbench.label.inventory}"), left + width / 2, top + 33, 0xFFFFFF);
+    private void renderInventory(GuiGraphicsExtractor gui, int left, int top, int width, int mouseX, int mouseY) {
+        gui.centeredText(font, getLocalizedString("{text.pomkotsmechs.gui.partsworkbench.label.inventory}"), left + width / 2, top + 33, 0xFFFFFFFF);
     }
 
     // == マウス関連処理 ====================================================================================
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double delta) {
         if (PartsWorkbenchMenu.Tab.CRAFT == currentTab) {
             int listHeight = imageHeight - 55;
             int visibleRows = listHeight / (ENTRY_SIZE + 2);
@@ -646,7 +654,11 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
+
         // 左のタブ
         if (isInside(mouseX, mouseY, leftPos + 5, topPos + 19, 48, 10)) {
             switchTab(PartsWorkbenchMenu.Tab.CRAFT);
@@ -685,14 +697,14 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
             }
         }
 
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     private void partsForCraftSelected(int i) {
         setupCraftTarget(i);
 
-        Minecraft.getInstance().player.displayClientMessage(
-                Component.literal("Selected: " + craftablePartsList.get(i).getName().getString()), true);
+        Minecraft.getInstance().player.sendOverlayMessage(
+                Component.literal("Selected: " + craftablePartsList.get(i).getName().getString()));
     }
 
     private void setupCraftTarget(int i) {
@@ -727,7 +739,7 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
             var key = material.getFirst();
             var num = material.getSecond();
 
-            Item item = BuiltInRegistries.ITEM.get(Identifier.parse(key));
+            Item item = BuiltInRegistries.ITEM.getValue(Identifier.parse(key));
 
             if (Items.AIR.equals(item)) {
                 return false;
@@ -775,8 +787,8 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
     }
 
     private void displayMessage(String msg) {
-        Minecraft.getInstance().player.displayClientMessage(
-                Utils.string2Component(msg), false
+        Minecraft.getInstance().player.sendSystemMessage(
+                Utils.string2Component(msg)
         );
     }
 
@@ -785,7 +797,7 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
     }
 
     public static void drawScaledTextCentered(
-            GuiGraphics graphics,
+            GuiGraphicsExtractor graphics,
             Font font,
             Component text,
             float centerX,
@@ -802,14 +814,14 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
         // 中央揃えのためのX座標
         float x = centerX - scaledWidth / 2.0F;
 
-        PoseStack poseStack = graphics.pose();
-        poseStack.pushPose();
-        poseStack.translate(x, y, 0);
-        poseStack.scale(scale, scale, 1.0F);
+        Matrix3x2fStack poseStack = graphics.pose();
+        poseStack.pushMatrix();
+        poseStack.translate(x, y);
+        poseStack.scale(scale, scale);
 
-        graphics.drawString(font, text, 0, 0, color, true);
+        graphics.text(font, text, 0, 0, color, true);
 
-        poseStack.popPose();
+        poseStack.popMatrix();
     }
 
     public static class Material extends Pair<Item, Integer> {

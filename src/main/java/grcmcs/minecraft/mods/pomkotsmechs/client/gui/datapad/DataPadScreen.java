@@ -1,17 +1,18 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.gui.datapad;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import grcmcs.minecraft.mods.pomkotsmechs.platform.Platform;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.gui.ImageButton;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
 import grcmcs.minecraft.mods.pomkotsmechs.items.datapad.PomkotsDatapadItem;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.util.ARGB;
 
 public class DataPadScreen
         extends AbstractContainerScreen<DataPadMenu> {
@@ -48,10 +49,7 @@ public class DataPadScreen
             Inventory inventory,
             Component title
     ) {
-        super(menu, inventory, title);
-
-        this.imageWidth = GUI_WIDTH;
-        this.imageHeight = GUI_HEIGHT;
+        super(menu, inventory, title, GUI_WIDTH, GUI_HEIGHT);
     }
 
     @Override
@@ -171,14 +169,12 @@ public class DataPadScreen
     }
 
     @Override
-    public void render(
-            GuiGraphics graphics,
+    public void extractRenderState(
+            GuiGraphicsExtractor graphics,
             int mouseX,
             int mouseY,
             float partialTick
     ) {
-        renderBackground(graphics);
-
         if (!isSlotInited && menu.getDataPad() != null && menu.getDataPad().getItem() instanceof PomkotsDatapadItem) {
             isSlotInited = true;
 
@@ -189,32 +185,17 @@ public class DataPadScreen
             }
         }
 
-        super.render(
+        super.extractRenderState(
                 graphics,
                 mouseX,
                 mouseY,
                 partialTick
         );
-
-        renderTooltip(
-                graphics,
-                mouseX,
-                mouseY
-        );
     }
 
     @Override
-    protected void renderBg(
-            GuiGraphics graphics,
-            float partialTick,
-            int mouseX,
-            int mouseY
-    ) {
-    }
-
-    @Override
-    protected void renderLabels(
-            GuiGraphics guiGraphics,
+    protected void extractLabels(
+            GuiGraphicsExtractor guiGraphics,
             int mouseX,
             int mouseY
     ) {
@@ -224,7 +205,7 @@ public class DataPadScreen
             Identifier texture,
             int x, int y,
             int width, int height,
-            GuiGraphics guiGraphics) {
+            GuiGraphicsExtractor guiGraphics) {
         renderBgTexture(
                 texture,
                 x, y,
@@ -238,17 +219,10 @@ public class DataPadScreen
             int x, int y,
             int width, int height,
             float alpha,
-            GuiGraphics guiGraphics) {
+            GuiGraphicsExtractor guiGraphics) {
 
-        RenderSystem.setShaderColor(
-                1.0F,
-                1.0F,
-                1.0F,
-                alpha // alpha
-        );
-        RenderSystem.enableBlend();
-        RenderSystem.setShaderTexture(0, texture);
         guiGraphics.blit(
+                RenderPipelines.GUI_TEXTURED,
                 texture,
                 x,
                 y,
@@ -257,14 +231,8 @@ public class DataPadScreen
                 width,
                 height,
                 width,
-                height
-        );
-
-        RenderSystem.setShaderColor(
-                1.0F,
-                1.0F,
-                1.0F,
-                1.0F
+                height,
+                ARGB.white(alpha) // alpha
         );
     }
 }

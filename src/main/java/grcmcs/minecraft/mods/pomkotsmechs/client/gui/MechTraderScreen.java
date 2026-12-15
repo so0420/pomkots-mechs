@@ -1,12 +1,13 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.gui;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.npc.trader.MechTraderEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.npc.trader.TraderInventory;
 import grcmcs.minecraft.mods.pomkotsmechs.items.coin.AbstractPomCoinItem;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -15,6 +16,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.ARGB;
 
 public class MechTraderScreen extends AbstractContainerScreen<MechTraderMenu> {
 
@@ -70,10 +72,7 @@ public class MechTraderScreen extends AbstractContainerScreen<MechTraderMenu> {
             Inventory inventory,
             Component component
     ) {
-        super(menu, inventory, component);
-
-        this.imageWidth = GUI_WIDTH;
-        this.imageHeight = GUI_HEIGHT;
+        super(menu, inventory, component, GUI_WIDTH, GUI_HEIGHT);
     }
 
     @Override
@@ -114,8 +113,8 @@ public class MechTraderScreen extends AbstractContainerScreen<MechTraderMenu> {
     }
 
     @Override
-    public void render(
-            GuiGraphics guiGraphics,
+    public void extractRenderState(
+            GuiGraphicsExtractor guiGraphics,
             int mouseX,
             int mouseY,
             float partialTick
@@ -131,38 +130,36 @@ public class MechTraderScreen extends AbstractContainerScreen<MechTraderMenu> {
             }
         }
 
-        renderBackground(guiGraphics);
-
-        super.render(
+        super.extractRenderState(
                 guiGraphics,
                 mouseX,
                 mouseY,
                 partialTick
         );
-
-        renderTooltip(
-                guiGraphics,
-                mouseX,
-                mouseY
-        );
     }
 
+    // PORT-NOTE(26.3): renderBg is no longer a hook; 1.20.1 AbstractContainerScreen.render drew it right before the widgets and slots.
     @Override
+    public void extractContents(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        this.renderBg(guiGraphics, partialTick, mouseX, mouseY);
+        super.extractContents(guiGraphics, mouseX, mouseY, partialTick);
+    }
+
     protected void renderBg(
-            GuiGraphics guiGraphics,
+            GuiGraphicsExtractor guiGraphics,
             float partialTick,
             int mouseX,
             int mouseY
     ) {
         renderOfferPanel(guiGraphics, partialTick, mouseX, mouseY);
         renderPlayerInventoryPanel(guiGraphics);
-        guiGraphics.drawString(font, "Time Left: " + getRemainingTimeString(), offersOffsetX, offersOffsetY - 15, 0xFFFFFFFF, false);
+        guiGraphics.text(font, "Time Left: " + getRemainingTimeString(), offersOffsetX, offersOffsetY - 15, 0xFFFFFFFF, false);
     }
 
     private void renderPlayerInventoryPanel(
-            GuiGraphics guiGraphics) {
+            GuiGraphicsExtractor guiGraphics) {
         renderBgTexture(TEXTURE_PANEL_INV_PLAYER, playerInvX, playerInvY, playerInvWidth, playerInvHeight, guiGraphics);
-        guiGraphics.drawString(
+        guiGraphics.text(
                 font,
                 "Player Inventory",
                 playerInvX + 18,
@@ -172,7 +169,7 @@ public class MechTraderScreen extends AbstractContainerScreen<MechTraderMenu> {
     }
 
     private void renderOfferPanel(
-            GuiGraphics guiGraphics,
+            GuiGraphicsExtractor guiGraphics,
             float partialTick,
             int mouseX,
             int mouseY) {
@@ -231,7 +228,7 @@ public class MechTraderScreen extends AbstractContainerScreen<MechTraderMenu> {
     }
 
     private void renderOfferCard(
-            GuiGraphics gg,
+            GuiGraphicsExtractor gg,
             int offerSlot,
             int priceSlot,
             int col,
@@ -274,11 +271,10 @@ public class MechTraderScreen extends AbstractContainerScreen<MechTraderMenu> {
     }
 
     @Override
-    public boolean mouseClicked(
-            double mouseX,
-            double mouseY,
-            int button
-    ) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+
         for (MechTraderEntity.TraderCategory category
                 : MechTraderEntity.TraderCategory.values()) {
 
@@ -317,7 +313,7 @@ public class MechTraderScreen extends AbstractContainerScreen<MechTraderMenu> {
             }
         }
 
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     private boolean isPointInside(
@@ -352,7 +348,7 @@ public class MechTraderScreen extends AbstractContainerScreen<MechTraderMenu> {
             Identifier texture,
             int x, int y,
             int width, int height,
-            GuiGraphics guiGraphics) {
+            GuiGraphicsExtractor guiGraphics) {
         renderBgTexture(
                 texture,
                 x, y,
@@ -366,17 +362,10 @@ public class MechTraderScreen extends AbstractContainerScreen<MechTraderMenu> {
             int x, int y,
             int width, int height,
             float alpha,
-            GuiGraphics guiGraphics) {
+            GuiGraphicsExtractor guiGraphics) {
 
-        RenderSystem.setShaderColor(
-                1.0F,
-                1.0F,
-                1.0F,
-                alpha // alpha
-        );
-        RenderSystem.enableBlend();
-        RenderSystem.setShaderTexture(0, texture);
         guiGraphics.blit(
+                RenderPipelines.GUI_TEXTURED,
                 texture,
                 x,
                 y,
@@ -385,34 +374,28 @@ public class MechTraderScreen extends AbstractContainerScreen<MechTraderMenu> {
                 width,
                 height,
                 width,
-                height
-        );
-
-        RenderSystem.setShaderColor(
-                1.0F,
-                1.0F,
-                1.0F,
-                1.0F
+                height,
+                ARGB.white(alpha) // alpha
         );
     }
 
     @Override
-    protected void renderLabels(
-            GuiGraphics guiGraphics,
+    protected void extractLabels(
+            GuiGraphicsExtractor guiGraphics,
             int mouseX,
             int mouseY
     ) {
     }
 
     @Override
-    protected void renderTooltip(GuiGraphics guiGraphics, int i, int j) {
+    protected void extractTooltip(GuiGraphicsExtractor guiGraphics, int i, int j) {
         if (this.menu.getCarried().isEmpty() && this.hoveredSlot != null && this.hoveredSlot.hasItem() && !(this.hoveredSlot.getItem().getItem() instanceof AbstractPomCoinItem)) {
-            super.renderTooltip(guiGraphics, i, j);
+            super.extractTooltip(guiGraphics, i, j);
         }
     }
 
     public static void drawCenteredStringNoShadow(
-            GuiGraphics guiGraphics,
+            GuiGraphicsExtractor guiGraphics,
             Font font,
             String text,
             int centerX,
@@ -421,7 +404,7 @@ public class MechTraderScreen extends AbstractContainerScreen<MechTraderMenu> {
     ) {
         int width = font.width(text);
 
-        guiGraphics.drawString(
+        guiGraphics.text(
                 font,
                 text,
                 centerX - width / 2,
@@ -437,7 +420,7 @@ public class MechTraderScreen extends AbstractContainerScreen<MechTraderMenu> {
         }
 
         long despawnDayTime = trader.getDespawnTime();
-        long currentDayTime = trader.level().getDayTime();
+        long currentDayTime = trader.level().getOverworldClockTime();
 
         long remainingTicks =
                 Math.max(

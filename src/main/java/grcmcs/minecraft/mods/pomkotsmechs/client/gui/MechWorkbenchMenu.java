@@ -903,7 +903,7 @@ public class MechWorkbenchMenu extends AbstractContainerMenu {
 
                 // 型違い禁止
 
-                if (!ItemStack.isSameItemSameTags(
+                if (!ItemStack.isSameItemSameComponents(
                         target,
                         source
                 )) {

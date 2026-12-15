@@ -1,13 +1,13 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.gui;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.util.ARGB;
 
 public class ImageButton extends Button {
 
@@ -57,23 +57,19 @@ public class ImageButton extends Button {
     }
 
     @Override
-    protected void renderWidget(
-            GuiGraphics guiGraphics,
+    protected void extractContents(
+            GuiGraphicsExtractor guiGraphics,
             int mouseX,
             int mouseY,
             float partialTick
     ) {
 
-        RenderSystem.enableBlend();
-
+        // PORT-NOTE(26.3): GLFW is gone (SDL window); MouseHandler tracks the left button state instead.
         boolean pressed =
                 isHovered
-                        && GLFW.glfwGetMouseButton(
-                        Minecraft.getInstance()
-                                .getWindow()
-                                .getWindow(),
-                        GLFW.GLFW_MOUSE_BUTTON_LEFT
-                ) == GLFW.GLFW_PRESS;
+                        && Minecraft.getInstance()
+                        .mouseHandler
+                        .isLeftPressed();
 
         int v = texV;
 
@@ -85,13 +81,8 @@ public class ImageButton extends Button {
             v += height;
         }
 
-        RenderSystem.setShaderColor(
-                1.0F,
-                1.0F,
-                1.0F,
-                0.9F
-        );
         guiGraphics.blit(
+                RenderPipelines.GUI_TEXTURED,
                 texture,
                 getX(),
                 getY(),
@@ -100,13 +91,8 @@ public class ImageButton extends Button {
                 width,
                 height,
                 texWidth,
-                texHeight
-        );
-        RenderSystem.setShaderColor(
-                1.0F,
-                1.0F,
-                1.0F,
-                1.0F
+                texHeight,
+                ARGB.white(0.9F)
         );
 
         // =========================
@@ -138,7 +124,7 @@ public class ImageButton extends Button {
             textY += 1;
         }
 
-        guiGraphics.drawString(
+        guiGraphics.text(
                 font,
                 label,
                 textX,
@@ -151,7 +137,7 @@ public class ImageButton extends Button {
     }
 
     private void renderBadge(
-            GuiGraphics graphics
+            GuiGraphicsExtractor graphics
     ) {
         if (badgeCount <= 0) {
             return;
@@ -181,7 +167,7 @@ public class ImageButton extends Button {
                         badgeCount
                 );
 
-        graphics.drawCenteredString(
+        graphics.centeredText(
                 Minecraft.getInstance().font,
                 text,
                 badgeX + 5,

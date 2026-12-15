@@ -1,6 +1,5 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.gui;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.datafixers.util.Pair;
 import grcmcs.minecraft.mods.pomkotsmechs.platform.NetworkManager;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
@@ -8,13 +7,15 @@ import grcmcs.minecraft.mods.pomkotsmechs.client.gui.components.SummonMechList;
 import grcmcs.minecraft.mods.pomkotsmechs.items.KeycardItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.datapad.PomkotsDatapadItem;
 import io.netty.buffer.Unpooled;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.util.ARGB;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -53,10 +54,7 @@ public class MechSalvagerScreen extends AbstractContainerScreen<MechSalvagerMenu
     private Button summonButton;
 
     public MechSalvagerScreen(MechSalvagerMenu menu, Inventory inv, Component title) {
-        super(menu, inv, title);
-
-        this.imageWidth = GUI_WIDTH;
-        this.imageHeight = GUI_HEIGHT;
+        super(menu, inv, title, GUI_WIDTH, GUI_HEIGHT);
 
     }
 
@@ -107,8 +105,8 @@ public class MechSalvagerScreen extends AbstractContainerScreen<MechSalvagerMenu
     }
 
     @Override
-    public void render(
-            GuiGraphics graphics,
+    public void extractRenderState(
+            GuiGraphicsExtractor graphics,
             int mouseX,
             int mouseY,
             float partialTick
@@ -137,25 +135,23 @@ public class MechSalvagerScreen extends AbstractContainerScreen<MechSalvagerMenu
 
         summonButton.active = mechUUID != null;
 
-        renderBackground(graphics);
-
-        super.render(
+        super.extractRenderState(
                 graphics,
                 mouseX,
                 mouseY,
                 partialTick
         );
-
-        renderTooltip(
-                graphics,
-                mouseX,
-                mouseY
-        );
     }
 
+    // PORT-NOTE(26.3): renderBg is no longer a hook; 1.20.1 AbstractContainerScreen.render drew it right before the widgets and slots.
     @Override
+    public void extractContents(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        this.renderBg(guiGraphics, partialTick, mouseX, mouseY);
+        super.extractContents(guiGraphics, mouseX, mouseY, partialTick);
+    }
+
     protected void renderBg(
-            GuiGraphics guiGraphics,
+            GuiGraphicsExtractor guiGraphics,
             float partialTick,
             int mouseX,
             int mouseY
@@ -169,7 +165,7 @@ public class MechSalvagerScreen extends AbstractContainerScreen<MechSalvagerMenu
                 guiGraphics
         );
 
-        guiGraphics.drawString(
+        guiGraphics.text(
                 font,
                 "Select a mech to summon",
                 leftCardOffsetX + 18,
@@ -178,7 +174,7 @@ public class MechSalvagerScreen extends AbstractContainerScreen<MechSalvagerMenu
         );
 
         if (menu.getDataPad().isEmpty()) {
-            guiGraphics.drawString(
+            guiGraphics.text(
                     font,
                     "No data pad in your inventory",
                     leftCardOffsetX + 10,
@@ -186,7 +182,7 @@ public class MechSalvagerScreen extends AbstractContainerScreen<MechSalvagerMenu
                     0xFFFF2222
             );
         } else if (targetList.getSize() == 0) {
-            guiGraphics.drawString(
+            guiGraphics.text(
                     font,
                     "No key card in your data pad",
                     leftCardOffsetX + 10,
@@ -204,7 +200,7 @@ public class MechSalvagerScreen extends AbstractContainerScreen<MechSalvagerMenu
                 guiGraphics
         );
 
-        guiGraphics.drawString(
+        guiGraphics.text(
                 font,
                 "Player Inventory",
                 rightCardOffsetX + 18,
@@ -214,7 +210,7 @@ public class MechSalvagerScreen extends AbstractContainerScreen<MechSalvagerMenu
     }
 
     @Override
-    protected void renderLabels(GuiGraphics gui, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor gui, int mouseX, int mouseY) {
         // 上書きして何も描画しない（ラベル不要）
     }
 
@@ -245,7 +241,7 @@ public class MechSalvagerScreen extends AbstractContainerScreen<MechSalvagerMenu
             Identifier texture,
             int x, int y,
             int width, int height,
-            GuiGraphics guiGraphics) {
+            GuiGraphicsExtractor guiGraphics) {
         renderBgTexture(
                 texture,
                 x, y,
@@ -259,17 +255,10 @@ public class MechSalvagerScreen extends AbstractContainerScreen<MechSalvagerMenu
             int x, int y,
             int width, int height,
             float alpha,
-            GuiGraphics guiGraphics) {
+            GuiGraphicsExtractor guiGraphics) {
 
-        RenderSystem.setShaderColor(
-                1.0F,
-                1.0F,
-                1.0F,
-                alpha // alpha
-        );
-        RenderSystem.enableBlend();
-        RenderSystem.setShaderTexture(0, texture);
         guiGraphics.blit(
+                RenderPipelines.GUI_TEXTURED,
                 texture,
                 x,
                 y,
@@ -278,14 +267,8 @@ public class MechSalvagerScreen extends AbstractContainerScreen<MechSalvagerMenu
                 width,
                 height,
                 width,
-                height
-        );
-
-        RenderSystem.setShaderColor(
-                1.0F,
-                1.0F,
-                1.0F,
-                1.0F
+                height,
+                ARGB.white(alpha) // alpha
         );
     }
 }

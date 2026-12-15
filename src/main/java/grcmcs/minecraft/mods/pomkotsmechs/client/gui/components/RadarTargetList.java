@@ -3,7 +3,8 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.gui.components;
 import grcmcs.minecraft.mods.pomkotsmechs.client.gui.RadarTargetSelectScreen;
 import grcmcs.minecraft.mods.pomkotsmechs.items.radar.RadarTarget;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.resources.Identifier;
 
 import java.util.List;
@@ -74,35 +75,32 @@ public class RadarTargetList
         }
 
         @Override
-        public void render(
-                GuiGraphics graphics,
-                int index,
-                int top,
-                int left,
-                int width,
-                int height,
+        public void extractContent(
+                GuiGraphicsExtractor graphics,
                 int mouseX,
                 int mouseY,
                 boolean hovered,
                 float partialTick
         ) {
-            super.render(graphics, index, top, left, width, height, mouseX, mouseY, hovered, partialTick);
+            super.extractContent(graphics, mouseX, mouseY, hovered, partialTick);
 
-            graphics.drawString(
+            int top = getContentY();
+            int left = getX();
+
+            graphics.text(
                     Minecraft.getInstance().font,
                     target.label() + " : " + dimensionName(target.dimension()),
                     left + TEXT_X,
                     top + TEXT_Y,
-                    0xFFFFFF,
+                    0xFFFFFFFF,
                     false
             );
         }
 
         @Override
         public boolean mouseClicked(
-                double mouseX,
-                double mouseY,
-                int button
+                MouseButtonEvent event,
+                boolean doubleClick
         ) {
             parent.onTargetSelected(
                     this.index

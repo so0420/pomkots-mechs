@@ -1,6 +1,5 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.gui.arena;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import grcmcs.minecraft.mods.pomkotsmechs.platform.NetworkManager;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.gui.ImageButton;
@@ -9,7 +8,10 @@ import grcmcs.minecraft.mods.pomkotsmechs.misc.arena.dto.ArenaRank;
 import io.netty.buffer.Unpooled;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -19,7 +21,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.util.ARGB;
 
 import java.util.List;
 import java.util.Optional;
@@ -126,10 +128,7 @@ public class ArenaReceptionistScreen
             Inventory inventory,
             Component title
     ) {
-        super(menu, inventory, title);
-
-        this.imageWidth = GUI_WIDTH;
-        this.imageHeight = GUI_HEIGHT;
+        super(menu, inventory, title, GUI_WIDTH, GUI_HEIGHT);
     }
 
     @Override
@@ -426,8 +425,8 @@ public class ArenaReceptionistScreen
     // =========================================================
 
     @Override
-    public void render(
-            GuiGraphics graphics,
+    public void extractRenderState(
+            GuiGraphicsExtractor graphics,
             int mouseX,
             int mouseY,
             float partialTick
@@ -436,9 +435,7 @@ public class ArenaReceptionistScreen
         updateComponentsVisibility();
         updateScrollLimits();
 
-        renderBackground(graphics);
-
-        super.render(
+        super.extractRenderState(
                 graphics,
                 mouseX,
                 mouseY,
@@ -451,14 +448,8 @@ public class ArenaReceptionistScreen
             renderProfileTab(graphics);
         }
 
-        renderTooltip(
-                graphics,
-                mouseX,
-                mouseY
-        );
-
         if (acceptButton != null && acceptButton.isHovered()) {
-            graphics.renderTooltip(
+            graphics.setTooltipForNextFrame(
                     font,
                     List.of(
                             Component.literal("Accept the challenge and teleport to the arena"),
@@ -472,7 +463,7 @@ public class ArenaReceptionistScreen
         }
 
         if (declineButton != null && declineButton.isHovered()) {
-            graphics.renderTooltip(
+            graphics.setTooltipForNextFrame(
                     font,
                     List.of(
                             Component.literal("Decline the challenge"),
@@ -486,7 +477,7 @@ public class ArenaReceptionistScreen
         }
 
         if (returnButton != null && returnButton.isHovered()) {
-            graphics.renderTooltip(
+            graphics.setTooltipForNextFrame(
                     font,
                     List.of(
                             Component.literal("Teleport to your pre-teleport location"),
@@ -504,33 +495,33 @@ public class ArenaReceptionistScreen
     // =========================================================
 
     private void renderProfileTab(
-            GuiGraphics graphics
+            GuiGraphicsExtractor graphics
     ) {
         int x = rankingOffsetX + 10;
         int y = rankingOffsetY + 10;
 
-        graphics.drawString(
+        graphics.text(
                 font,
                 "Display Name",
                 x,
                 y,
-                0xFFFFFF
+                0xFFFFFFFF
         );
 
-        graphics.drawString(
+        graphics.text(
                 font,
                 "Comment",
                 x,
                 y + 45,
-                0xFFFFFF
+                0xFFFFFFFF
         );
 
-        graphics.drawString(
+        graphics.text(
                 font,
                 "Registered Mech",
                 x,
                 y + 90,
-                0xFFFFFF
+                0xFFFFFFFF
         );
 
         renderBgTexture(
@@ -541,37 +532,37 @@ public class ArenaReceptionistScreen
                 16,
                 graphics);
 
-        graphics.drawString(
+        graphics.text(
                 font,
                 "Put your Data Pad here",
                 x + 34,
                 y + 109,
-                0xAAAAAA
+                0xFFAAAAAA
         );
 
-        graphics.drawString(
+        graphics.text(
                 font,
                 "Registered Mech:",
                 x,
                 y + 135,
-                0xFFFFFF
+                0xFFFFFFFF
         );
 
-        graphics.drawString(
+        graphics.text(
                 font,
                 mechName,
                 x + 100,
                 y + 135,
-                0x55FF55
+                0xFF55FF55
         );
 
         renderPlayerInventoryPanel(graphics);
     }
 
     private void renderPlayerInventoryPanel(
-            GuiGraphics guiGraphics) {
+            GuiGraphicsExtractor guiGraphics) {
         renderBgTexture(TEXTURE_PANEL_INV_PLAYER, playerInvX, playerInvY, playerInvWidth, playerInvHeight, guiGraphics);
-        guiGraphics.drawString(
+        guiGraphics.text(
                 font,
                 "Player Inventory",
                 playerInvX + 18,
@@ -585,7 +576,7 @@ public class ArenaReceptionistScreen
     // =========================================================
 
     private void renderRanking(
-            GuiGraphics graphics
+            GuiGraphicsExtractor graphics
     ) {
 
         List<ArenaRankingEntry> rankings =
@@ -658,7 +649,7 @@ public class ArenaReceptionistScreen
     }
 
     private void renderRankingCard(
-            GuiGraphics graphics,
+            GuiGraphicsExtractor graphics,
             ArenaRankingEntry entry,
             int rank,
             int x,
@@ -698,17 +689,17 @@ public class ArenaReceptionistScreen
             renderBadge("C",x + 12, y + 12, 0xFFFF0000, graphics);
         }
 
-        graphics.drawCenteredString(
+        graphics.centeredText(
                 font,
                 "#"+(rank + 1),
                 x + 30,
                 y + 24,
-                0xFFFFFF
+                0xFFFFFFFF
         );
 
         String text = entry.isOnline() ? "ONLINE": "OFFLINE";
         int color = entry.isOnline() ? 0xFF55FF55: 0xFF555555;
-        graphics.drawCenteredString(
+        graphics.centeredText(
                 font,
                 text,
                 x + 30,
@@ -716,25 +707,25 @@ public class ArenaReceptionistScreen
                 color
         );
 
-        graphics.drawString(
+        graphics.text(
                 font,
                 entry.getDisplayName() + (entry.getType() == 0 ? "" : " (NPC)"),
                 x + 62,
                 y + 6,
-                0xFFFFFF,
+                0xFFFFFFFF,
                 false
         );
 
-        graphics.drawString(
+        graphics.text(
                 font,
                 "Rating : " + entry.getRating(),
                 x + 62,
                 y + 18,
-                0xC0C0C0,
+                0xFFC0C0C0,
                 false
         );
 
-        graphics.drawString(
+        graphics.text(
                 font,
                 "Win "
                         + entry.getWins()
@@ -742,26 +733,26 @@ public class ArenaReceptionistScreen
                         + entry.getLosses(),
                 x + 62,
                 y + 30,
-                0xC0C0C0,
+                0xFFC0C0C0,
                 false
         );
 
         var curRank = ArenaRank.getRank(entry.getRating());
-        graphics.drawString(
+        graphics.text(
                 font,
                 "Rank : " + curRank.getName(),
                 x + 62,
                 y + 45,
-                curRank.getColor(),
+                ARGB.opaque(curRank.getColor()),
                 false
         );
 
-        graphics.drawString(
+        graphics.text(
                 font,
                 "Mech : " + entry.getMechName(),
                 x + 240,
                 y + 6,
-                0x80FFFF,
+                0xFF80FFFF,
                 false
         );
 
@@ -771,12 +762,12 @@ public class ArenaReceptionistScreen
                         170
                 );
 
-        graphics.drawString(
+        graphics.text(
                 font,
                 comment,
                 x + 240,
                 y + 20,
-                0xC0C0C0,
+                0xFFC0C0C0,
                 false
         );
     }
@@ -786,7 +777,7 @@ public class ArenaReceptionistScreen
             int x,
             int y,
             int bgcolor,
-            GuiGraphics graphics
+            GuiGraphicsExtractor graphics
     ) {
 
         int badgeX = x - 2;
@@ -800,7 +791,7 @@ public class ArenaReceptionistScreen
                 bgcolor
         );
 
-        graphics.drawCenteredString(
+        graphics.centeredText(
                 Minecraft.getInstance().font,
                 text,
                 badgeX + font.width(text)/2,
@@ -810,7 +801,7 @@ public class ArenaReceptionistScreen
     }
 
     private void renderScrollbar(
-            GuiGraphics graphics
+            GuiGraphicsExtractor graphics
     ) {
 
         if (maxScroll <= 0) {
@@ -879,6 +870,7 @@ public class ArenaReceptionistScreen
     public boolean mouseScrolled(
             double mouseX,
             double mouseY,
+            double scrollX,
             double delta
     ) {
 
@@ -896,18 +888,12 @@ public class ArenaReceptionistScreen
     }
 
     @Override
-    public boolean mouseClicked(
-            double mouseX,
-            double mouseY,
-            int button
-    ) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
 
         boolean result =
-                super.mouseClicked(
-                        mouseX,
-                        mouseY,
-                        button
-                );
+                super.mouseClicked(event, doubleClick);
 
         if (!nameField.isMouseOver(
                 mouseX,
@@ -966,60 +952,38 @@ public class ArenaReceptionistScreen
     }
 
     @Override
-    public boolean keyPressed(
-            int keyCode,
-            int scanCode,
-            int modifiers
-    ) {
+    public boolean keyPressed(KeyEvent event) {
         if (nameField.isFocused()) {
-            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+            if (event.isEscape()) {
                 nameField.setFocused(false);
                 return true;
             }
 
-            if (nameField.keyPressed(
-                    keyCode,
-                    scanCode,
-                    modifiers
-            )) {
+            if (nameField.keyPressed(event)) {
                 return true;
             }
 
-            if (minecraft.options.keyInventory.matches(
-                    keyCode,
-                    scanCode
-            )) {
+            if (minecraft.options.keyInventory.matches(event)) {
                 return true;
             }
         }
 
         if (commentField.isFocused()) {
-            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+            if (event.isEscape()) {
                 commentField.setFocused(false);
                 return true;
             }
 
-            if (commentField.keyPressed(
-                    keyCode,
-                    scanCode,
-                    modifiers
-            )) {
+            if (commentField.keyPressed(event)) {
                 return true;
             }
 
-            if (minecraft.options.keyInventory.matches(
-                    keyCode,
-                    scanCode
-            )) {
+            if (minecraft.options.keyInventory.matches(event)) {
                 return true;
             }
         }
 
-        return super.keyPressed(
-                keyCode,
-                scanCode,
-                modifiers
-        );
+        return super.keyPressed(event);
     }
 
     // =========================================================
@@ -1082,19 +1046,10 @@ public class ArenaReceptionistScreen
         return b;
     }
 
-    @Override
-    protected void renderBg(
-            GuiGraphics graphics,
-            float partialTick,
-            int mouseX,
-            int mouseY
-    ) {
-    }
-
 
     @Override
-    protected void renderLabels(
-            GuiGraphics guiGraphics,
+    protected void extractLabels(
+            GuiGraphicsExtractor guiGraphics,
             int mouseX,
             int mouseY
     ) {
@@ -1104,7 +1059,7 @@ public class ArenaReceptionistScreen
             Identifier texture,
             int x, int y,
             int width, int height,
-            GuiGraphics guiGraphics) {
+            GuiGraphicsExtractor guiGraphics) {
         renderBgTexture(
                 texture,
                 x, y,
@@ -1118,17 +1073,10 @@ public class ArenaReceptionistScreen
             int x, int y,
             int width, int height,
             float alpha,
-            GuiGraphics guiGraphics) {
+            GuiGraphicsExtractor guiGraphics) {
 
-        RenderSystem.setShaderColor(
-                1.0F,
-                1.0F,
-                1.0F,
-                alpha // alpha
-        );
-        RenderSystem.enableBlend();
-        RenderSystem.setShaderTexture(0, texture);
         guiGraphics.blit(
+                RenderPipelines.GUI_TEXTURED,
                 texture,
                 x,
                 y,
@@ -1137,14 +1085,8 @@ public class ArenaReceptionistScreen
                 width,
                 height,
                 width,
-                height
-        );
-
-        RenderSystem.setShaderColor(
-                1.0F,
-                1.0F,
-                1.0F,
-                1.0F
+                height,
+                ARGB.white(alpha) // alpha
         );
     }
 

@@ -1,15 +1,16 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.gui.arena;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.misc.arena.dto.ArenaRank;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.util.ARGB;
 
 public class ArenaBattleResultScreen extends AbstractContainerScreen<ArenaBattleResultMenu> {
 
@@ -60,11 +61,10 @@ public class ArenaBattleResultScreen extends AbstractContainerScreen<ArenaBattle
         super(
                 menu,
                 inventory,
-                title
+                title,
+                GUI_WIDTH,
+                GUI_HEIGHT
         );
-
-        this.imageWidth = GUI_WIDTH;
-        this.imageHeight = GUI_HEIGHT;
 
         challenger = menu.getChallengerResult();
         opponent = menu.getOpponentResult();
@@ -85,16 +85,12 @@ public class ArenaBattleResultScreen extends AbstractContainerScreen<ArenaBattle
     }
 
     @Override
-    public void render(
-            GuiGraphics guiGraphics,
+    public void extractRenderState(
+            GuiGraphicsExtractor guiGraphics,
             int mouseX,
             int mouseY,
             float partialTick
     ) {
-
-        renderBackground(
-                guiGraphics
-        );
 
         renderFighterCard(
                 guiGraphics,
@@ -112,13 +108,7 @@ public class ArenaBattleResultScreen extends AbstractContainerScreen<ArenaBattle
                 false
         );
 
-        renderTooltip(
-                guiGraphics,
-                mouseX,
-                mouseY
-        );
-
-        super.render(
+        super.extractRenderState(
                 guiGraphics,
                 mouseX,
                 mouseY,
@@ -126,8 +116,14 @@ public class ArenaBattleResultScreen extends AbstractContainerScreen<ArenaBattle
         );
     }
 
+    // PORT-NOTE(26.3): renderBg is no longer a hook; 1.20.1 AbstractContainerScreen.render drew it right before the widgets and slots.
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float f, int i, int j) {
+    public void extractContents(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        this.renderBg(guiGraphics, partialTick, mouseX, mouseY);
+        super.extractContents(guiGraphics, mouseX, mouseY, partialTick);
+    }
+
+    protected void renderBg(GuiGraphicsExtractor guiGraphics, float f, int i, int j) {
         renderBgTexture(
                 TEXTURE_PANEL_INV_REWARDS,
                 leftCardOffsetX,
@@ -137,7 +133,7 @@ public class ArenaBattleResultScreen extends AbstractContainerScreen<ArenaBattle
                 guiGraphics
         );
 
-        guiGraphics.drawString(
+        guiGraphics.text(
                 font,
                 "Rewards",
                 leftCardOffsetX + 18,
@@ -148,7 +144,7 @@ public class ArenaBattleResultScreen extends AbstractContainerScreen<ArenaBattle
         int offsetX = leftCardOffsetX + 25 + 26;
         int offsetY = leftCardOffsetY + 10 + CARD_HEIGHT + 26;
 
-        guiGraphics.drawString(
+        guiGraphics.text(
                 font,
                 "Match Reward",
                 offsetX,
@@ -156,7 +152,7 @@ public class ArenaBattleResultScreen extends AbstractContainerScreen<ArenaBattle
                 0xFFFFFFFF
         );
 
-        guiGraphics.drawString(
+        guiGraphics.text(
                 font,
                 "Rank Reward",
                 offsetX,
@@ -164,7 +160,7 @@ public class ArenaBattleResultScreen extends AbstractContainerScreen<ArenaBattle
                 0xFFFFFFFF
         );
 
-        guiGraphics.drawString(
+        guiGraphics.text(
                 font,
                 "Special Reward",
                 offsetX,
@@ -181,7 +177,7 @@ public class ArenaBattleResultScreen extends AbstractContainerScreen<ArenaBattle
                 guiGraphics
         );
 
-        guiGraphics.drawString(
+        guiGraphics.text(
                 font,
                 "Player Inventory",
                 rightCardOffsetX + 18,
@@ -192,7 +188,7 @@ public class ArenaBattleResultScreen extends AbstractContainerScreen<ArenaBattle
     }
 
     private void renderHeader(
-            GuiGraphics gg
+            GuiGraphicsExtractor gg
     ) {
 
         String title;
@@ -213,16 +209,16 @@ public class ArenaBattleResultScreen extends AbstractContainerScreen<ArenaBattle
                 switch (challenger.getResultType()) {
 
                     case ArenaMatchResultData.FighterResult.RESULT_WIN ->
-                            0x55FF55;
+                            0xFF55FF55;
 
                     case ArenaMatchResultData.FighterResult.RESULT_LOSE ->
-                            0xFF5555;
+                            0xFFFF5555;
 
                     default ->
-                            0xFFFF55;
+                            0xFFFFFF55;
                 };
 
-        gg.drawCenteredString(
+        gg.centeredText(
                 font,
                 title,
                 leftPos + imageWidth / 2,
@@ -232,7 +228,7 @@ public class ArenaBattleResultScreen extends AbstractContainerScreen<ArenaBattle
     }
 
     private void renderFighterCard(
-            GuiGraphics gg,
+            GuiGraphicsExtractor gg,
             ArenaMatchResultData.FighterResult result,
             int x,
             int y,
@@ -248,12 +244,12 @@ public class ArenaBattleResultScreen extends AbstractContainerScreen<ArenaBattle
 
         int line = y + 8;
 
-        gg.drawCenteredString(
+        gg.centeredText(
                 font,
                 result.getDisplayName(),
                 x + CARD_WIDTH / 2,
                 line,
-                0xFFFFFF
+                0xFFFFFFFF
         );
 
         line += 16;
@@ -311,15 +307,15 @@ public class ArenaBattleResultScreen extends AbstractContainerScreen<ArenaBattle
 
         line += 18;
 
-        gg.drawString(
+        gg.text(
                 font,
                 "Rank",
                 x + 8,
                 line,
-                0xAAAAAA
+                0xFFAAAAAA
         );
 
-        gg.drawString(
+        gg.text(
                 font,
                 result.getRankBefore()
                         + " -> "
@@ -333,7 +329,7 @@ public class ArenaBattleResultScreen extends AbstractContainerScreen<ArenaBattle
     }
 
     private void renderResultBadge(
-            GuiGraphics gg,
+            GuiGraphicsExtractor gg,
             ArenaMatchResultData.FighterResult result,
             int x,
             int y
@@ -346,21 +342,21 @@ public class ArenaBattleResultScreen extends AbstractContainerScreen<ArenaBattle
 
             case ArenaMatchResultData.FighterResult.RESULT_WIN -> {
                 text = "WIN";
-                color = 0x55FF55;
+                color = 0xFF55FF55;
             }
 
             case ArenaMatchResultData.FighterResult.RESULT_LOSE -> {
                 text = "LOSE";
-                color = 0xFF5555;
+                color = 0xFFFF5555;
             }
 
             default -> {
                 text = "DRAW";
-                color = 0xFFFF55;
+                color = 0xFFFFFF55;
             }
         }
 
-        gg.drawString(
+        gg.text(
                 font,
                 text,
                 x,
@@ -370,7 +366,7 @@ public class ArenaBattleResultScreen extends AbstractContainerScreen<ArenaBattle
     }
 
     private void drawChangeLine(
-            GuiGraphics gg,
+            GuiGraphicsExtractor gg,
             String label,
             int before,
             int after,
@@ -378,27 +374,27 @@ public class ArenaBattleResultScreen extends AbstractContainerScreen<ArenaBattle
             int y
     ) {
 
-        gg.drawString(
+        gg.text(
                 font,
                 label,
                 x + 8,
                 y,
-                0xAAAAAA
+                0xFFAAAAAA
         );
 
         int color;
 
         if (after > before) {
-            color = 0x55FF55;
+            color = 0xFF55FF55;
         }
         else if (after < before) {
-            color = 0xFF5555;
+            color = 0xFFFF5555;
         }
         else {
-            color = 0xFFFFFF;
+            color = 0xFFFFFFFF;
         }
 
-        gg.drawString(
+        gg.text(
                 font,
                 before + " -> " + after,
                 x + 60,
@@ -411,13 +407,13 @@ public class ArenaBattleResultScreen extends AbstractContainerScreen<ArenaBattle
             String rank
     ) {
         var r = ArenaRank.getRank(rank);
-        return r.getColor();
+        return ARGB.opaque(r.getColor());
     }
 
 
     @Override
-    protected void renderLabels(
-            GuiGraphics guiGraphics,
+    protected void extractLabels(
+            GuiGraphicsExtractor guiGraphics,
             int mouseX,
             int mouseY
     ) {
@@ -428,7 +424,7 @@ public class ArenaBattleResultScreen extends AbstractContainerScreen<ArenaBattle
             Identifier texture,
             int x, int y,
             int width, int height,
-            GuiGraphics guiGraphics) {
+            GuiGraphicsExtractor guiGraphics) {
         renderBgTexture(
                 texture,
                 x, y,
@@ -442,17 +438,10 @@ public class ArenaBattleResultScreen extends AbstractContainerScreen<ArenaBattle
             int x, int y,
             int width, int height,
             float alpha,
-            GuiGraphics guiGraphics) {
+            GuiGraphicsExtractor guiGraphics) {
 
-        RenderSystem.setShaderColor(
-                1.0F,
-                1.0F,
-                1.0F,
-                alpha // alpha
-        );
-        RenderSystem.enableBlend();
-        RenderSystem.setShaderTexture(0, texture);
         guiGraphics.blit(
+                RenderPipelines.GUI_TEXTURED,
                 texture,
                 x,
                 y,
@@ -461,14 +450,8 @@ public class ArenaBattleResultScreen extends AbstractContainerScreen<ArenaBattle
                 width,
                 height,
                 width,
-                height
-        );
-
-        RenderSystem.setShaderColor(
-                1.0F,
-                1.0F,
-                1.0F,
-                1.0F
+                height,
+                ARGB.white(alpha) // alpha
         );
     }
 }

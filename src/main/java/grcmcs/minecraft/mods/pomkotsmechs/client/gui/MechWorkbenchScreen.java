@@ -1,11 +1,10 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.gui;
 
 import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import grcmcs.minecraft.mods.pomkotsmechs.platform.NetworkManager;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
+import grcmcs.minecraft.mods.pomkotsmechs.client.gui.pip.GuiItemModelRenderer;
 import grcmcs.minecraft.mods.pomkotsmechs.client.model.parts.BasePartsItemModel;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
 import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.CircuitItem;
@@ -15,16 +14,18 @@ import grcmcs.minecraft.mods.pomkotsmechs.items.parts.BasePartsItem;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import io.netty.buffer.Unpooled;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
-import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
@@ -37,10 +38,13 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.LightCoordsUtil;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
-import org.lwjgl.glfw.GLFW;
+import org.joml.Vector2f;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -242,10 +246,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     private boolean circuitInvActive = false;
 
     public MechWorkbenchScreen(MechWorkbenchMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-
-        this.imageWidth = GUI_WIDTH;
-        this.imageHeight = GUI_HEIGHT;
+        super(menu, inventory, title, GUI_WIDTH, GUI_HEIGHT);
 
         this.titleLabelX = 44;
         this.inventoryLabelY = this.imageHeight - 94;
@@ -414,9 +415,9 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     // Render Background
     // =========================================================
 
-    @Override
+    // PORT-NOTE(26.3): renderBg is no longer a hook; extractContents calls it where 1.20.1 AbstractContainerScreen.render did.
     protected void renderBg(
-            GuiGraphics guiGraphics,
+            GuiGraphicsExtractor guiGraphics,
             float partialTick,
             int mouseX,
             int mouseY) {
@@ -446,18 +447,23 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
         // Background
         // =====================================================
 
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(0, 0, 0);
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().translate(0, 0);
 
         if (menu.getMode() == MechWorkbenchMenu.MODE_ASSEMBLE) {
-            RenderSystem.setShaderTexture(0, TEXTURE_BG_1);
             guiGraphics.blit(
+                    RenderPipelines.GUI_TEXTURED,
                     TEXTURE_BG_1,
-                    0, 0,
-                    this.width, this.height,
-                    0F, 0F,
-                    960, 540,
-                    960, 540
+                    0,
+                    0,
+                    0F,
+                    0F,
+                    this.width,
+                    this.height,
+                    960,
+                    540,
+                    960,
+                    540
             );
         }
 
@@ -481,7 +487,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
             title = "Mech Assemble";
         }
 
-        guiGraphics.drawString(
+        guiGraphics.text(
                 font,
                 title,
                 panelX,
@@ -505,11 +511,11 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
 
         renderCircuitSlotHighlights(guiGraphics);
 
-        guiGraphics.pose().popPose();
+        guiGraphics.pose().popMatrix();
     }
 
     private void renderCircuitSlotHighlights(
-            GuiGraphics guiGraphics
+            GuiGraphicsExtractor guiGraphics
     ) {
         ItemStack carried =
                 this.menu.getCarried();
@@ -554,7 +560,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     }
 
     private static void renderSlotHighlight(
-            GuiGraphics guiGraphics,
+            GuiGraphicsExtractor guiGraphics,
             int x,
             int y
     ) {
@@ -593,7 +599,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
             Identifier texture,
             int x, int y,
             int width, int height,
-            GuiGraphics guiGraphics) {
+            GuiGraphicsExtractor guiGraphics) {
         renderBgTexture(
                 texture,
                 x, y,
@@ -607,17 +613,10 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
             int x, int y,
             int width, int height,
             float alpha,
-            GuiGraphics guiGraphics) {
+            GuiGraphicsExtractor guiGraphics) {
 
-        RenderSystem.setShaderColor(
-                1.0F,
-                1.0F,
-                1.0F,
-                alpha // alpha
-        );
-        RenderSystem.enableBlend();
-        RenderSystem.setShaderTexture(0, texture);
         guiGraphics.blit(
+                RenderPipelines.GUI_TEXTURED,
                 texture,
                 x,
                 y,
@@ -626,14 +625,8 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
                 width,
                 height,
                 width,
-                height
-        );
-
-        RenderSystem.setShaderColor(
-                1.0F,
-                1.0F,
-                1.0F,
-                1.0F
+                height,
+                ARGB.white(alpha) // alpha
         );
     }
 
@@ -641,13 +634,11 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     // Render
     // =========================================================
 
-    @Override
-    public void render(
-            GuiGraphics guiGraphics,
-            int mouseX,
-            int mouseY,
-            float partialTick) {
-
+    // PORT-NOTE(26.3): the 1.20.1 render() is split over the 26.3 render hooks. The GUI has no depth buffer anymore, so
+    // the old z layers (panels at z=100 under the slot items, specs panel at z=300 over them, tooltip/dropdown at z=400)
+    // are reproduced by drawing order: model and z=100 panels in extractSlots before the items, the rest in
+    // extractContents after the slots.
+    private void findMech() {
         if (this.minecraft != null && this.minecraft.level != null && this.mech == null) {
             for (Entity entity : this.minecraft.level.entitiesForRendering()) {
                 if (entity instanceof Pmvc01Entity m) {
@@ -658,14 +649,80 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
                 }
             }
         }
+    }
+
+    @Override
+    public void extractBackground(
+            GuiGraphicsExtractor guiGraphics,
+            int mouseX,
+            int mouseY,
+            float partialTick) {
+
+        findMech();
 
         if (mech == null) {
             return;
         }
 
-        renderBackground(guiGraphics);
+        super.extractBackground(guiGraphics, mouseX, mouseY, partialTick);
+    }
 
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
+    @Override
+    public void extractRenderState(
+            GuiGraphicsExtractor guiGraphics,
+            int mouseX,
+            int mouseY,
+            float partialTick) {
+
+        findMech();
+
+        if (mech == null) {
+            return;
+        }
+
+        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
+    }
+
+    @Override
+    public void extractContents(
+            GuiGraphicsExtractor guiGraphics,
+            int mouseX,
+            int mouseY,
+            float partialTick) {
+
+        this.renderBg(guiGraphics, partialTick, mouseX, mouseY);
+
+        super.extractContents(guiGraphics, mouseX, mouseY, partialTick);
+
+        // @TODO ROAD UI
+//        if (menu.getMode() == MechWorkbenchMenu.MODE_ASSEMBLE) {
+            guiGraphics.pose().pushMatrix();
+
+
+            renderSpecsPanel(guiGraphics);
+
+            guiGraphics.pose().popMatrix();
+//        }
+
+        if (menu.getMode() == MechWorkbenchMenu.MODE_ASSEMBLE) {
+            nameField.extractRenderState(
+                    guiGraphics,
+                    mouseX,
+                    mouseY,
+                    partialTick
+            );
+        }
+
+        if (isDropdownOpen) {
+            renderDropdown(guiGraphics, mouseX, mouseY);
+        }
+    }
+
+    @Override
+    protected void extractSlots(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
+        // slots are drawn relative to (leftPos, topPos); the panels use screen coordinates
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().translate(-this.leftPos, -this.topPos);
 
         // =====================================================
         // Mech 3D Model
@@ -679,8 +736,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
         // Main Panel
         // =====================================================
 
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(0, 0, 100);
+        guiGraphics.pose().pushMatrix();
 
         // @TODO ROAD UI
 //        if (menu.getMode() == MechWorkbenchMenu.MODE_ASSEMBLE) {
@@ -712,35 +768,18 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
 
         renderCircuitInventoryPanel(guiGraphics);
 
-        guiGraphics.pose().popPose();
+        guiGraphics.pose().popMatrix();
 
-        // @TODO ROAD UI
-//        if (menu.getMode() == MechWorkbenchMenu.MODE_ASSEMBLE) {
-            guiGraphics.pose().pushPose();
-            guiGraphics.pose().translate(0, 0, 300);
+        guiGraphics.pose().popMatrix();
 
+        super.extractSlots(guiGraphics, mouseX, mouseY);
+    }
 
-            renderSpecsPanel(guiGraphics);
-
-            guiGraphics.pose().popPose();
-//        }
-
-        if (menu.getMode() == MechWorkbenchMenu.MODE_ASSEMBLE) {
-            nameField.render(
-                    guiGraphics,
-                    mouseX,
-                    mouseY,
-                    partialTick
-            );
-        }
-
+    @Override
+    protected void extractTooltip(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
         if (!isDropdownOpen) {
-            renderTooltip(guiGraphics, mouseX, mouseY);
+            super.extractTooltip(guiGraphics, mouseX, mouseY);
 //            renderCustomTooltip(guiGraphics, mouseX, mouseY);
-        }
-
-        if (isDropdownOpen) {
-            renderDropdown(guiGraphics, mouseX, mouseY);
         }
     }
 
@@ -749,7 +788,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     // =========================================================
 
 
-    private void renderPartsSelectPanel(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+    private void renderPartsSelectPanel(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
         renderBgTexture(
                 TEXTURE_PANEL_PARTS_SELECTOR,
                 panelX, panelY,
@@ -860,7 +899,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     // =========================================================
 
     private void renderTabs(
-            GuiGraphics guiGraphics,
+            GuiGraphicsExtractor guiGraphics,
             PartsTab[] tabs,
             int startX,
             int y,
@@ -909,7 +948,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     private final int rowHeight = 22;
 
     private void renderPartList(
-            GuiGraphics guiGraphics,
+            GuiGraphicsExtractor guiGraphics,
             int mouseX,
             int mouseY
     ) {
@@ -998,7 +1037,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
             }
 
             if (stack.isEmpty()) {
-                guiGraphics.drawString(
+                guiGraphics.text(
                         font,
                         "Empty",
                         x + 10,
@@ -1023,7 +1062,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
             // ====================================
 
             if (stack.isEmpty()) {
-                guiGraphics.drawString(
+                guiGraphics.text(
                         font,
                         "-",
                         x + 4,
@@ -1044,7 +1083,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
                                 Component.literal(name),
                                 cardWidth - 4
                         );
-                guiGraphics.drawString(
+                guiGraphics.text(
                         font,
                         seq.getString(),
                         x + 4,
@@ -1073,7 +1112,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
                     panelY,
                 panelX + panelWidth,
                 panelY + panelHeight)) {
-            guiGraphics.renderTooltip(
+            guiGraphics.setTooltipForNextFrame(
                     font,
                     hoverItem,
                     mouseX,
@@ -1088,7 +1127,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
      * The list also contains player-inventory cards, so the source slot index tells us
      * whether this exact stack is equipped without comparing otherwise identical items.
      */
-    private void renderEquippedSlotTag(GuiGraphics guiGraphics, int slotIndex, int cardX, int cardY) {
+    private void renderEquippedSlotTag(GuiGraphicsExtractor guiGraphics, int slotIndex, int cardX, int cardY) {
         String label = switch (slotIndex) {
             case 6, 8 -> "R";
             case 7, 9 -> "L";
@@ -1111,7 +1150,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
         int tagY = cardY + 2;
 
         guiGraphics.fill(tagX, tagY, tagX + tagWidth, tagY + 11, 0xCC101820);
-        guiGraphics.drawString(font, label, tagX + 2, tagY + 1, textColor, false);
+        guiGraphics.text(font, label, tagX + 2, tagY + 1, textColor, false);
     }
 
     private boolean mouseInRange(int mx, int my, int x1, int y1, int x2, int y2) {
@@ -1120,19 +1159,18 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     }
 
     private void renderPartPreview(
-            GuiGraphics guiGraphics,
+            GuiGraphicsExtractor guiGraphics,
             ItemStack stack,
             int x,
             int y,
             int scale
     ) {
 
-        guiGraphics.pose().pushPose();
+        guiGraphics.pose().pushMatrix();
 
         guiGraphics.pose().translate(
                 x,
-                y,
-                50
+                y
         );
 
 //        guiGraphics.pose().scale(
@@ -1141,7 +1179,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
 //                scale
 //        );
 
-//        guiGraphics.renderItem(
+//        guiGraphics.item(
 //                stack,
 //                -8,
 //                -8
@@ -1149,46 +1187,41 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
 
         renderParts(guiGraphics, stack);
 
-        guiGraphics.pose().popPose();
+        guiGraphics.pose().popMatrix();
     }
 
-    private void renderParts(GuiGraphics guiGraphics, ItemStack stack) {
-        Minecraft mc = Minecraft.getInstance();
-
-        ItemRenderer itemRenderer = mc.getItemRenderer();
-
-        PoseStack pose = guiGraphics.pose();
-
-        pose.pushPose();
+    // PORT-NOTE(26.3): 3D item models in the GUI go through the GuiItemModelRenderer picture-in-picture renderer; the pose
+    // is the same, the lighting is the 3D item lighting 1.20.1 had active here. 1.20.1 did not clip the model; the
+    // picture box is 128 x 128 around the card point.
+    private void renderParts(GuiGraphicsExtractor guiGraphics, ItemStack stack) {
+        Matrix4f pose = new Matrix4f();
 
         if (stack.getItem() instanceof BasePartsItem.Weapon) {
         } else if (stack.getItem() instanceof BasePartsItem.Extension) {
         } else {
-            pose.mulPose(Axis.XP.rotationDegrees(-25F));
-            pose.mulPose(Axis.YP.rotationDegrees(45F));
+            pose.rotate(Axis.XP.rotationDegrees(-25F));
+            pose.rotate(Axis.YP.rotationDegrees(45F));
         }
 
         pose.scale(36F, -36F, 36F);
 
-        BakedModel model = itemRenderer.getModel(stack, null, null, 0);
-
-        itemRenderer.render(
+        GuiItemModelRenderer.submit(
+                guiGraphics,
                 stack,
                 ItemDisplayContext.GUI,
-                false,
+                null,
+                0,
                 pose,
-                guiGraphics.bufferSource(),
-                LightTexture.FULL_BRIGHT,
-                OverlayTexture.NO_OVERLAY,
-                model
+                Lighting.Entry.ITEMS_3D,
+                0,
+                0,
+                64
         );
-
-        pose.popPose();
     }
 
 
     private void renderPartList2(
-            GuiGraphics guiGraphics,
+            GuiGraphicsExtractor guiGraphics,
             int mouseX,
             int mouseY) {
 
@@ -1212,7 +1245,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
                             mouseY < y + rowHeight;
 
             if (hover) {
-                guiGraphics.renderTooltip(
+                guiGraphics.setTooltipForNextFrame(
                         font,
                         stack,
                         mouseX,
@@ -1244,7 +1277,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
 
             // Item Icon
 
-            guiGraphics.renderItem(
+            guiGraphics.item(
                     stack,
                     startX + 3,
                     y + 3
@@ -1257,7 +1290,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
                 name = name.substring(0, name.indexOf('('));
             }
 
-            guiGraphics.drawString(
+            guiGraphics.text(
                     font,
                     Component.literal(name),
                     startX + 24,
@@ -1272,7 +1305,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     // Scrollbar
     // =========================================================
     private void renderScrollbar(
-            GuiGraphics guiGraphics
+            GuiGraphicsExtractor guiGraphics
     ) {
 
         if (maxScroll <= 0) {
@@ -1341,7 +1374,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     }
 
     private void renderConsumablePanel(
-            GuiGraphics guiGraphics,
+            GuiGraphicsExtractor guiGraphics,
             int startX,
             int y) {
 
@@ -1379,11 +1412,11 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
         }
     }
 
-    private void renderCargoPanel(GuiGraphics guiGraphics) {
+    private void renderCargoPanel(GuiGraphicsExtractor guiGraphics) {
         renderBgTexture(TEXTURE_PANEL_INV_MECH, cargoX, cargoY, cargoWidth, cargoHeight, guiGraphics);
 
         // Title
-        guiGraphics.drawString(
+        guiGraphics.text(
                 font,
                 "Mech Cargo",
                 cargoX + 18,
@@ -1393,11 +1426,11 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     }
 
     private void renderPlayerInventoryPanel(
-            GuiGraphics guiGraphics) {
+            GuiGraphicsExtractor guiGraphics) {
         renderBgTexture(TEXTURE_PANEL_INV_PLAYER, playerInvX, playerInvY, playerInvWidth, playerInvHeight, guiGraphics);
 
         // Title
-        guiGraphics.drawString(
+        guiGraphics.text(
                 font,
                 "Player Inventory",
                 playerInvX + 18,
@@ -1406,11 +1439,11 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
         );
     }
 
-    private void renderCircuitInventoryPanel(GuiGraphics guiGraphics) {
+    private void renderCircuitInventoryPanel(GuiGraphicsExtractor guiGraphics) {
         if (circuitInvActive) {
             renderBgTexture(TEXTURE_PANEL_CIRCUIT, specsX, cargoY, 180, 132, guiGraphics);
 
-            guiGraphics.drawString(
+            guiGraphics.text(
                     font,
                     "Additional Circuits",
                     specsX + 18,
@@ -1422,7 +1455,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
             int offY = cargoY + 3;
             int rowH = 19;
 
-            guiGraphics.drawString(
+            guiGraphics.text(
                     font,
                     "- Balance",
                     offX,
@@ -1430,7 +1463,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
                     0xFFFFFFFF
             );
 
-            guiGraphics.drawString(
+            guiGraphics.text(
                     font,
                     "- Offence",
                     offX,
@@ -1438,7 +1471,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
                     0xFFFFFFFF
             );
 
-            guiGraphics.drawString(
+            guiGraphics.text(
                     font,
                     "- Defence",
                     offX,
@@ -1446,7 +1479,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
                     0xFFFFFFFF
             );
 
-            guiGraphics.drawString(
+            guiGraphics.text(
                     font,
                     "- Mobility",
                     offX,
@@ -1454,7 +1487,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
                     0xFFFFFFFF
             );
 
-            guiGraphics.drawString(
+            guiGraphics.text(
                     font,
                     "- Energy",
                     offX,
@@ -1462,7 +1495,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
                     0xFFFFFFFF
             );
 
-            guiGraphics.drawString(
+            guiGraphics.text(
                     font,
                     "- Utility",
                     offX,
@@ -1473,11 +1506,11 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     }
 
     private void renderSpecsPanel(
-            GuiGraphics guiGraphics) {
+            GuiGraphicsExtractor guiGraphics) {
 
         renderBgTexture(TEXTURE_PANEL_SPEC, specsX, specsY, specsWidth, specsHeight, guiGraphics);
 
-        guiGraphics.drawString(
+        guiGraphics.text(
                 font,
                 "Specs",
                 specsX + 18,
@@ -1497,7 +1530,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
 
     }
 
-    protected void drawParams(int row, int offX, int offY, String paramName, String paramValue, boolean alert, GuiGraphics guiGraphics) {
+    protected void drawParams(int row, int offX, int offY, String paramName, String paramValue, boolean alert, GuiGraphicsExtractor guiGraphics) {
         if (row > 2) {
             offX += specsWidth / 2 + 2;
         }
@@ -1510,12 +1543,12 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
         }
 
         int yoff = offY;
-        int color = alert ? 0xFF0000 : 0xFFFFFF;
+        int color = alert ? 0xFFFF0000 : 0xFFFFFFFF;
 
         Component c = Utils.string2Component(paramName);
 
-        guiGraphics.drawString(this.font, c.getString(), xoff1 + 1, yoff + 12 * (row % 3), color, false);
-        guiGraphics.drawString(this.font, paramValue, xoff2 + 4, yoff + 12 * (row % 3), color, false);
+        guiGraphics.text(this.font, c.getString(), xoff1 + 1, yoff + 12 * (row % 3), color, false);
+        guiGraphics.text(this.font, paramValue, xoff2 + 4, yoff + 12 * (row % 3), color, false);
     }
 
     // =========================================================
@@ -1523,10 +1556,11 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     // =========================================================
 
     @Override
-    public boolean mouseClicked(
-            double mouseX,
-            double mouseY,
-            int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
+
 
         if (!nameField.isMouseOver(
                 mouseX,
@@ -1536,7 +1570,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
         }
         // @TODO ROAD UI
 //        if (menu.getMode() == MechWorkbenchMenu.MODE_VIEW) {
-//            return super.mouseClicked(mouseX, mouseY, button);
+//            return super.mouseClicked(event, doubleClick);
 //        }
 
         if (isDropdownOpen) {
@@ -1695,7 +1729,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
             }
         }
 
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     private boolean hasInventorySpace() {
@@ -1714,12 +1748,12 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
 
     @Override
     public boolean mouseDragged(
-            double mouseX,
-            double mouseY,
-            int button,
+            MouseButtonEvent event,
             double dragX,
             double dragY
     ) {
+        double mouseX = event.x();
+        double mouseY = event.y();
 
         if (draggingModel) {
 
@@ -1743,9 +1777,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
         }
 
         return super.mouseDragged(
-                mouseX,
-                mouseY,
-                button,
+                event,
                 dragX,
                 dragY
         );
@@ -1753,17 +1785,13 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
 
     @Override
     public boolean mouseReleased(
-            double mouseX,
-            double mouseY,
-            int button
+            MouseButtonEvent event
     ) {
 
         draggingModel = false;
 
         return super.mouseReleased(
-                mouseX,
-                mouseY,
-                button
+                event
         );
     }
 
@@ -1771,6 +1799,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     public boolean mouseScrolled(
             double mouseX,
             double mouseY,
+            double scrollX,
             double delta) {
 
         scrollOffset -= (int)(delta * 12);
@@ -1780,7 +1809,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
         return true;
     }
 
-    private void renderMech3DModel(GuiGraphics guiGraphics) {
+    private void renderMech3DModel(GuiGraphicsExtractor guiGraphics) {
         if (this.mech != null) {
             int centerX =
                     modelAreaLeft()
@@ -1805,7 +1834,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     }
 
     public static void renderEntityInInventoryRotation(
-            GuiGraphics guiGraphics,
+            GuiGraphicsExtractor guiGraphics,
             int x,
             int y,
             int scale,
@@ -1854,26 +1883,25 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
         entity.yHeadRot = headRot;
     }
 
-    public static void renderEntityInInventory(GuiGraphics guiGraphics, int i, int j, int k, Quaternionf quaternionf, @Nullable Quaternionf quaternionf2, LivingEntity livingEntity) {
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate((double)i, (double)j, 50);
-        guiGraphics.pose().mulPoseMatrix((new Matrix4f()).scaling((float)k, (float)k, (float)(-k)));
-        guiGraphics.pose().mulPose(quaternionf);
-        Lighting.setupForEntityInInventory();
+    // PORT-NOTE(26.3): the entity is drawn through the vanilla entity picture-in-picture renderer (g.entity), which sets
+    // the inventory entity lighting itself. The render state is extracted right away (partial tick 1, as before), so the
+    // caller's temporary rotations and health bar flag still apply. 1.20.1 did not clip the model, so the picture covers
+    // the whole screen with the entity origin at (i, j); the shadow is cleared as setRenderShadow(false) did.
+    public static void renderEntityInInventory(GuiGraphicsExtractor guiGraphics, int i, int j, int k, Quaternionf quaternionf, @Nullable Quaternionf quaternionf2, LivingEntity livingEntity) {
         EntityRenderDispatcher entityRenderDispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
-        if (quaternionf2 != null) {
-            quaternionf2.conjugate();
-            entityRenderDispatcher.overrideCameraOrientation(quaternionf2);
-        }
+        EntityRenderState renderState = entityRenderDispatcher.getRenderer(livingEntity).createRenderState(livingEntity, 1.0F);
+        renderState.shadowPieces.clear();
 
-        entityRenderDispatcher.setRenderShadow(false);
-        RenderSystem.runAsFancy(() -> {
-            entityRenderDispatcher.render(livingEntity, 0.0, 0.0, 0.0, 0.0F, 1.0F, guiGraphics.pose(), guiGraphics.bufferSource(), 15728880);
-        });
-        guiGraphics.flush();
-        entityRenderDispatcher.setRenderShadow(true);
-        guiGraphics.pose().popPose();
-        Lighting.setupFor3DItems();
+        Vector2f origin = guiGraphics.pose().transformPosition(new Vector2f(i, j));
+        int x1 = guiGraphics.guiWidth();
+        int y1 = guiGraphics.guiHeight();
+        Vector3f translation = new Vector3f(
+                (origin.x - x1 / 2.0F) / k,
+                (origin.y - y1 / 2.0F) / k,
+                0.0F
+        );
+
+        guiGraphics.entity(renderState, k, translation, quaternionf, quaternionf2, 0, 0, x1, y1);
     }
 
     private int modelAreaLeft() {
@@ -1892,9 +1920,8 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
         return modelAreaTop() + modelAreaHeight;
     }
 
-    private void renderDropdown(GuiGraphics g, int mouseX, int mouseY) {
-        g.pose().pushPose();
-        g.pose().translate(0, 0, 400);
+    private void renderDropdown(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        g.pose().pushMatrix();
 
         int x = this.leftPos + DROPDOWN_OFFSET_X;
         int startY = this.topPos + DROPDOWN_OFFSET_Y + DROPDOWN_HEIGHT;
@@ -1912,14 +1939,14 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
             g.fill(x, y, x + DROPDOWN_WIDTH, y + DROPDOWN_HEIGHT, bgColor);
 
             // テキスト
-            g.drawString(this.font, options.get(i), x + 3, y + 4, 0xFFFFFF, false);
+            g.text(this.font, options.get(i), x + 3, y + 4, 0xFFFFFFFF, false);
         }
 
-        g.pose().popPose();
+        g.pose().popMatrix();
     }
 
     @Override
-    protected void renderLabels(GuiGraphics guiGraphics, int i, int j) {
+    protected void extractLabels(GuiGraphicsExtractor guiGraphics, int i, int j) {
     }
 
     private void sendServerEquip(int sourceSlot) {
@@ -1991,15 +2018,13 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
 
     // @TODO ROAD
     private void renderCustomTooltip(
-            GuiGraphics guiGraphics,
+            GuiGraphicsExtractor guiGraphics,
             int mouseX,
             int mouseY
     ) {
         if (this.menu.getCarried().isEmpty() && this.hoveredSlot != null && this.hoveredSlot.hasItem()) {
 
-            guiGraphics.pose().pushPose();
-
-            guiGraphics.pose().translate(0.0F, 0.0F, 400.0F);
+            guiGraphics.pose().pushMatrix();
 
             ItemStack itemStack = this.hoveredSlot.getItem();
 
@@ -2086,7 +2111,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
                     0xEE202A38
             );
 
-            guiGraphics.renderOutline(
+            guiGraphics.outline(
                     x - padding,
                     y - padding,
                     width + padding * 2,
@@ -2100,7 +2125,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
 
             for (int i = 0; i < lines.size(); i++) {
 
-                guiGraphics.drawString(
+                guiGraphics.text(
                         font,
                         lines.get(i),
                         x,
@@ -2110,7 +2135,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
                 );
             }
 
-            guiGraphics.pose().popPose();
+            guiGraphics.pose().popMatrix();
         }
     }
 
@@ -2133,56 +2158,46 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
 
     @Override
     public boolean keyPressed(
-            int keyCode,
-            int scanCode,
-            int modifiers
+            KeyEvent event
     ) {
         if (nameField.isFocused()) {
-            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+            if (event.isEscape()) {
                 nameField.setFocused(false);
                 return true;
             }
 
             if (nameField.keyPressed(
-                    keyCode,
-                    scanCode,
-                    modifiers
+                    event
             )) {
                 return true;
             }
 
             if (minecraft.options.keyInventory.matches(
-                    keyCode,
-                    scanCode
+                    event
             )) {
                 return true;
             }
         }
 
         return super.keyPressed(
-                keyCode,
-                scanCode,
-                modifiers
+                event
         );
     }
 
     @Override
     public boolean charTyped(
-            char codePoint,
-            int modifiers
+            CharacterEvent event
     ) {
         if (nameField.isFocused()
                 && nameField.charTyped(
-                codePoint,
-                modifiers
+                event
         )) {
 
             return true;
         }
 
         return super.charTyped(
-                codePoint,
-                modifiers
+                event
         );
     }
 }

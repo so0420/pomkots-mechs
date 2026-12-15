@@ -218,7 +218,7 @@ public class PartsWorkbenchMenu extends AbstractContainerMenu {
     public static boolean isCraftable(Inventory inv, List<PomkotsDataPack.SerializablePair<String, Integer>> recipe) {
         for (var entry : recipe) {
             Identifier id = Identifier.parse(entry.getFirst());
-            Item requiredItem = BuiltInRegistries.ITEM.get(id);
+            Item requiredItem = BuiltInRegistries.ITEM.getValue(id);
 
             if (requiredItem == Items.AIR) {
                 return false;
@@ -234,7 +234,7 @@ public class PartsWorkbenchMenu extends AbstractContainerMenu {
     public static boolean consumeMaterials(Inventory inv, List<PomkotsDataPack.SerializablePair<String, Integer>> recipe) {
         for (var entry : recipe) {
             Identifier id = Identifier.parse(entry.getFirst());
-            Item requiredItem = BuiltInRegistries.ITEM.get(id);
+            Item requiredItem = BuiltInRegistries.ITEM.getValue(id);
 
             if (requiredItem == Items.AIR) {
                 return false;

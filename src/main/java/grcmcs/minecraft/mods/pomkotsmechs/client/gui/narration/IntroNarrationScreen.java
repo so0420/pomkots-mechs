@@ -4,10 +4,10 @@ import grcmcs.minecraft.mods.pomkotsmechs.platform.Platform;
 import grcmcs.minecraft.mods.pomkotsmechs.client.sound.PomkotsBGMManager;
 import grcmcs.minecraft.mods.pomkotsmechs.sounds.bgm.BGMState;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
@@ -114,31 +114,36 @@ public class IntroNarrationScreen extends Screen {
     private void quitIntro() {
         if (Platform.isForge()) {
             Minecraft mc = Minecraft.getInstance();
-            mc.tell(() -> {
-                mc.setScreen(null);
+            mc.execute(() -> {
+                mc.gui.setScreen(null);
             });
         } else {
-            this.minecraft.setScreen(null);
+            this.minecraft.gui.setScreen(null);
         }
         PomkotsBGMManager.setState(BGMState.RUIN_CITY);
     }
 
+    // PORT-NOTE(26.3): the framework now draws a screen background before extractRenderState; 1.20.1 drew none here.
     @Override
-    public void render(GuiGraphics gfx, int mouseX, int mouseY, float partialTicks) {
+    public void extractBackground(GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTicks) {
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTicks) {
         gfx.fill(0, 0, this.width, this.height, 0xFF000000);
         if (cutIndex < cutsDefinition.size()) {
             cutsDefinition.get(cutIndex).render(gfx, this, this.font, partialTicks);
         }
-        super.render(gfx, mouseX, mouseY, partialTicks);
+        super.extractRenderState(gfx, mouseX, mouseY, partialTicks);
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+    public boolean keyPressed(KeyEvent event) {
+        if (event.isEscape()) {
             this.quitIntro();
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 }
 

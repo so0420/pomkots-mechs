@@ -7,12 +7,15 @@ import grcmcs.minecraft.mods.pomkotsmechs.items.datapad.PomkotsDatapadItem;
 import grcmcs.minecraft.mods.pomkotsmechs.misc.arena.dto.ArenaFighterData;
 import grcmcs.minecraft.mods.pomkotsmechs.misc.arena.core.ArenaManager;
 import grcmcs.minecraft.mods.pomkotsmechs.misc.arena.dto.ArenaMechData;
+import grcmcs.minecraft.mods.pomkotsmechs.port.ItemNbt;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.Entity;
@@ -187,7 +190,7 @@ public class ArenaReceptionistMenu
 
         var dataPadItemStack = dataPadContainerForRegistration.getItem(0);
 
-        var registeredInfo = ArenaManager.getFighter(serverPlayer.server, arenaId, serverPlayer.getUUID());
+        var registeredInfo = ArenaManager.getFighter(serverPlayer.level().getServer(), arenaId, serverPlayer.getUUID());
 
         if (registeredInfo == null) {
             ArenaFighterData data = new ArenaFighterData();
@@ -227,7 +230,7 @@ public class ArenaReceptionistMenu
             PomkotsDatapadItem.addArenaRegistration(dataPadItemStack, arenaId);
             backDataPad(player);
 
-            ArenaManager.registerFighter(serverPlayer.server, arenaId, data);
+            ArenaManager.registerFighter(serverPlayer.level().getServer(), arenaId, data);
 
             Utils.completeAdvancement(PomkotsMechs.id("pomkots_mechs/arena_register"), serverPlayer);
 
@@ -256,7 +259,7 @@ public class ArenaReceptionistMenu
             }
 
             if (changed) {
-                ArenaManager.update(serverPlayer.server, arenaId);
+                ArenaManager.update(serverPlayer.level().getServer(), arenaId);
             }
         }
     }
@@ -266,9 +269,11 @@ public class ArenaReceptionistMenu
         dataPadContainerForRegistration.setItem(0, ItemStack.EMPTY);
 
         if (!card.isEmpty() && !player.getInventory().add(card)) {
+            // PORT-NOTE(26.3): drop() now takes a Prediction and swings the arm on the server too (PREDICTED: not echoed to this player).
             player.drop(
                     card,
-                    false
+                    false,
+                    Prediction.PREDICTED
             );
         }
     }
@@ -287,14 +292,14 @@ public class ArenaReceptionistMenu
     }
 
     private ArenaMechData getMechDataFromKeyCard(ItemStack cardItemStack, Player player) {
-        CompoundTag tag = cardItemStack.getTag();
+        CompoundTag tag = ItemNbt.getOrNull(cardItemStack);
 
-        if (tag == null || !tag.hasUUID(KeycardItem.NBT_MECH_UUID)) {
+        if (tag == null || tag.read(KeycardItem.NBT_MECH_UUID, UUIDUtil.CODEC).isEmpty()) {
             sendMessage("Invalid Key Card", player);
             return null;
         }
 
-        UUID mechUuid = tag.getUUID(KeycardItem.NBT_MECH_UUID);
+        UUID mechUuid = tag.read(KeycardItem.NBT_MECH_UUID, UUIDUtil.CODEC).orElseThrow();
         Entity entity = ((ServerLevel)player.level()).getEntity(mechUuid);
 
         if (!(entity instanceof Pmvc01Entity mech)) {
@@ -315,7 +320,7 @@ public class ArenaReceptionistMenu
             PomkotsDatapadItem.removeArenaRegistration(dataPadItemStack, arenaId);
             backDataPad(player);
 
-            ArenaManager.removeFighter(serverPlayer.server, arenaId, serverPlayer.getUUID());
+            ArenaManager.removeFighter(serverPlayer.level().getServer(), arenaId, serverPlayer.getUUID());
 
         } else {
             sendMessage("Set your Data Pad to remove", player);
@@ -358,7 +363,7 @@ public class ArenaReceptionistMenu
 
                     if (serverPlayer.getVehicle() instanceof Pmvc01Entity mech) {
                         for (var req: PomkotsDatapadItem.getArenaRequests(dataPadStack)) {
-                            var match = ArenaManager.getActiveMatch(arenaId, req.requestUuid(), serverPlayer.getServer());
+                            var match = ArenaManager.getActiveMatch(arenaId, req.requestUuid(), serverPlayer.level().getServer());
                             if (match != null) {
                                 if (match.getTeleportPointPos() != null) {
                                     PomkotsDatapadItem.setReturnLocation(dataPadStack, serverPlayer.level().dimension(), mech.blockPosition());
@@ -386,9 +391,9 @@ public class ArenaReceptionistMenu
                     }
 
                     for (var req: PomkotsDatapadItem.getArenaRequests(dataPadStack)) {
-                        var match = ArenaManager.getActiveMatch(arenaId, req.requestUuid(), serverPlayer.getServer());
+                        var match = ArenaManager.getActiveMatch(arenaId, req.requestUuid(), serverPlayer.level().getServer());
                         if (match != null) {
-                            ArenaManager.cancelMatch("Declined from opponent", arenaId, match.getMatchId(), serverPlayer.server);
+                            ArenaManager.cancelMatch("Declined from opponent", arenaId, match.getMatchId(), serverPlayer.level().getServer());
                         }
                     }
                 }
@@ -400,7 +405,7 @@ public class ArenaReceptionistMenu
                                 );
                         if (location != null) {
                             ServerLevel targetLevel =
-                                    serverPlayer.server.getLevel(
+                                    serverPlayer.level().getServer().getLevel(
                                             location.dimension()
                                     );
 
@@ -414,7 +419,8 @@ public class ArenaReceptionistMenu
                                         location.pos().getZ() + 0.5,
                                         Set.of(),
                                         player.getYRot(),
-                                        player.getXRot()
+                                        player.getXRot(),
+                                        true
                                 );
                             }
                         }

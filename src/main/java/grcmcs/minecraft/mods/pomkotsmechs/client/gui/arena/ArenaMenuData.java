@@ -1,6 +1,8 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.gui.arena;
 
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
@@ -45,9 +47,20 @@ public class ArenaMenuData {
     ){
         buf.writeUtf(entry.arenaId);
         buf.writeInt(entry.mode);
-        buf.writeItem(Objects.requireNonNullElse(entry.mechDataPadStack, ItemStack.EMPTY));
+        ItemStack.OPTIONAL_STREAM_CODEC.encode(registryBuf(buf), Objects.requireNonNullElse(entry.mechDataPadStack, ItemStack.EMPTY));
 
         writeRankings(buf, entry.rankings);
+    }
+
+    // PORT-NOTE(26.3): FriendlyByteBuf.writeItem/readItem are gone; ItemStacks need a RegistryFriendlyByteBuf.
+    // Menu opening data and S2C packets already carry one. A plain FriendlyByteBuf is wrapped (same bytes) with
+    // empty registries, which can only encode ItemStack.EMPTY (the only stack ArenaManager.broadcastRankingUpdate sends).
+    private static RegistryFriendlyByteBuf registryBuf(FriendlyByteBuf buf) {
+        if (buf instanceof RegistryFriendlyByteBuf registryFriendlyByteBuf) {
+            return registryFriendlyByteBuf;
+        }
+
+        return new RegistryFriendlyByteBuf(buf, RegistryAccess.EMPTY);
     }
 
     private static void writeRankings(
@@ -100,7 +113,7 @@ public class ArenaMenuData {
     ) {
         String arenaId = buf.readUtf();
         int mode = buf.readInt();
-        ItemStack mechDataPackStack = buf.readItem();
+        ItemStack mechDataPackStack = ItemStack.OPTIONAL_STREAM_CODEC.decode(registryBuf(buf));
 
         int size = buf.readInt();
 

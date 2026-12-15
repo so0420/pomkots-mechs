@@ -1,16 +1,17 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.gui.pilot;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.gui.ImageButton;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.npc.trader.MechTraderEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.npc.trader.TraderInventory;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.util.ARGB;
 
 public class PilotScreen extends AbstractContainerScreen<PilotMenu> {
     private static final Identifier TEXTURE_BUTTON = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/button_normal.png");
@@ -43,11 +44,10 @@ public class PilotScreen extends AbstractContainerScreen<PilotMenu> {
         super(
                 menu,
                 inventory,
-                title
+                title,
+                GUI_WIDTH,
+                GUI_HEIGHT
         );
-
-        this.imageWidth = GUI_WIDTH;
-        this.imageHeight = GUI_HEIGHT;
     }
 
     @Override
@@ -96,32 +96,30 @@ public class PilotScreen extends AbstractContainerScreen<PilotMenu> {
     }
 
     @Override
-    public void render(
-            GuiGraphics graphics,
+    public void extractRenderState(
+            GuiGraphicsExtractor graphics,
             int mouseX,
             int mouseY,
             float partialTick
     ) {
 
-        renderBackground(graphics);
-
-        super.render(
+        super.extractRenderState(
                 graphics,
                 mouseX,
                 mouseY,
                 partialTick
         );
-
-        renderTooltip(
-                graphics,
-                mouseX,
-                mouseY
-        );
     }
 
+    // PORT-NOTE(26.3): renderBg is no longer a hook; 1.20.1 AbstractContainerScreen.render drew it right before the widgets and slots.
     @Override
+    public void extractContents(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        this.renderBg(guiGraphics, partialTick, mouseX, mouseY);
+        super.extractContents(guiGraphics, mouseX, mouseY, partialTick);
+    }
+
     protected void renderBg(
-            GuiGraphics guiGraphics,
+            GuiGraphicsExtractor guiGraphics,
             float partialTick,
             int mouseX,
             int mouseY
@@ -131,13 +129,13 @@ public class PilotScreen extends AbstractContainerScreen<PilotMenu> {
     }
 
     private void renderOfferPanel(
-            GuiGraphics guiGraphics,
+            GuiGraphicsExtractor guiGraphics,
             float partialTick,
             int mouseX,
             int mouseY) {
 
         renderBgTexture(TEXTURE_PANEL_INV_MOB, offersOffsetX, offersOffsetY, OFFER_WIDTH, OFFER_HEIGHT, guiGraphics);
-        guiGraphics.drawString(
+        guiGraphics.text(
                 font,
                 "Mob Equipments",
                 offersOffsetX + 18,
@@ -166,8 +164,8 @@ public class PilotScreen extends AbstractContainerScreen<PilotMenu> {
         renderMobEquipment("Feet", offsetX, offsetY, guiGraphics);
     }
 
-    private void renderMobEquipment(String text, int x, int y, GuiGraphics guiGraphics) {
-        guiGraphics.drawString(
+    private void renderMobEquipment(String text, int x, int y, GuiGraphicsExtractor guiGraphics) {
+        guiGraphics.text(
                 font,
                 text,
                 x + 24,
@@ -185,9 +183,9 @@ public class PilotScreen extends AbstractContainerScreen<PilotMenu> {
     }
 
     private void renderPlayerInventoryPanel(
-            GuiGraphics guiGraphics) {
+            GuiGraphicsExtractor guiGraphics) {
         renderBgTexture(TEXTURE_PANEL_INV_PLAYER, playerInvX, playerInvY, playerInvWidth, playerInvHeight, guiGraphics);
-        guiGraphics.drawString(
+        guiGraphics.text(
                 font,
                 "Player Inventory",
                 playerInvX + 18,
@@ -200,7 +198,7 @@ public class PilotScreen extends AbstractContainerScreen<PilotMenu> {
             Identifier texture,
             int x, int y,
             int width, int height,
-            GuiGraphics guiGraphics) {
+            GuiGraphicsExtractor guiGraphics) {
         renderBgTexture(
                 texture,
                 x, y,
@@ -214,17 +212,10 @@ public class PilotScreen extends AbstractContainerScreen<PilotMenu> {
             int x, int y,
             int width, int height,
             float alpha,
-            GuiGraphics guiGraphics) {
+            GuiGraphicsExtractor guiGraphics) {
 
-        RenderSystem.setShaderColor(
-                1.0F,
-                1.0F,
-                1.0F,
-                alpha // alpha
-        );
-        RenderSystem.enableBlend();
-        RenderSystem.setShaderTexture(0, texture);
         guiGraphics.blit(
+                RenderPipelines.GUI_TEXTURED,
                 texture,
                 x,
                 y,
@@ -233,20 +224,14 @@ public class PilotScreen extends AbstractContainerScreen<PilotMenu> {
                 width,
                 height,
                 width,
-                height
-        );
-
-        RenderSystem.setShaderColor(
-                1.0F,
-                1.0F,
-                1.0F,
-                1.0F
+                height,
+                ARGB.white(alpha) // alpha
         );
     }
 
     @Override
-    protected void renderLabels(
-            GuiGraphics guiGraphics,
+    protected void extractLabels(
+            GuiGraphicsExtractor guiGraphics,
             int mouseX,
             int mouseY
     ) {
