@@ -47,3 +47,20 @@
 | 사운드 | 개발 환경에 `se_beam2_loop`, `se_panel_open/close` 파일이 없음(Modrinth jar에도 없음, 1.20.1과 동일) | 사운드 |
 
 엔티티 이름 번역 키가 없는 것(예: `entity.pomkotsmechs.pmt01`)은 1.20.1에도 없던 것이라 그대로 두었습니다.
+
+## 이식 후 전수 검증 (2026-12-16)
+
+1.20.1 원본과 대조하는 다중 에이전트 검증(코드 24구간 + 에셋/데이터/등록/네트워크·저장/믹스인·플랫폼/렌더링)을 돌려
+34건 중 29건(중복 합쳐 18가지)이 실제 문제로 확인되었고 모두 수정했다 (커밋 c4e2e06..be86e7f).
+
+| 영역 | 문제 | 확인 |
+|---|---|---|
+| 탑승 이동 | 26.3은 ServerPlayer.xxa/zza를 채우지 않아 WASD 지상 이동 불가 | 클라이언트 접속 후 pmv01 탑승, W 3초에 약 26블록 전진, D로 우측 이동 |
+| 루트테이블 | 옛 functions/conditions 키 무시 → 개수·점수 조건·custom_data 미적용 | /loot insert 결과 재료 4개, 월드 로그 조각 custom_data 확인 |
+| 보스 HP | AttributesMixin이 max_health가 아닌 air_drag_modifier 상한을 수정 | pmb06 max_health 7144 |
+| 무적 시간 | setInvulnerableTime이 26.3에선 완전 무적 → Earthbreak/Earthraise 무피해 등 | Earthbreak 소환 시 좀비 사망 |
+| 피격 연출 | 클라이언트 hurt() 미호출로 피격음/스파크/HUD 흔들림 없음 | 수동 확인 필요 |
+| 용암/물 | Pmvc01·보스가 용암 피해·소화 처리를 받지 않음 | 수동 확인 필요 |
+| 블록 좌표 NBT | 게이트/엘리베이터 {X,Y,Z} 오프셋이 0이 됨 | setblock 후 data get으로 확인 |
+| 기타 | 클라이언트 시선 스냅, 클로너 쿨다운, 캡슐 위치, 근접 사거리, 샐비저 청크 티켓, 아레나 프로필 탭, 탑승 중 팔 휘두름/창 찌르기, 큰 아이템 아이콘 잘림, 글로우마스크 | 아이콘은 핫바 스크린샷으로 확인, 나머지 수동 확인 필요 |
+| 원본 버그 | 커스텀 스포너 0 나누기 크래시, ArenaMatchData UUID 로드 | 스포너 배치 후 크래시 없음 |
