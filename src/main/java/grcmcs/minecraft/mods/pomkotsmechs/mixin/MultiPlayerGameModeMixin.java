@@ -11,6 +11,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.component.PiercingWeapon;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import org.spongepowered.asm.mixin.Final;
@@ -66,6 +68,13 @@ public class MultiPlayerGameModeMixin {
     // エンティティ攻撃
     @Inject(method = "attack", at = @At("HEAD"), cancellable = true)
     private void onAttack(Player player, Entity target, CallbackInfo ci) {
+        if (minecraft != null && Utils.isRidingPomkotsMechs(minecraft.player)) ci.cancel();
+    }
+
+    // FIX(26.3): spear (PIERCING_WEAPON) attacks bypass attack(); Minecraft.startAttack calls piercingAttack instead,
+    // which sends the STAB action. Block it while riding like every other vanilla attack.
+    @Inject(method = "piercingAttack", at = @At("HEAD"), cancellable = true)
+    private void onPiercingAttack(SwingAnimation swingAnimation, PiercingWeapon weapon, CallbackInfo ci) {
         if (minecraft != null && Utils.isRidingPomkotsMechs(minecraft.player)) ci.cancel();
     }
 }

@@ -144,8 +144,9 @@ public final class HorizontalGateControllerBlockEntity extends BlockEntity {
         super.saveAdditional(output);
         CompoundTag tag = new CompoundTag();
         tag.putString(NBT_CONTROLLER_ID, controllerId);
-        tag.store(NBT_GATE_OFFSET, BlockPos.CODEC, gateOffset);
-        tag.store(NBT_SLIDE_OFFSET, BlockPos.CODEC, slideOffset);
+        // FIX(26.3): keep the 1.20.1 {X,Y,Z} compound form (NbtBridge.readBlockPos also accepts int arrays).
+        tag.put(NBT_GATE_OFFSET, NbtBridge.writeBlockPos(gateOffset));
+        tag.put(NBT_SLIDE_OFFSET, NbtBridge.writeBlockPos(slideOffset));
         if (gateUuid != null) tag.store(PomkotsMechs.nbtName("GateUuid"), UUIDUtil.CODEC, gateUuid);
         tag.putBoolean(PomkotsMechs.nbtName("GateWasPowered"), wasPowered);
         NbtBridge.putAll(output, tag);
@@ -155,11 +156,9 @@ public final class HorizontalGateControllerBlockEntity extends BlockEntity {
         super.loadAdditional(input);
         CompoundTag tag = NbtBridge.toTag(input);
         controllerId = tag.getStringOr(NBT_CONTROLLER_ID, "").trim();
-        // PORT-NOTE(26.3): NbtUtils.read/writeBlockPos are gone; offsets use BlockPos.CODEC (int array) instead of the old {X,Y,Z} compound.
-        gateOffset = tag.contains(NBT_GATE_OFFSET)
-                ? tag.read(NBT_GATE_OFFSET, BlockPos.CODEC).orElse(BlockPos.ZERO) : new BlockPos(0, 1, 0);
-        slideOffset = tag.contains(NBT_SLIDE_OFFSET)
-                ? tag.read(NBT_SLIDE_OFFSET, BlockPos.CODEC).orElse(BlockPos.ZERO) : BlockPos.ZERO;
+        // FIX(26.3): NbtUtils.readBlockPos is gone; NbtBridge.readBlockPos accepts the 1.20.1 {X,Y,Z} compound and int arrays.
+        gateOffset = NbtBridge.readBlockPos(tag, NBT_GATE_OFFSET).orElse(new BlockPos(0, 1, 0));
+        slideOffset = NbtBridge.readBlockPos(tag, NBT_SLIDE_OFFSET).orElse(BlockPos.ZERO);
         String uuidKey = PomkotsMechs.nbtName("GateUuid");
         gateUuid = tag.read(uuidKey, UUIDUtil.CODEC).isPresent() ? tag.read(uuidKey, UUIDUtil.CODEC).orElseThrow() : null;
         wasPowered = tag.getBooleanOr(PomkotsMechs.nbtName("GateWasPowered"), false);

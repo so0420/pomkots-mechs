@@ -37,6 +37,17 @@ import java.util.UUID;
 
 public class MechSalvagerBlockEntity extends BlockEntity implements MenuProvider, Container {
     private static final int MAX_SUMMON_TICK = 60;
+
+    // FIX(26.3): 1.20.1 TicketType.FORCED region tickets lived in memory only. 26.3 FORCED has FLAG_PERSIST, so an
+    // interrupted summon left the chunks force-loaded across restarts. Same flags as FORCED minus FLAG_PERSIST.
+    public static TicketType SALVAGER_TICKET;
+
+    public static void registerTicketType() {
+        SALVAGER_TICKET = net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.TICKET_TYPE,
+                PomkotsMechs.id("mech_salvager"),
+                new TicketType(TicketType.NO_TIMEOUT,
+                        TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION | TicketType.FLAG_KEEP_DIMENSION_ACTIVE));
+    }
     private int summonTick = 0;
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(2, ItemStack.EMPTY);
@@ -227,7 +238,7 @@ public class MechSalvagerBlockEntity extends BlockEntity implements MenuProvider
 
     private LoadTicket createTicket(ChunkPos pos) {
         var ticket = new LoadTicket();
-        ticket.ticketType = TicketType.FORCED;
+        ticket.ticketType = SALVAGER_TICKET; // FIX(26.3): non-persistent (was TicketType.FORCED)
         ticket.chunkPos = pos;
         ticket.i = 3;
 

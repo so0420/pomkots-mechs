@@ -1445,6 +1445,9 @@ public class PomkotsMechs {
 		});
 		CONFIG = configHolder.getConfig();
 
+		// FIX(26.3): non-persistent chunk ticket for the Mech Salvager (registries freeze after init).
+		grcmcs.minecraft.mods.pomkotsmechs.block.MechSalvagerBlockEntity.registerTicketType();
+
 		ENTITIES.register();
 
 		FabricDefaultAttributeRegistry.register(PMV01.get(), Pmv01Entity.createMobAttributes());

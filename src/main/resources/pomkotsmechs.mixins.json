@@ -23,6 +23,7 @@
     "ItemRendererMixin",
     "PlayerRendererMixin",
     "LocalPlayerMixin",
+    "MinecraftPunchMixin",
     "LocalPlayerAccessor",
     "MultiPlayerGameModeMixin",
     "SoundBufferLibraryMixin",

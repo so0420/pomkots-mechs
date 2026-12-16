@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.items.radar;
 
+import grcmcs.minecraft.mods.pomkotsmechs.port.NbtBridge;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
@@ -32,7 +33,8 @@ public sealed interface RadarTarget permits RadarTarget.EntityTarget, RadarTarge
 
         return switch (type) {
             case "entity" -> new EntityTarget(tag.read("uuid", UUIDUtil.CODEC).orElseThrow(), selector, label, Identifier.parse(level));
-            case "coord"  -> new CoordTarget(tag.read("pos", BlockPos.CODEC).orElse(BlockPos.ZERO), label, Identifier.parse(level));
+            case "coord"  -> new CoordTarget(NbtBridge.readBlockPos(tag, "pos").orElse(BlockPos.ZERO), // FIX(26.3): accept 1.20.1 {X,Y,Z}
+                    label, Identifier.parse(level));
             default -> throw new IllegalArgumentException("Unknown target type: " + type);
         };
     }
@@ -48,8 +50,8 @@ public sealed interface RadarTarget permits RadarTarget.EntityTarget, RadarTarge
             tag.putString("selector", e.selector);
         } else if (target instanceof CoordTarget c){
             tag.putString("type", "coord");
-            // PORT-NOTE(26.3): NbtUtils.writeBlockPos is gone; BlockPos.CODEC stores an int array instead of the old {X,Y,Z} compound.
-            tag.store("pos", BlockPos.CODEC, c.pos());
+            // FIX(26.3): keep the 1.20.1 NbtUtils.writeBlockPos {X,Y,Z} compound form.
+            tag.put("pos", NbtBridge.writeBlockPos(c.pos()));
         }
 
         return tag;

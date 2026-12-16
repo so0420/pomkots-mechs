@@ -264,8 +264,9 @@ public final class GenericElevatorControllerBlockEntity extends BlockEntity {
         tag.putString(NBT_CONTROLLER_ID, controllerId);
         tag.putString(NBT_ENDPOINT, endpoint.serializedName);
         tag.putString(NBT_ELEVATOR_TYPE, largeElevator ? "large" : middleElevator ? "middle" : "normal");
-        tag.store(NBT_PLATFORM_OFFSET, BlockPos.CODEC, platformOffset);
-        if (linkedOffset != null) tag.store(NBT_LINKED_OFFSET, BlockPos.CODEC, linkedOffset);
+        // FIX(26.3): keep the 1.20.1 {X,Y,Z} compound form (NbtBridge.readBlockPos also accepts int arrays).
+        tag.put(NBT_PLATFORM_OFFSET, NbtBridge.writeBlockPos(platformOffset));
+        if (linkedOffset != null) tag.put(NBT_LINKED_OFFSET, NbtBridge.writeBlockPos(linkedOffset));
         if (linkedPos != null) tag.putLong(PomkotsMechs.nbtName("ElevatorLinkedPos"), linkedPos.asLong());
         if (elevatorUuid != null) tag.store(PomkotsMechs.nbtName("ElevatorUuid"), UUIDUtil.CODEC, elevatorUuid);
         tag.putBoolean(PomkotsMechs.nbtName("ElevatorWasPowered"), wasPowered);
@@ -280,11 +281,9 @@ public final class GenericElevatorControllerBlockEntity extends BlockEntity {
         endpoint = Endpoint.parse(tag.getStringOr(NBT_ENDPOINT, ""));
         largeElevator = "large".equalsIgnoreCase(tag.getStringOr(NBT_ELEVATOR_TYPE, ""));
         middleElevator = "middle".equalsIgnoreCase(tag.getStringOr(NBT_ELEVATOR_TYPE, ""));
-        // PORT-NOTE(26.3): NbtUtils.read/writeBlockPos are gone; offsets use BlockPos.CODEC (int array) instead of the old {X,Y,Z} compound.
-        platformOffset = tag.contains(NBT_PLATFORM_OFFSET)
-                ? tag.read(NBT_PLATFORM_OFFSET, BlockPos.CODEC).orElse(BlockPos.ZERO) : new BlockPos(0, 1, 0);
-        linkedOffset = tag.contains(NBT_LINKED_OFFSET)
-                ? tag.read(NBT_LINKED_OFFSET, BlockPos.CODEC).orElse(BlockPos.ZERO) : null;
+        // FIX(26.3): NbtUtils.readBlockPos is gone; NbtBridge.readBlockPos accepts the 1.20.1 {X,Y,Z} compound and int arrays.
+        platformOffset = NbtBridge.readBlockPos(tag, NBT_PLATFORM_OFFSET).orElse(new BlockPos(0, 1, 0));
+        linkedOffset = NbtBridge.readBlockPos(tag, NBT_LINKED_OFFSET).orElse(null);
         String linkedKey = PomkotsMechs.nbtName("ElevatorLinkedPos");
         linkedPos = tag.contains(linkedKey) ? BlockPos.of(tag.getLongOr(linkedKey, 0L)) : null;
         String uuidKey = PomkotsMechs.nbtName("ElevatorUuid");

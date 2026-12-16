@@ -524,13 +524,7 @@ public class ArenaReceptionistScreen
                 0xFFFFFFFF
         );
 
-        renderBgTexture(
-                TEXTURE_ITEM_CONTAINER,
-                x + 10,
-                y + 105,
-                16,
-                16,
-                graphics);
+        // FIX(26.3): the TEXTURE_ITEM_CONTAINER slot frame moved to renderProfileTabBackground (drawn before the slots).
 
         graphics.text(
                 font,
@@ -559,9 +553,31 @@ public class ArenaReceptionistScreen
         renderPlayerInventoryPanel(graphics);
     }
 
+    // FIX(26.3): no depth buffer in 26.3 GUI; panels drawn after the slots covered the slot items (1.20.1 drew them
+    // at z=0, behind the items at z>=100). Draw the Profile-tab background textures before the slots instead.
+    @Override
+    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        if (currentTab == ArenaTab.PROFILE) {
+            renderProfileTabBackground(graphics);
+        }
+        super.extractContents(graphics, mouseX, mouseY, partialTick);
+    }
+
+    private void renderProfileTabBackground(GuiGraphicsExtractor graphics) {
+        int x = rankingOffsetX + 10;
+        int y = rankingOffsetY + 10;
+        renderBgTexture(
+                TEXTURE_ITEM_CONTAINER,
+                x + 10,
+                y + 105,
+                16,
+                16,
+                graphics);
+        renderBgTexture(TEXTURE_PANEL_INV_PLAYER, playerInvX, playerInvY, playerInvWidth, playerInvHeight, graphics);
+    }
+
     private void renderPlayerInventoryPanel(
             GuiGraphicsExtractor guiGraphics) {
-        renderBgTexture(TEXTURE_PANEL_INV_PLAYER, playerInvX, playerInvY, playerInvWidth, playerInvHeight, guiGraphics);
         guiGraphics.text(
                 font,
                 "Player Inventory",
