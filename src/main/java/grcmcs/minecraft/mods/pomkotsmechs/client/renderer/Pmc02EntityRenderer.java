@@ -21,7 +21,7 @@ public class Pmc02EntityRenderer extends PomkotsGeoEntityRenderer<Pmc02Entity, L
 
     public Pmc02EntityRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new Pmc02EntityModel());
-        withRenderLayer(new AutoGlowingGeoLayer<>(this));
+        withRenderLayer(new PomkotsGlowingGeoLayer<>(this)); // FIX(26.3): 4.x glowmask preprocessing
     }
 
     @Override

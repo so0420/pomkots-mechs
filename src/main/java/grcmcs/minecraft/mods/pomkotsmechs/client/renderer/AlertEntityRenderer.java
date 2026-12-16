@@ -9,6 +9,6 @@ import net.minecraft.client.renderer.entity.state.EntityRenderState;
 public class AlertEntityRenderer extends PomkotsGeoEntityRenderer<AlertEntity, EntityRenderState> {
     public AlertEntityRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new AlertEntityModel());
-        withRenderLayer(new AutoGlowingGeoLayer<>(this));
+        withRenderLayer(new PomkotsGlowingGeoLayer<>(this)); // FIX(26.3): 4.x glowmask preprocessing
     }
 }

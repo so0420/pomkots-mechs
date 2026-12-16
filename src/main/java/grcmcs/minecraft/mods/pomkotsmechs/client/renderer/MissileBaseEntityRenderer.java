@@ -22,7 +22,7 @@ public class MissileBaseEntityRenderer extends PomkotsGeoEntityRenderer<MissileB
 
     public MissileBaseEntityRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new MissileBaseEntityModel());
-        withRenderLayer(new AutoGlowingGeoLayer<>(this));
+        withRenderLayer(new PomkotsGlowingGeoLayer<>(this)); // FIX(26.3): 4.x glowmask preprocessing
     }
 
     @Override

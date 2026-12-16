@@ -9,6 +9,6 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 public class PresentBoxEntityRenderer extends PomkotsGeoEntityRenderer<PresentBoxEntity, LivingEntityRenderState> {
     public PresentBoxEntityRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new PresentBoxEntityModel());
-        withRenderLayer(new AutoGlowingGeoLayer<>(this));
+        withRenderLayer(new PomkotsGlowingGeoLayer<>(this)); // FIX(26.3): 4.x glowmask preprocessing
     }
 }

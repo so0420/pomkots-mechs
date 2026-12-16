@@ -9,7 +9,7 @@ import net.minecraft.client.renderer.entity.state.EntityRenderState;
 public class SlashEntityRenderer extends PomkotsGeoEntityRenderer<SlashEntity, EntityRenderState> {
     public SlashEntityRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new SlashEntityModel());
-        withRenderLayer(new AutoGlowingGeoLayer<>(this));
+        withRenderLayer(new PomkotsGlowingGeoLayer<>(this)); // FIX(26.3): 4.x glowmask preprocessing
 //        this.scaleHeight = 2.0F;
 //        this.scaleWidth = 2.0F;
     }

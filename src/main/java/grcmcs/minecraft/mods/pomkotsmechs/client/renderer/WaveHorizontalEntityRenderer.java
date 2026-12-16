@@ -18,7 +18,7 @@ public class WaveHorizontalEntityRenderer extends PomkotsGeoEntityRenderer<WaveH
 
     public WaveHorizontalEntityRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new WaveHorizontalEntityModel());
-        withRenderLayer(new AutoGlowingGeoLayer<>(this));
+        withRenderLayer(new PomkotsGlowingGeoLayer<>(this)); // FIX(26.3): 4.x glowmask preprocessing
     }
 
     @Override

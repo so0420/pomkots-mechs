@@ -4,8 +4,8 @@
   "display": {
     "gui": {
       "rotation": [-45,-45,-45],
-      "translation": [-5,5,0],
-      "scale": [0.2,0.2,0.2]
+      "translation": [-4.79, 5, 0],
+      "scale": [0.195, 0.195, 0.195]
     },
     "ground": {
       "rotation": [0,0,0],

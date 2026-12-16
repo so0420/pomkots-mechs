@@ -34,7 +34,7 @@ public class Pmv01EntityRenderer extends PomkotsGeoEntityRenderer<Pmv01Entity, L
         super(renderManager, model);
         // PORT-NOTE(26.3): 4.x assigned this constant scale in preApplyRenderLayers every frame.
         withScale(Pmv01Entity.DEFAULT_SCALE, Pmv01Entity.DEFAULT_SCALE);
-        withRenderLayer(new AutoGlowingGeoLayer<>(this));
+        withRenderLayer(new PomkotsGlowingGeoLayer<>(this)); // FIX(26.3): 4.x glowmask preprocessing
     }
 
     @Override
