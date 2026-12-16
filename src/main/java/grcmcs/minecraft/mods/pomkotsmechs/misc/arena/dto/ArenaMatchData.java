@@ -275,13 +275,13 @@ public class ArenaMatchData {
             data.challengerEntityId = tag.read("ChallengerEntityId", UUIDUtil.CODEC).orElseThrow();
         }
         if (tag.read("ChallengerMechId", UUIDUtil.CODEC).isPresent()) {
-            data.challengerEntityId = tag.read("ChallengerMechId", UUIDUtil.CODEC).orElseThrow();
+            data.challengerMechId = tag.read("ChallengerMechId", UUIDUtil.CODEC).orElseThrow(); // FIX(26.3): was assigned to challengerEntityId (pre-existing bug)
         }
         if (tag.read("OpponentEntityId", UUIDUtil.CODEC).isPresent()) {
-            data.challengerEntityId = tag.read("OpponentEntityId", UUIDUtil.CODEC).orElseThrow();
+            data.opponentEntityId = tag.read("OpponentEntityId", UUIDUtil.CODEC).orElseThrow(); // FIX(26.3): was challengerEntityId
         }
         if (tag.read("OpponentMechId", UUIDUtil.CODEC).isPresent()) {
-            data.challengerEntityId = tag.read("OpponentMechId", UUIDUtil.CODEC).orElseThrow();
+            data.opponentMechId = tag.read("OpponentMechId", UUIDUtil.CODEC).orElseThrow(); // FIX(26.3): was challengerEntityId
         }
 
         return data;

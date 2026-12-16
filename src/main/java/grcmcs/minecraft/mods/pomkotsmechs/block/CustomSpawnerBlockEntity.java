@@ -76,7 +76,8 @@ public class CustomSpawnerBlockEntity extends BlockEntity {
     protected void loadAdditional(ValueInput input) {
         CompoundTag tag = NbtBridge.toTag(input);
         maxMobs       = tag.getIntOr(PomkotsMechs.nbtName("MaxMobs"), 0);
-        spawnInterval = tag.getIntOr(PomkotsMechs.nbtName("SpawnInterval"), 0);
+        // FIX(26.3): a missing key used to load 0 and crash the ticker (% 0); fall back to the field default 600.
+        spawnInterval = tag.getIntOr(PomkotsMechs.nbtName("SpawnInterval"), 600);
         maxHops       = tag.getIntOr(PomkotsMechs.nbtName("MaxHops"), 0);
 
         double sx = tag.getDoubleOr(PomkotsMechs.nbtName("SpawnSpaceX"), 0.0D);
@@ -116,7 +117,8 @@ public class CustomSpawnerBlockEntity extends BlockEntity {
         if (be.spawnedMobs.size() >= be.maxMobs) return;
 
         // インターバルチェック
-        if (level.getGameTime() % be.spawnInterval != 0) return;
+        // FIX(26.3): guard against an explicit SpawnInterval <= 0 (was ArithmeticException / ticking block entity crash).
+        if (be.spawnInterval <= 0 || level.getGameTime() % be.spawnInterval != 0) return;
 
         // MobTypeが空なら何もしない
         if (be.mobTypes.isEmpty()) return;
