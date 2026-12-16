@@ -1,5 +1,9 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -870,6 +874,46 @@ public abstract class BaseBossEntity extends GenericPomkotsMonsterPercistant imp
     @Override
     protected boolean isAffectedByBlocks() {
         return false;
+    }
+
+    // FIX(26.3): the 1.20.1 empty checkInsideBlocks() only skipped Block#entityInside. stepOn (Entity.move), lava
+    // (Entity.baseTick -> lavaHurt) and the water/rain/bubble fire handling (Entity.move) lived outside it. In 26.3 those
+    // are inside the block-effects pass that isAffectedByBlocks()=false disables, so re-apply them here (same call site).
+    @Override
+    protected void applyEffectsFromBlocks() {
+        super.applyEffectsFromBlocks();
+        if (this.isRemoved() || this.noPhysics) {
+            return;
+        }
+
+        Level level = this.level();
+        if (this.onGround()) {
+            BlockPos effectPos = this.getOnPosLegacy();
+            BlockState effectState = level.getBlockState(effectPos);
+            effectState.getBlock().stepOn(level, effectPos, effectState, this);
+        }
+
+        boolean wasOnFire = this.isOnFire();
+        if (this.isInLava()) {
+            // 1.20.1 lavaHurt(): setSecondsOnFire(15) + hurt(lava, 4)
+            this.lavaIgnite();
+            this.lavaHurt();
+        }
+
+        boolean inWaterRainOrBubble = this.isInWaterOrRain() || this.getInBlockState().is(Blocks.BUBBLE_COLUMN);
+        if (level.getBlockStatesIfLoaded(this.getBoundingBox().deflate(1.0E-6))
+                .noneMatch(state -> state.is(BlockTags.FIRE) || state.is(Blocks.LAVA))) {
+            if (this.getRemainingFireTicks() <= 0) {
+                this.setRemainingFireTicks(-this.getFireImmuneTicks());
+            }
+            if (wasOnFire && inWaterRainOrBubble) {
+                this.playEntityOnFireExtinguishedSound();
+            }
+        }
+
+        if (this.isOnFire() && inWaterRainOrBubble) {
+            this.setRemainingFireTicks(-this.getFireImmuneTicks());
+        }
     }
 
     protected void playSounds(KeyFrameEvent<?, SoundKeyframeData> event) {

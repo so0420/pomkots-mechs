@@ -3,6 +3,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss;
 import grcmcs.minecraft.mods.pomkotsmechs.geo.PomkotsAnimationController;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.input.DriverInput;
+import grcmcs.minecraft.mods.pomkotsmechs.util.PilotMoveInput;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.GenericPomkotsMonster;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.goal.*;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.*;
@@ -245,8 +246,9 @@ public class Pmb99Entity extends BaseBossEntity {
 
             var pilot = (ServerPlayer)pmvc.getDrivingPassenger();
 
-            float forward = pilot.zza * 0.5F;
-            float strafe = -pilot.xxa * 0.5F;
+            // FIX(26.3): ServerPlayer.xxa/zza are never set in 26.3; read the pilot's client input instead
+            float forward = PilotMoveInput.forward(pilot) * 0.5F;
+            float strafe = -PilotMoveInput.strafe(pilot) * 0.5F;
 
             // 押されてないなら停止
             if (forward == 0 && strafe == 0) {

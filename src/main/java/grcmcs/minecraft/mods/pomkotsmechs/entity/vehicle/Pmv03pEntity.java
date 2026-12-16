@@ -488,7 +488,11 @@ public class Pmv03pEntity extends PomkotsVehicleBase {
         }
 
         // PORT-NOTE(26.3): FlyingAnimal no longer exists; this entity never implemented it, so the argument is false as in 1.20.1
-        this.calculateEntityAnimation(false);
+        // FIX(26.3): 26.3 LivingEntity.aiStep already calls calculateEntityAnimation on the client, and travel() now runs on
+        // the client copy again (PomkotsVehicleBase#aiStep); skip it there so the walk animation is not advanced twice.
+        if (!this.level().isClientSide()) {
+            this.calculateEntityAnimation(false);
+        }
     }
 
     // PORT-NOTE(26.3): the LivingEntity helpers below became private; copied from 1.20.1 (getFeetBlockState is now getInBlockState)

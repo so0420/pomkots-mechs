@@ -67,6 +67,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
+import grcmcs.minecraft.mods.pomkotsmechs.util.PilotMoveInput;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
@@ -494,8 +496,8 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                 this.getId(),
                 this.tickCount,
                 player.getScoreboardName(),
-                diagnosticRound(player.xxa),
-                diagnosticRound(player.zza),
+                diagnosticRound(PilotMoveInput.strafe(player)), // FIX(26.3): effective pilot input (see PilotMoveInput)
+                diagnosticRound(PilotMoveInput.forward(player)),
                 inputBits,
                 diagnosticRound(this.getSpeed()),
                 diagnosticRound(position.x), diagnosticRound(position.y), diagnosticRound(position.z),
@@ -5042,7 +5044,11 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                 recoil = new Vec3(recoil.x, -0.08D, recoil.z);
             }
             setDeltaMovement(recoil);
-            move(MoverType.SELF, recoil);
+            // FIX(26.3): travel() runs on the client copy again (PomkotsVehicleBase#aiStep); 26.3 forbids move() on a
+            // side that does not simulate movement, so only the server moves (the client follows its position packets).
+            if (canSimulateMovement()) {
+                move(MoverType.SELF, recoil);
+            }
             return;
         }
         if (!isBroken()) {
@@ -5141,8 +5147,9 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                     this.setYHeadRot(elv.getFixedYaw());
                 }
 
-                float strafe = pilot.xxa * 0.5F;
-                float forward = pilot.zza * 0.5F;
+                // FIX(26.3): ServerPlayer.xxa/zza are never set in 26.3; read the pilot's client input instead
+                float strafe = PilotMoveInput.strafe(pilot) * 0.5F;
+                float forward = PilotMoveInput.forward(pilot) * 0.5F;
 
                 if (!this.level().isClientSide()) {
                     if (this.actionController.isBoost()) {
@@ -5283,6 +5290,46 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
     @Override
     protected boolean isAffectedByBlocks() {
         return false;
+    }
+
+    // FIX(26.3): the 1.20.1 empty checkInsideBlocks() only skipped Block#entityInside. stepOn (Entity.move), lava
+    // (Entity.baseTick -> lavaHurt) and the water/rain/bubble fire handling (Entity.move) lived outside it. In 26.3 those
+    // are inside the block-effects pass that isAffectedByBlocks()=false disables, so re-apply them here (same call site).
+    @Override
+    protected void applyEffectsFromBlocks() {
+        super.applyEffectsFromBlocks();
+        if (this.isRemoved() || this.noPhysics) {
+            return;
+        }
+
+        Level level = this.level();
+        if (this.onGround()) {
+            BlockPos effectPos = this.getOnPosLegacy();
+            BlockState effectState = level.getBlockState(effectPos);
+            effectState.getBlock().stepOn(level, effectPos, effectState, this);
+        }
+
+        boolean wasOnFire = this.isOnFire();
+        if (this.isInLava()) {
+            // 1.20.1 lavaHurt(): setSecondsOnFire(15) + hurt(lava, 4)
+            this.lavaIgnite();
+            this.lavaHurt();
+        }
+
+        boolean inWaterRainOrBubble = this.isInWaterOrRain() || this.getInBlockState().is(Blocks.BUBBLE_COLUMN);
+        if (level.getBlockStatesIfLoaded(this.getBoundingBox().deflate(1.0E-6))
+                .noneMatch(state -> state.is(BlockTags.FIRE) || state.is(Blocks.LAVA))) {
+            if (this.getRemainingFireTicks() <= 0) {
+                this.setRemainingFireTicks(-this.getFireImmuneTicks());
+            }
+            if (wasOnFire && inWaterRainOrBubble) {
+                this.playEntityOnFireExtinguishedSound();
+            }
+        }
+
+        if (this.isOnFire() && inWaterRainOrBubble) {
+            this.setRemainingFireTicks(-this.getFireImmuneTicks());
+        }
     }
 
     @Override

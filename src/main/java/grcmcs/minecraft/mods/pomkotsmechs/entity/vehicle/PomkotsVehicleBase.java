@@ -10,6 +10,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.equipment.LockTargets;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.equipment.action.Action;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.equipment.action.ActionController;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.equipment.action.ActionController2;
+import grcmcs.minecraft.mods.pomkotsmechs.util.PilotMoveInput;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -298,8 +299,9 @@ public abstract class PomkotsVehicleBase extends LivingEntity implements GeoEnti
             this.setYBodyRot(this.getYRot());
             this.setYHeadRot(this.getYRot());
 
-            float f = pilot.xxa * 0.5F;
-            float f1 = pilot.zza * 0.5F;
+            // FIX(26.3): ServerPlayer.xxa/zza are never set in 26.3; read the pilot's client input instead
+            float f = PilotMoveInput.strafe(pilot) * 0.5F;
+            float f1 = PilotMoveInput.forward(pilot) * 0.5F;
 
             // BOOST
             if (this.actionController.isBoost()) {
@@ -309,14 +311,33 @@ public abstract class PomkotsVehicleBase extends LivingEntity implements GeoEnti
             }
 
             this.needsSync = true;
-            super.travel(new Vec3(f, pos.y, f1));
+            this.simulateTravel(new Vec3(f, pos.y, f1));
         } else {
-            super.travel(pos);
+            this.simulateTravel(pos);
         }
     }
 
     protected void travelBypass(Vec3 pos) {
-        super.travel(pos);
+        this.simulateTravel(pos);
+    }
+
+    // FIX(26.3): 1.20.1 LivingEntity.aiStep called travel() on the client copy too (no controlling passenger -> not a
+    // travelRidden case), so the travel() overrides snapped yaw/body/head to the pilot every client tick. 26.3 only calls
+    // travel() on the simulating side (server), so call it here for the client copy as 1.20.1 did.
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (this.level().isClientSide() && !this.isLocalInstanceAuthoritative()) {
+            this.travel(new Vec3(this.xxa, this.yya, this.zza));
+        }
+    }
+
+    // FIX(26.3): 1.20.1 LivingEntity.travel only ran the physics when isControlledByLocalInstance(); 26.3 travel() has no
+    // such check, so the vanilla physics must be skipped for the non-simulating client copy (see aiStep above).
+    private void simulateTravel(Vec3 pos) {
+        if (this.canSimulateMovement()) {
+            super.travel(pos);
+        }
     }
 
     protected float getWalkSpeed(){
@@ -379,6 +400,17 @@ public abstract class PomkotsVehicleBase extends LivingEntity implements GeoEnti
         }
     }
 
+    // FIX(26.3): 1.20.1 LivingEntity.handleDamageEvent (client, damage packet) ended with hurt(generic(), 0), which ran the
+    // client branch of hurt() for every server-side hit (Pmvc01 wasHurtClient -> hit SE/sparks/HUD shake, SE_HIT_EVENT
+    // for the other vehicles). 26.3 no longer does that, so call the client branch here with the same generic source.
+    @Override
+    public void handleDamageEvent(DamageSource source) {
+        super.handleDamageEvent(source);
+        if (this.level().isClientSide()) {
+            this.hurtClient(this.damageSources().generic());
+        }
+    }
+
     /**
      * 乗り降りとか乗客関連の処理群
      */
@@ -389,7 +421,7 @@ public abstract class PomkotsVehicleBase extends LivingEntity implements GeoEnti
             if (player.isDeadOrDying()) {
                 player.getAbilities().mayfly = true;
             }
-            player.setInvulnerableTime(40);
+            player.damageCooldownTime = 40; // FIX(26.3): i-frames (1.20.1 invulnerableTime); setInvulnerableTime now means full invulnerability
         }
 
         lockTargets.clearLockTargets();

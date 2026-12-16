@@ -1,6 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster;
 
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.PomkotsVehicleBase;
+import grcmcs.minecraft.mods.pomkotsmechs.util.PilotMoveInput;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.storage.ValueInput;
@@ -194,8 +195,8 @@ public abstract class GenericPomkotsMonster extends Monster implements grcmcs.mi
                 this.setRot(this.getYRot(), this.getXRot());
                 this.setYBodyRot(this.getYRot());
                 this.setYHeadRot(this.getYRot());
-                float f = pilot.xxa * 0.5F;
-                float f1 = pilot.zza * 0.5F;
+                float f = PilotMoveInput.strafe(pilot) * 0.5F; // FIX(26.3): 1.20.1 xxa/zza values (see PilotMoveInput)
+                float f1 = PilotMoveInput.forward(pilot) * 0.5F;
 
                 super.travel(new Vec3(f, pos.y, f1));
             }
@@ -294,6 +295,16 @@ public abstract class GenericPomkotsMonster extends Monster implements grcmcs.mi
     public boolean hurtClient(DamageSource ds) {
         ParticleUtil.addParticles(ds,this);
         return super.hurtClient(ds);
+    }
+
+    // FIX(26.3): 1.20.1 LivingEntity.handleDamageEvent (client) ended with hurt(generic(), 0), running the client branch of
+    // the hurt() overrides (e.g. Pmss03 stopSelfDestruct) for every server-side hit; 26.3 dropped that call.
+    @Override
+    public void handleDamageEvent(DamageSource source) {
+        super.handleDamageEvent(source);
+        if (this.level().isClientSide()) {
+            this.hurtClient(this.damageSources().generic());
+        }
     }
 
     @Override
