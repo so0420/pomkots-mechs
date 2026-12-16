@@ -63,7 +63,7 @@ public class JinbaItem extends BasePartsItem.WeaponArm {
                             hit.addStunPoint(10);
                         }
 
-                        le.setInvulnerableTime(0);
+                        le.damageCooldownTime = 0; // FIX(26.3): 1.20.1 invulnerableTime = LivingEntity i-frames, now damageCooldownTime
                         le.hurt(ds, damage);
                     } else {
                         mechInterface.addHitParticles(le);

@@ -73,7 +73,7 @@ public class GrenadeEntity extends PomkotsThrowableProjectile implements GeoEnti
         }
 
         entity.hurtOrSimulate(entity.damageSources().thrown(this, this.getOwner() != null ? this.getOwner() : this), damage);
-        entity.setInvulnerableTime(0);
+        if (entity instanceof LivingEntity livingHit) livingHit.damageCooldownTime = 0; // FIX(26.3): 1.20.1 invulnerableTime = LivingEntity i-frames, now damageCooldownTime
 
         this.createExplosion(entityHitResult.getLocation());
         this.discard();

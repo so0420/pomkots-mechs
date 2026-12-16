@@ -100,7 +100,7 @@ public class NeedleEntity extends PomkotsCustomThrowableProjectile implements Ge
         }
 
         entity.hurtOrSimulate(entity.damageSources().thrown(this, this.getOwner() != null ? this.getOwner() : this), damage);
-        entity.setInvulnerableTime(0);
+        if (entity instanceof LivingEntity livingHit) livingHit.damageCooldownTime = 0; // FIX(26.3): 1.20.1 invulnerableTime = LivingEntity i-frames, now damageCooldownTime
 
         this.discard();
     }

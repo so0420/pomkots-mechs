@@ -79,7 +79,7 @@ public class EarthbreakEntity extends PomkotsThrowableProjectile implements GeoE
                 if (!(ent instanceof Pmb01Entity) && !(ent.getVehicle() instanceof Pmb01Entity)) {
                     le.addDeltaMovement(new Vec3(0, 2, 0));
                 }
-                le.setInvulnerableTime(20);
+                le.damageCooldownTime = 20; // FIX(26.3): i-frames (1.20.1 invulnerableTime); setInvulnerableTime now means full invulnerability
                 le.hurtOrSimulate(this.damageSources().generic(), 60);
             }
         }

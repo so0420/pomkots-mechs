@@ -415,7 +415,7 @@ public abstract class PomkotsCustomThrowableProjectile extends PomkotsThrowableP
 
         // ダメージ付与
         ProjectileUtil.hurt(entity, this, this.getOwner(), finalDamage);
-        entity.setInvulnerableTime(0);
+        if (entity instanceof LivingEntity livingHit) livingHit.damageCooldownTime = 0; // FIX(26.3): 1.20.1 invulnerableTime = LivingEntity i-frames, now damageCooldownTime
 
         toDiscard = true;
 //        this.discard();

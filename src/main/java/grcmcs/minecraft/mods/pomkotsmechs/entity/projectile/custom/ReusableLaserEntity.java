@@ -268,10 +268,10 @@ public final class ReusableLaserEntity extends Entity implements GeoEntity, Pomk
             // Lasers intentionally deal damage at their configured interval
             // instead of being throttled by vanilla LivingEntity i-frames.
             if (actualTarget instanceof LivingEntity livingTarget) {
-                livingTarget.setInvulnerableTime(0);
+                livingTarget.damageCooldownTime = 0; // FIX(26.3): 1.20.1 invulnerableTime = LivingEntity i-frames, now damageCooldownTime
             }
             if (hitEntity != actualTarget && hitEntity instanceof LivingEntity livingHitBox) {
-                livingHitBox.setInvulnerableTime(0);
+                livingHitBox.damageCooldownTime = 0;
             }
             ProjectileUtil.hurt(hitEntity, null, owner == null ? this : owner, damage);
         }

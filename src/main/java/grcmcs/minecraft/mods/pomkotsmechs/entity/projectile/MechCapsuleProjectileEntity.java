@@ -37,13 +37,17 @@ public class MechCapsuleProjectileEntity extends ThrowableItemProjectile {
     protected void onHit(HitResult result) {
         super.onHit(result);
 
+        // FIX(26.3): ThrowableProjectile.tick now moves onto the hit point before onHit; 1.20.1 ran onHit before moving,
+        // so position() was the last open-air position of this tick. oldPosition() (set in commonTick) is that position.
+        Vec3 hitStartPos = this.oldPosition();
+
         if (!this.level().isClientSide()) {
             LivingEntity ent = MechCapsuleItem.generateEntity(this.level(), this.getItem());
 
             if (ent != null) {
                 Vec3 safePos = resolveSpawnCollision(
                         this.level(),
-                        this.position(),
+                        hitStartPos,
                         ent.getBoundingBox(),
                         this.getDeltaMovement().normalize().reverse()
                 );
@@ -55,7 +59,7 @@ public class MechCapsuleProjectileEntity extends ThrowableItemProjectile {
             this.discard();
 
         } else {
-            playBasicExplosion(this.level(), this.position());
+            playBasicExplosion(this.level(), hitStartPos);
 
         }
     }

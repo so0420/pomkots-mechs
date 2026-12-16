@@ -152,8 +152,9 @@ public class BossHitBoxEntity extends LivingEntity {
         // 当たった場合、親エンティティにダメージを伝える
         if (isParentActive()) {
             BaseBossEntity parent = getParentEntity();
-            parent.setInvulnerableTime(0);
-            this.setInvulnerableTime(0);
+            // FIX(26.3): 1.20.1 invulnerableTime = LivingEntity i-frames, now damageCooldownTime
+            parent.damageCooldownTime = 0;
+            this.damageCooldownTime = 0;
 
             return parent.hurtFromAdditionalHitBox(source, amount);
 

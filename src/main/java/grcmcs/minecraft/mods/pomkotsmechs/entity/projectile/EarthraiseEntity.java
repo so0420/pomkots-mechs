@@ -111,7 +111,7 @@ public class EarthraiseEntity extends PomkotsThrowableProjectile implements GeoE
                     // PORT-NOTE(26.3): knockback now takes a damage source and amount; only overrides read them.
                     le.knockback(3, knockbackVec.x, knockbackVec.z, le.damageSources().generic(), 0.0F);
                 }
-                le.setInvulnerableTime(20);
+                le.damageCooldownTime = 20; // FIX(26.3): i-frames (1.20.1 invulnerableTime); setInvulnerableTime now means full invulnerability
                 le.hurtOrSimulate(this.damageSources().generic(), 30);
             }
         }

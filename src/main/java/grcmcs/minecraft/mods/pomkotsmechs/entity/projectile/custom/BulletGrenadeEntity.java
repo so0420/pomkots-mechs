@@ -68,7 +68,7 @@ public class BulletGrenadeEntity extends PomkotsCustomThrowableProjectile implem
     @Override
     protected void onHitEntity(EntityHitResult entityHitResult) {
         this.createExplosion(entityHitResult.getLocation());
-        entityHitResult.getEntity().setInvulnerableTime(0);
+        if (entityHitResult.getEntity() instanceof LivingEntity livingHit) livingHit.damageCooldownTime = 0; // FIX(26.3): 1.20.1 invulnerableTime = LivingEntity i-frames, now damageCooldownTime
 
         super.onHitEntity(entityHitResult);
     }

@@ -50,7 +50,7 @@ public class WadaItem extends BasePartsItem.WeaponArm {
                 } else {
                     Entity p = ((ServerLevel)world).getEntity(mech.havingEntity().get());
                     if (p != null) {
-                        p.setInvulnerableTime(20);
+                        if (p instanceof net.minecraft.world.entity.LivingEntity livingP) livingP.damageCooldownTime = 20; // FIX(26.3): i-frames (1.20.1 invulnerableTime); setInvulnerableTime now means full invulnerability
                         var muzzlPos = new Vec3(0, 0, 6);
                         muzzlPos = muzzlPos.yRot((float) Math.toRadians((-1.0) * mechInterface.getYRot()));
                         p.setPos(mech.position().add(muzzlPos));

@@ -102,8 +102,9 @@ public class SmallMobHitBoxEntity extends Entity {
             return false;
         }
 
-        parent.setInvulnerableTime(0);
-        setInvulnerableTime(0);
+        // FIX(26.3): 1.20.1 invulnerableTime = LivingEntity i-frames, now damageCooldownTime.
+        // (The hitbox itself is a plain Entity, where the old field had no effect, so nothing to reset on it.)
+        parent.damageCooldownTime = 0;
         return parent.hurtOrSimulate(source, amount);
     }
 

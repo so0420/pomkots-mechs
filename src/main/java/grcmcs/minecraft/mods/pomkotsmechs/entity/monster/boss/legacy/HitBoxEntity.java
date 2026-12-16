@@ -103,7 +103,7 @@ public class HitBoxEntity extends LivingEntity {
                     }
                 }
 
-                parentEntity.setInvulnerableTime(0);
+                parentEntity.damageCooldownTime = 0; // FIX(26.3): 1.20.1 invulnerableTime = LivingEntity i-frames, now damageCooldownTime
                 return parentEntity.hurtOrSimulate(source, amount * 0.5F);
             }
 

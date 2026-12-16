@@ -84,7 +84,7 @@ public class SlashEntity extends ThrowableProjectile implements GeoEntity, GeoAn
         var entity = entityHitResult.getEntity();
         if (entity instanceof LivingEntity) {
             entity.hurtOrSimulate(entity.damageSources().thrown(this, this.getOwner() != null ? this.getOwner() : this), 20);
-            entity.setInvulnerableTime(20);
+            ((LivingEntity) entity).damageCooldownTime = 20; // FIX(26.3): i-frames (1.20.1 invulnerableTime); setInvulnerableTime now means full invulnerability
 
             Vec3 velocity = this.getDeltaMovement();
 

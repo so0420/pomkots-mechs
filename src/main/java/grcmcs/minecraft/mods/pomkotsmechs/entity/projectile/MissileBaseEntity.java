@@ -217,7 +217,7 @@ public abstract class MissileBaseEntity extends PomkotsThrowableProjectile imple
             if (entity.equals(shooter)) {
                 return;
             }
-            entity.setInvulnerableTime(0);
+            ((LivingEntity) entity).damageCooldownTime = 0; // FIX(26.3): 1.20.1 invulnerableTime = LivingEntity i-frames, now damageCooldownTime
             entity.hurtOrSimulate(entity.damageSources().thrown(this, this.getOwner() != null ? this.getOwner() : this), getDamage());
         }
         this.createExplosion(this.position());

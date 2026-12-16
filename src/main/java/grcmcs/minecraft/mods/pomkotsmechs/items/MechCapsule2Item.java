@@ -167,9 +167,11 @@ public class MechCapsule2Item extends Item {
          * 保存時に必ず1個へ切り出しているので、
          * 通常はこの処理で手から完全に消える。
          */
-        stack.shrink(1);
-
+        // FIX(26.3): addCooldown(ItemStack) resolves the group from the stack; after shrink the stack is empty (air),
+        // so set the cooldown first (1.20.1 used addCooldown(this, 10)).
         player.getCooldowns().addCooldown(stack, 10);
+
+        stack.shrink(1);
 
         return InteractionResult.SUCCESS;
     }

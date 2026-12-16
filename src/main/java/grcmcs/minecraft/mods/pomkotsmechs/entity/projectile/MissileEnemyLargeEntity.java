@@ -31,7 +31,7 @@ public class MissileEnemyLargeEntity extends MissileBaseEntity {
                 return;
             }
             entity.hurtOrSimulate(entity.damageSources().thrown(this, this.getOwner() != null ? this.getOwner() : this), getDamage());
-            entity.setInvulnerableTime(0);
+            ((LivingEntity) entity).damageCooldownTime = 0; // FIX(26.3): 1.20.1 invulnerableTime = LivingEntity i-frames, now damageCooldownTime
         }
         this.createExplosion(this.position());
 
