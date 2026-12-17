@@ -33,6 +33,20 @@ public abstract class PomkotsThrowableProjectile extends ThrowableProjectile {
         super.tick();
     }
 
+    /**
+     * FIX(26.3): for projectiles that fly through blocks and entities (empty onHitBlock, no discard on hit).
+     * 1.20.1 ThrowableProjectile.tick always advanced by the full movement after onHit; 26.3 stops on the hit point, and a
+     * projectile resting on a block face is then hit again every tick and no longer advances. Call with the position
+     * taken before super.tick() to restore the 1.20.1 movement.
+     */
+    public static void advancePastHit(net.minecraft.world.entity.Entity projectile, Vec3 start) {
+        if (projectile.isRemoved()) return;
+        Vec3 expected = start.add(projectile.getDeltaMovement());
+        if (!projectile.position().equals(expected)) {
+            projectile.setPos(expected);
+        }
+    }
+
     private boolean directHit = false;
 
     public void onHitEntityPublic(Entity entity) {
@@ -88,15 +102,10 @@ public abstract class PomkotsThrowableProjectile extends ThrowableProjectile {
     }
 
     private float computeVolume(double maxDistance) {
-        Minecraft mc = Minecraft.getInstance();
-        LocalPlayer player = mc.player;
-        if (player == null) return 0f;
+        // The sound is only played with playLocalSound, which does nothing on the server. Keep every client class behind
+        // this check: a dedicated server crashes when it loads net.minecraft.client.Minecraft.
+        if (!this.level().isClientSide()) return 0f;
 
-        double distance = player.distanceTo(this);
-        if (distance > maxDistance) return 0f;
-
-        float volume = 1.0f - (float)(distance / maxDistance);
-
-        return Mth.clamp(volume, 0f, 1f);
+        return grcmcs.minecraft.mods.pomkotsmechs.client.sound.LocalSoundVolume.compute(this, maxDistance);
     }
 }

@@ -32,7 +32,9 @@ public class SlashEntity extends ThrowableProjectile implements GeoEntity, GeoAn
     @Override
     public void tick() {
         this.setNoGravity(true);
+        Vec3 start = this.position();
         super.tick();
+        PomkotsThrowableProjectile.advancePastHit(this, start);
 
         if(this.lifeTicks++ >= MAX_LIFE_TICKS) {
             this.discard();
