@@ -1559,6 +1559,16 @@ public class PomkotsMechs {
                 ArenaManager::onServerStarted
 		);
 		ServerLifecycleEvents.SERVER_STARTED.register(MissionManager::onServerStarted);
+		// FIX: nonDestructiveBlocks / nonDropBlocks were only applied from the config screen's save listener, so a fresh
+		// launch (and every dedicated server) ignored them. Apply the loaded config once the block registry is complete.
+		ServerLifecycleEvents.SERVER_STARTING.register(server -> {
+			try {
+				Utils.updateDestConfig(CONFIG);
+				Utils.updateDropConfig(CONFIG);
+			} catch (Exception e) {
+				PomkotsMechs.LOGGER.warn("Failed to apply block config.", e);
+			}
+		});
 		ServerLifecycleEvents.SERVER_STOPPING.register(MissionManager::onServerStopping);
 
 		ServerPlayerEvents.JOIN.register(PomkotsMechs::sendDataPack2Player);

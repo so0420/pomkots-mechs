@@ -1,6 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.misc.arena.core;
 
 import grcmcs.minecraft.mods.pomkotsmechs.misc.arena.dto.ArenaInstance;
+import grcmcs.minecraft.mods.pomkotsmechs.misc.arena.dto.ArenaFighterData;
 import grcmcs.minecraft.mods.pomkotsmechs.misc.arena.dto.ArenaMatchData;
 import grcmcs.minecraft.mods.pomkotsmechs.misc.arena.util.ArenaUtil;
 import net.minecraft.server.MinecraftServer;
@@ -59,6 +60,12 @@ public class ArenaMatchContext {
                 - match.getStateChangedTime();
     }
 
+    // FIX: a fighter whose profile is gone has no type; look it up as a plain entity (players included)
+    private ArenaFighterData.FighterType fighterType(java.util.UUID fighterId) {
+        var fighter = arena.getFighter(fighterId);
+        return fighter != null ? fighter.getType() : ArenaFighterData.FighterType.NPC;
+    }
+
     public Entity getChallengerEntity() {
         Entity entity = runtime.getChallengerEntity();
 
@@ -69,7 +76,7 @@ public class ArenaMatchContext {
         entity = ArenaUtil.findEntity(
             level,
             match.getChallengerEntityId(),
-            arena.getFighter(match.getChallengerId()).getType()
+            fighterType(match.getChallengerId())
         );
 
         runtime.setChallengerEntity(
@@ -108,7 +115,7 @@ public class ArenaMatchContext {
         entity = ArenaUtil.findEntity(
                 level,
                 match.getOpponentEntityId(),
-                arena.getFighter(match.getOpponentId()).getType()
+                fighterType(match.getOpponentId())
         );
 
         runtime.setOpponentEntity(

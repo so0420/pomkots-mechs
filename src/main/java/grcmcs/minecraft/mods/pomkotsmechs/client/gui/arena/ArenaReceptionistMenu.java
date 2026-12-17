@@ -315,6 +315,17 @@ public class ArenaReceptionistMenu
             return;
         }
 
+        // FIX: removing the profile of a fighter in a running match crashed the server (OPENING / RETURNING / cancel
+        // read the fighter data unchecked)
+        var arena = ArenaManager.getArena(arenaId, serverPlayer.level().getServer());
+        var activeMatch = arena != null ? arena.getActiveMatch() : null;
+        if (activeMatch != null
+                && (serverPlayer.getUUID().equals(activeMatch.getChallengerId())
+                || serverPlayer.getUUID().equals(activeMatch.getOpponentId()))) {
+            sendMessage("You cannot remove your profile during a match", player);
+            return;
+        }
+
         var dataPadItemStack = dataPadContainerForRegistration.getItem(0);
         if (dataPadItemStack.getItem() instanceof PomkotsDatapadItem) {
             PomkotsDatapadItem.removeArenaRegistration(dataPadItemStack, arenaId);

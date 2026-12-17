@@ -34,6 +34,12 @@ public final class ArenaMatchProcessor {
                         match
         );
 
+        // FIX: a fighter profile removed mid-match crashed the state processors (they read the fighter data unchecked)
+        if (arena.getFighter(match.getChallengerId()) == null || arena.getFighter(match.getOpponentId()) == null) {
+            cancelMatch(context, "Match cancelled: a fighter profile was removed");
+            return;
+        }
+
         ArenaStateProcessors.get(match.getState()).tick(context);
     }
 
