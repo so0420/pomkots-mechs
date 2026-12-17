@@ -7,6 +7,8 @@ import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -60,6 +62,24 @@ public class PersonalPomkotsCubeBlockEntity extends ChestBlockEntity implements 
     @Override
     protected void setItems(NonNullList<ItemStack> items) {
         this.items = items;
+    }
+
+    // FIX(26.3): BlockItem.place loads block_entity_data (our 54 slots) and then applies the item components, where
+    // BaseContainerBlockEntity copies DataComponents.CONTAINER (EMPTY when absent) over the items. A cube picked up with
+    // the spanner carries its items only in block_entity_data, as in 1.20.1, so keep them when the stack has no
+    // container component.
+    @Override
+    protected void applyImplicitComponents(DataComponentGetter components) {
+        boolean hasContainer = components.get(DataComponents.CONTAINER) != null;
+        // copyInto() overwrites the list in place, so keep a copy of the loaded stacks
+        NonNullList<ItemStack> loaded = NonNullList.withSize(CONTAINER_SIZE, ItemStack.EMPTY);
+        for (int i = 0; i < CONTAINER_SIZE && i < this.items.size(); i++) {
+            loaded.set(i, this.items.get(i));
+        }
+        super.applyImplicitComponents(components);
+        if (!hasContainer) {
+            this.items = loaded;
+        }
     }
 
     public boolean isOwner(Player player) {
