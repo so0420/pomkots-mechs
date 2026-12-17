@@ -46,6 +46,13 @@ public class ExplosionNoDrop extends ServerExplosion {
         this.destroyBlocks = blockInteraction != Explosion.BlockInteraction.KEEP;
     }
 
+    // FIX(26.3): with mobGriefing off, ServerExplosion only hits item frames, paintings, armor stands and item entities
+    // when the block interaction allows it, and ours always runs as KEEP. 1.20.1 explosions hit them regardless.
+    @Override
+    public boolean shouldAffectBlocklikeEntities() {
+        return true;
+    }
+
     @Override
     public int explode() {
         int n = super.explode();

@@ -226,7 +226,8 @@ public class Pmvc01EntityRenderer extends PomkotsGeoEntityRenderer<Pmvc01Entity,
             applyFlightRoll(poseStack, d);
         }
         for (ItemStackRenderState part : d.parts()) {
-            part.submit(poseStack, renderTasks, renderPassInfo.packedLight(), renderPassInfo.packedOverlay(), 0);
+            // FIX(26.3): 1.20.1 rendered the parts as items without the entity hurt overlay
+            part.submit(poseStack, renderTasks, renderPassInfo.packedLight(), net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 0);
         }
 
         poseStack.popPose();

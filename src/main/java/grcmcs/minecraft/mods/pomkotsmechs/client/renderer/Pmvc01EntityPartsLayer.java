@@ -183,7 +183,8 @@ public class Pmvc01EntityPartsLayer <T extends Pmvc01Entity> extends GeoRenderLa
             poseStack.rotateDegrees(Axis.YP, 180f);
         }
 
-        weapon.item().submit(poseStack, renderTasks, renderPassInfo.packedLight(), renderPassInfo.packedOverlay(), 0);
+        // FIX(26.3): 1.20.1 rendered the weapons as items without the entity hurt overlay
+        weapon.item().submit(poseStack, renderTasks, renderPassInfo.packedLight(), net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 0);
 
         if (weapon.tenpouFlip()) {
             poseStack.popPose();
@@ -286,7 +287,7 @@ public class Pmvc01EntityPartsLayer <T extends Pmvc01Entity> extends GeoRenderLa
         bone.translateAwayFromPivotPoint(poseStack);
         RenderUtil.translateAndRotateMatrixForBone(poseStack, bone);
 
-        extension.submit(poseStack, renderTasks, renderPassInfo.packedLight(), renderPassInfo.packedOverlay(), 0);
+        extension.submit(poseStack, renderTasks, renderPassInfo.packedLight(), net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 0); // FIX(26.3): no hurt overlay, as in 1.20.1
 
         poseStack.popPose();
     }
