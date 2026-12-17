@@ -140,6 +140,7 @@ public final class CutsceneCameraEntity extends LivingEntity {
                 cameraSwitchPending = true;
             } else {
                 viewer.connection.send(new ClientboundSetCameraPacket(this));
+                grcmcs.minecraft.mods.pomkotsmechs.util.DetachedCameraTracker.attach(viewer, this);
             }
             return;
         }
@@ -147,6 +148,7 @@ public final class CutsceneCameraEntity extends LivingEntity {
         if (cameraSwitchPending) {
             cameraSwitchPending = false;
             viewer.connection.send(new ClientboundSetCameraPacket(this));
+            grcmcs.minecraft.mods.pomkotsmechs.util.DetachedCameraTracker.attach(viewer, this);
             return;
         }
 
@@ -227,6 +229,7 @@ public final class CutsceneCameraEntity extends LivingEntity {
         viewer.yBodyRot = finalYaw;
 
         viewer.connection.send(new ClientboundSetCameraPacket(viewer));
+        grcmcs.minecraft.mods.pomkotsmechs.util.DetachedCameraTracker.restore(viewer);
         FriendlyByteBuf endBuffer = new FriendlyByteBuf(Unpooled.buffer());
         endBuffer.writeFloat(finalYaw);
         endBuffer.writeFloat(finalPitch);

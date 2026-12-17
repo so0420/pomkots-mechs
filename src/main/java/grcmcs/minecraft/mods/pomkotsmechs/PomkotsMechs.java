@@ -1574,6 +1574,8 @@ public class PomkotsMechs {
 		ServerPlayerEvents.JOIN.register(PomkotsMechs::sendDataPack2Player);
 		ServerPlayerEvents.JOIN.register(MissionManager::onPlayerJoin);
 		ServerPlayerEvents.LEAVE.register(MissionManager::onPlayerQuit);
+		// A rejoining client starts with its own camera again.
+		ServerPlayerEvents.LEAVE.register(grcmcs.minecraft.mods.pomkotsmechs.util.DetachedCameraTracker::restore);
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> MissionManager.onEntityDeath(entity));
 		// 1.20.1 used Architectury PICKUP_ITEM_POST; Fabric has no such event -> mixin/ItemEntityPickupMixin calls this.
 		// MissionManager.onTrackedItemPickedUp(itemEntity)

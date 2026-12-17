@@ -16,6 +16,8 @@ import net.minecraft.world.entity.player.Player;
  * 26.3 only stores the key states (ServerPlayer#getLastClientInput) and never writes ServerPlayer.xxa/zza, so they stay 0.
  * This rebuilds the 1.20.1 values: impulse +-1 per key pair (not normalized), times the sneak factor while crouching,
  * times the 0.98 decay LivingEntity.aiStep applied before the client sent them.
+ * While the player's camera sits on a cutscene / arena camera the input is 0: the 1.20.1 client only fed its input into
+ * xxa/zza while it was the camera entity (the old value then decayed by 0.98 per tick; this drops it at once).
  * NPC pilots (mobs) write xxa/zza themselves, so their fields are returned as-is.
  */
 public final class PilotMoveInput {
@@ -27,6 +29,7 @@ public final class PilotMoveInput {
     /** 1.20.1 pilot.xxa (left = +). */
     public static float strafe(LivingEntity pilot) {
         if (pilot instanceof ServerPlayer sp) {
+            if (DetachedCameraTracker.isDetached(sp)) return 0.0F;
             Input in = sp.getLastClientInput();
             return legacyImpulse(in.left(), in.right(), sneakFactor(sp, in.shift()));
         }
@@ -39,6 +42,7 @@ public final class PilotMoveInput {
     /** 1.20.1 pilot.zza (forward = +). */
     public static float forward(LivingEntity pilot) {
         if (pilot instanceof ServerPlayer sp) {
+            if (DetachedCameraTracker.isDetached(sp)) return 0.0F;
             Input in = sp.getLastClientInput();
             return legacyImpulse(in.forward(), in.backward(), sneakFactor(sp, in.shift()));
         }

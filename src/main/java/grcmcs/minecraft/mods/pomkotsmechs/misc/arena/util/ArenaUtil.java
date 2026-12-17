@@ -307,6 +307,7 @@ public class ArenaUtil {
                         camera
                 )
         );
+        grcmcs.minecraft.mods.pomkotsmechs.util.DetachedCameraTracker.attach(player, camera);
 
         context.runtime().put(
                 "camera_" + player.getUUID(),
@@ -355,6 +356,7 @@ public class ArenaUtil {
                         player
                 )
         );
+        grcmcs.minecraft.mods.pomkotsmechs.util.DetachedCameraTracker.restore(player);
 
         sendCameraPacket(PomkotsMechs.PACKET_ARENA_OPENING_END, player);
 
