@@ -1714,7 +1714,8 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
         // Mech 3D Model
         // =====================================================
 
-        if (button == 0 && !circuitInvActive) {
+        // FIX(26.3): SDL input numbers the left button 1 (InputConstants.MOUSE_BUTTON_LEFT); 1.20.1 GLFW used 0.
+        if (button == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && !circuitInvActive) {
             if (mouseX >= modelAreaLeft()
                     && mouseX <= modelAreaRight()
                     && mouseY >= modelAreaTop()

@@ -31,6 +31,10 @@
     "EntityScanColorMixin",
     "EntityRenderDispatcherMixin"
     ,"EntityFlightTurnMixin"
+    ,"MouseHandlerAccessor"
+    ,"KeyMappingPriorityMixin"
+    ,"KeyMappingAccessor"
+    ,"MinecraftGlobalKeyMixin"
   ],
   "injectors": {
     "defaultRequire": 1

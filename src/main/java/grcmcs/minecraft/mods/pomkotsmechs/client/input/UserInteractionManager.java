@@ -103,6 +103,7 @@ public class UserInteractionManager {
                     CATEGORY);
                 kbMap.put(key, kb);
                 KeyMappingHelper.registerKeyMapping(kb);
+                MechKeyPriority.register(kb);
             }
         }
 

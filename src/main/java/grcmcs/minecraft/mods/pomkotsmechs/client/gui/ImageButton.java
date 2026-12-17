@@ -1,6 +1,9 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.gui;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import grcmcs.minecraft.mods.pomkotsmechs.mixin.MouseHandlerAccessor;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -64,12 +67,13 @@ public class ImageButton extends Button {
             float partialTick
     ) {
 
-        // PORT-NOTE(26.3): GLFW is gone (SDL window); MouseHandler tracks the left button state instead.
+        // PORT-NOTE(26.3): GLFW is gone (SDL window). FIX(26.3): MouseHandler.isLeftPressed() is frozen while a screen
+        // is open, so read the raw active button (same as the 1.20.1 glfwGetMouseButton(LEFT) query).
+        MouseButtonInfo activeButton = ((MouseHandlerAccessor) Minecraft.getInstance().mouseHandler).pomkotsmechs$getActiveButton();
         boolean pressed =
                 isHovered
-                        && Minecraft.getInstance()
-                        .mouseHandler
-                        .isLeftPressed();
+                        && activeButton != null
+                        && activeButton.button() == InputConstants.MOUSE_BUTTON_LEFT;
 
         int v = texV;
 

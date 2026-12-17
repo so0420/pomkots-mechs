@@ -671,7 +671,8 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
             return true;
         }
 
-        if (PartsWorkbenchMenu.Tab.CRAFT == currentTab && button == 0) {
+        // FIX(26.3): SDL input numbers the left button 1 (InputConstants.MOUSE_BUTTON_LEFT); 1.20.1 GLFW used 0.
+        if (PartsWorkbenchMenu.Tab.CRAFT == currentTab && button == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) {
             int listLeft = leftPos + previewSectionWidth + materialSectionWidth + 4;
             int listTop = topPos + 48;
             int listHeight = imageHeight - 55;
