@@ -35,6 +35,7 @@
     ,"KeyMappingPriorityMixin"
     ,"KeyMappingAccessor"
     ,"MinecraftGlobalKeyMixin"
+    ,"HudModOverlayMixin"
   ],
   "injectors": {
     "defaultRequire": 1

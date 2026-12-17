@@ -446,14 +446,7 @@ public class PomkotsMechsClient {
 		HudPipelines.init();
 		PictureInPictureRendererRegistry.register(context -> new RadioPlayerPortraitRenderer());
 		PictureInPictureRendererRegistry.register(ctx -> new grcmcs.minecraft.mods.pomkotsmechs.client.gui.pip.GuiItemModelRenderer());
-		PomkotsHud pomkotsHud = new PomkotsHud();
-		HudElementRegistry.addLast(PomkotsMechs.id("pomkots_hud"), (graphics, deltaTracker) -> pomkotsHud.render(graphics, deltaTracker.getGameTimeDeltaPartialTick(false)));
-		HudElementRegistry.addLast(PomkotsMechs.id("mission_objective"), (graphics, deltaTracker) -> MissionObjectiveHud.INSTANCE.render(graphics, deltaTracker.getGameTimeDeltaPartialTick(false)));
-		HudElementRegistry.addLast(PomkotsMechs.id("mission_target_marker"), (graphics, deltaTracker) -> MissionTargetMarkerHud.INSTANCE.render(graphics, deltaTracker.getGameTimeDeltaPartialTick(false)));
-		HudElementRegistry.addLast(PomkotsMechs.id("mission_alert"), (graphics, deltaTracker) -> MissionAlertOverlay.INSTANCE.render(graphics, deltaTracker.getGameTimeDeltaPartialTick(false)));
-		// 最後に登録し、既存のMech HUDより前面へ描画する。
-		HudElementRegistry.addLast(PomkotsMechs.id("radio_comm"), (graphics, deltaTracker) -> RadioCommunicationHud.INSTANCE.renderHud(graphics, deltaTracker.getGameTimeDeltaPartialTick(false)));
-		HudElementRegistry.addLast(PomkotsMechs.id("mission_presentation"), (graphics, deltaTracker) -> MissionPresentationHud.INSTANCE.render(graphics, deltaTracker.getGameTimeDeltaPartialTick(false)));
+		// FIX(26.3): the mod HUD is extracted from mixin/HudModOverlayMixin (tail of Hud.extractRenderState), see extractModHud.
 		registerVanillaHudHiding();
 
 		// PORT-NOTE(26.3): was mixin/LevelRendererMixin (LevelRenderer.renderLevel TAIL + endBatch); world overlays are now submitted
@@ -664,6 +657,24 @@ public class PomkotsMechsClient {
 
 	// PORT-NOTE(26.3): replaces mixin/GuiMixin (Gui.render* HEAD cancels). The vanilla HUD parts are now Fabric HUD elements,
 	// so each is wrapped and skipped when the ridden PomkotsVehicle suppresses the legacy part name.
+	private static final PomkotsHud POMKOTS_HUD = new PomkotsHud();
+
+	/**
+	 * FIX(26.3): 1.20.1 drew these on ClientGuiEvent.RENDER_HUD, the tail of Gui.render: after the vanilla HUD, under any open
+	 * screen, and also while the HUD is hidden (F1). HudElementRegistry.addLast hangs elements on the subtitle layer, which
+	 * 26.3 defers until after the screen / toasts / debug overlay and skips while the HUD is hidden with no screen open.
+	 * Order is the 1.20.1 registration order (radio and mission presentation in front of the mech HUD).
+	 */
+	public static void extractModHud(net.minecraft.client.gui.GuiGraphicsExtractor graphics, net.minecraft.client.DeltaTracker deltaTracker) {
+		float partialTick = deltaTracker.getGameTimeDeltaPartialTick(false);
+		POMKOTS_HUD.render(graphics, partialTick);
+		MissionObjectiveHud.INSTANCE.render(graphics, partialTick);
+		MissionTargetMarkerHud.INSTANCE.render(graphics, partialTick);
+		MissionAlertOverlay.INSTANCE.render(graphics, partialTick);
+		RadioCommunicationHud.INSTANCE.renderHud(graphics, partialTick);
+		MissionPresentationHud.INSTANCE.render(graphics, partialTick);
+	}
+
 	private static void registerVanillaHudHiding() {
 		hideWhen(VanillaHudElements.HOTBAR, "renderHotbar");
 		hideWhen(VanillaHudElements.CROSSHAIR, "renderCrosshair");
