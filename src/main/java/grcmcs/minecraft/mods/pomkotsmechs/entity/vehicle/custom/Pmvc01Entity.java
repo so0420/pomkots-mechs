@@ -1863,6 +1863,23 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
     }
 
     @Override
+    protected void applyPlayerInputJump(DriverInput driverInput) {
+        super.applyPlayerInputJump(driverInput);
+        if (this.isClientSide() && this.actionController.getAction(ACT_JUMP).isOnFire()) {
+            this.playJumpSound();
+        }
+    }
+
+    /**
+     * 26.3 port: the jump sound plays at take-off from code. The keyframe at 0.3 s of the jump animation is
+     * reached only 0.45 s after the action starts (3-tick blend + 0.3 s). The jump action ends after 0.4 s and
+     * switches the animation first, so the keyframe never fired.
+     */
+    private void playJumpSound() {
+        this.playSoundEffect(PomkotsMechs.SE_JUMP_EVENT.get());
+    }
+
+    @Override
     protected float getJumpSpeed() {
         return 1.5F * this.getJumpModifier() ;
     }
@@ -1985,6 +2002,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
 
                 if (this.isClientSide()) {
                     spawnJumpParticles();
+                    this.playJumpSound();
                 }
             } else if (driverInput.isJumpPressed()
                     && !this.actionController.getAction(ACT_WALL_JUMP).isInCooltime()
@@ -3120,7 +3138,11 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
         var sound = event.keyframeData().getSound();
 
         if ("se_jump".equals(sound)) {
-            this.playSoundEffect(PomkotsMechs.SE_JUMP_EVENT.get());
+            // The jump animation's se_jump is played from code at take-off (see playJumpSound).
+            var point = event.controller().getCurrentAnimationPoint();
+            if (point == null || point.animation() == null || !point.animation().name().endsWith(".jump")) {
+                this.playSoundEffect(PomkotsMechs.SE_JUMP_EVENT.get());
+            }
         } else if ("se_booster".equals(sound)) {
             this.playSoundEffect(PomkotsMechs.SE_BOOSTER_EVENT.get());
         } else if ("se_onground".equals(sound)) {
