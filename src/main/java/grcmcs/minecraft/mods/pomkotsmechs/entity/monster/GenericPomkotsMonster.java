@@ -198,11 +198,42 @@ public abstract class GenericPomkotsMonster extends Monster implements grcmcs.mi
                 float f = PilotMoveInput.strafe(pilot) * 0.5F; // FIX(26.3): 1.20.1 xxa/zza values (see PilotMoveInput)
                 float f1 = PilotMoveInput.forward(pilot) * 0.5F;
 
-                super.travel(new Vec3(f, pos.y, f1));
+                // FIX(26.3): skip the physics on the non-simulating client copy (see aiStep below).
+                if (this.canSimulateMovement()) {
+                    super.travel(new Vec3(f, pos.y, f1));
+                }
             }
         } else {
             super.travel(pos);
         }
+    }
+
+    // FIX(26.3): 1.20.1 LivingEntity.aiStep called travel() on the client copy when the controlling passenger was not a
+    // player (e.g. Pmvc01 docked on Pmb99), so the travel() override above snapped yaw/body/head to the pilot every client
+    // tick. 26.3 only calls travel() on the simulating side; call it here for that case as 1.20.1 did.
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (this.level().isClientSide()
+                && !this.isLocalInstanceAuthoritative()
+                && this.isVehicle()
+                && this.getControllingPassenger() != null
+                && !(this.getControllingPassenger() instanceof Player)) {
+            this.travel(new Vec3(this.xxa, this.yya, this.zza));
+        }
+    }
+
+    // FIX(26.3): 1.20.1 Mob.checkDespawn discarded every Monster in Peaceful (shouldDespawnInPeaceful); 26.3 asks
+    // EntityType.isAllowedInPeaceful() instead, which is true for our types. notInPeaceful() would also block /summon and
+    // spawn eggs in Peaceful, which 1.20.1 allowed, so restore the check here. GenericPomkotsMonsterPercistant (bosses,
+    // turrets, carriers) still skips it as before.
+    @Override
+    public void checkDespawn() {
+        if (this.level().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) {
+            this.discard();
+            return;
+        }
+        super.checkDespawn();
     }
 
     @Override
