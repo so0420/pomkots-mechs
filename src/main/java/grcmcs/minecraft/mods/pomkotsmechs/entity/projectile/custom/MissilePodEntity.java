@@ -55,6 +55,12 @@ public class MissilePodEntity extends PomkotsThrowableProjectile implements GeoE
         this.mode = mode;
     }
 
+    // This runs on the server only (tick returns early on the client), where playSoundEffect/playLocalSound is silent,
+    // so the launch sound never played. Volume 4 = audible up to 64 blocks, the range playSoundEffect used.
+    private void playLaunchSound() {
+        this.level().playSound(null, this.getX(), this.getY(), this.getZ(), PomkotsMechs.SE_MISSILE_EVENT.get(), net.minecraft.sounds.SoundSource.HOSTILE, 4.0F, 1.0F);
+    }
+
     @Override
     public void tick() {
         super.tick();
@@ -70,7 +76,7 @@ public class MissilePodEntity extends PomkotsThrowableProjectile implements GeoE
                 if (lifeTicks >= 10
                         && lifeTicks % 5 == 0
                 ) {
-                    this.playSoundEffect(PomkotsMechs.SE_MISSILE_EVENT.get());
+                    this.playLaunchSound();
                     for (int row = 0; row < 2; row++) {
                         for (int col = 0; col < 2; col++) {
                             for (int side = -1; side < 2; side += 2) {
@@ -98,7 +104,7 @@ public class MissilePodEntity extends PomkotsThrowableProjectile implements GeoE
 
             case SPHERE -> {
                 if (Utils.isInRangeOnAxisXZ(this, target, 20)) {
-                    this.playSoundEffect(PomkotsMechs.SE_MISSILE_EVENT.get());
+                    this.playLaunchSound();
                     this.shootSphericalMissiles(this.level(),
                             this.position(),
                             this.shooter,

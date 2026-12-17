@@ -636,15 +636,10 @@ public abstract class GenericPomkotsMonster extends Monster implements grcmcs.mi
     }
 
     private float computeVolume(double maxDistance) {
-        Minecraft mc = Minecraft.getInstance();
-        LocalPlayer player = mc.player;
-        if (player == null) return 0f;
+        // The sound is only played with playLocalSound, which does nothing on the server. Keep every client class behind
+        // this check: a dedicated server crashes when it loads net.minecraft.client.Minecraft.
+        if (!this.level().isClientSide()) return 0f;
 
-        double distance = player.distanceTo(this);
-        if (distance > maxDistance) return 0f;
-
-        float volume = 1.0f - (float)(distance / maxDistance);
-
-        return Mth.clamp(volume, 0f, 1f);
+        return grcmcs.minecraft.mods.pomkotsmechs.client.sound.LocalSoundVolume.compute(this, maxDistance);
     }
 }
