@@ -1,4 +1,7 @@
 {
+  "textures": {
+    "particle": "pomkotsmechs:block/corestone"
+  },
   "gui_light": "side",
   "display": {
     "gui": {

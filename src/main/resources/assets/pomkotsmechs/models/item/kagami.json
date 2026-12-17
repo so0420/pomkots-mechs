@@ -1,4 +1,7 @@
 {
+  "textures": {
+    "particle": "pomkotsmechs:block/corestone"
+  },
   "credit": "Made with Blockbench",
   "gui_light": "side",
   "display": {
