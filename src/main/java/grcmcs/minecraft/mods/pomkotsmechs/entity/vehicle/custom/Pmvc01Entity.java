@@ -1,5 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom;
 
+import grcmcs.minecraft.mods.pomkotsmechs.util.LegacyBlockEffects;
+
 import grcmcs.minecraft.mods.pomkotsmechs.geo.PomkotsAnimationController;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.block.MechWorkbenchBlockEntity;
@@ -2357,7 +2359,9 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
 
         if (this.getGeneratorFromInventory().getItem() instanceof BasePartsItem.Generator gen) {
             var tpf = (int)getWorkSecPerFuel() * 20 * 2;
-            maxFuel = tpf * this.getFuelFromInventory().getMaxStackSize();
+            // FIX(26.3): ItemStack.EMPTY.getMaxStackSize() is 1 now (64 in 1.20.1, from Items.AIR)
+            ItemStack fuelStack = this.getFuelFromInventory();
+            maxFuel = tpf * (fuelStack.isEmpty() ? 64 : fuelStack.getMaxStackSize());
             nowFuel =  tpf * this.getFuelFromInventory().getCount() + this.fuel;
         }
 
@@ -5298,38 +5302,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
     @Override
     protected void applyEffectsFromBlocks() {
         super.applyEffectsFromBlocks();
-        if (this.isRemoved() || this.noPhysics) {
-            return;
-        }
-
-        Level level = this.level();
-        if (this.onGround()) {
-            BlockPos effectPos = this.getOnPosLegacy();
-            BlockState effectState = level.getBlockState(effectPos);
-            effectState.getBlock().stepOn(level, effectPos, effectState, this);
-        }
-
-        boolean wasOnFire = this.isOnFire();
-        if (this.isInLava()) {
-            // 1.20.1 lavaHurt(): setSecondsOnFire(15) + hurt(lava, 4)
-            this.lavaIgnite();
-            this.lavaHurt();
-        }
-
-        boolean inWaterRainOrBubble = this.isInWaterOrRain() || this.getInBlockState().is(Blocks.BUBBLE_COLUMN);
-        if (level.getBlockStatesIfLoaded(this.getBoundingBox().deflate(1.0E-6))
-                .noneMatch(state -> state.is(BlockTags.FIRE) || state.is(Blocks.LAVA))) {
-            if (this.getRemainingFireTicks() <= 0) {
-                this.setRemainingFireTicks(-this.getFireImmuneTicks());
-            }
-            if (wasOnFire && inWaterRainOrBubble) {
-                this.playEntityOnFireExtinguishedSound();
-            }
-        }
-
-        if (this.isOnFire() && inWaterRainOrBubble) {
-            this.setRemainingFireTicks(-this.getFireImmuneTicks());
-        }
+        LegacyBlockEffects.apply(this, true, this::playEntityOnFireExtinguishedSound, this::getFireImmuneTicks);
     }
 
     @Override

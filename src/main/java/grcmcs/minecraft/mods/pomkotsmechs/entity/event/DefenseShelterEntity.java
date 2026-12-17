@@ -1,5 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.event;
 
+import grcmcs.minecraft.mods.pomkotsmechs.util.LegacyBlockEffects;
+
 import grcmcs.minecraft.mods.pomkotsmechs.entity.PomkotsNoCulling;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -125,6 +127,13 @@ public class DefenseShelterEntity extends LivingEntity implements GeoEntity, Pom
     @Override
     protected boolean isAffectedByBlocks() {
         return false;
+    }
+
+    // FIX(26.3): re-apply the lava / water (and stepOn / rain) handling that 1.20.1 kept with an empty checkInsideBlocks().
+    @Override
+    protected void applyEffectsFromBlocks() {
+        super.applyEffectsFromBlocks();
+        LegacyBlockEffects.apply(this, false, this::playEntityOnFireExtinguishedSound, this::getFireImmuneTicks);
     }
 
     @Override

@@ -1,5 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss;
 
+import grcmcs.minecraft.mods.pomkotsmechs.util.LegacyBlockEffects;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.tags.BlockTags;
@@ -882,38 +884,7 @@ public abstract class BaseBossEntity extends GenericPomkotsMonsterPercistant imp
     @Override
     protected void applyEffectsFromBlocks() {
         super.applyEffectsFromBlocks();
-        if (this.isRemoved() || this.noPhysics) {
-            return;
-        }
-
-        Level level = this.level();
-        if (this.onGround()) {
-            BlockPos effectPos = this.getOnPosLegacy();
-            BlockState effectState = level.getBlockState(effectPos);
-            effectState.getBlock().stepOn(level, effectPos, effectState, this);
-        }
-
-        boolean wasOnFire = this.isOnFire();
-        if (this.isInLava()) {
-            // 1.20.1 lavaHurt(): setSecondsOnFire(15) + hurt(lava, 4)
-            this.lavaIgnite();
-            this.lavaHurt();
-        }
-
-        boolean inWaterRainOrBubble = this.isInWaterOrRain() || this.getInBlockState().is(Blocks.BUBBLE_COLUMN);
-        if (level.getBlockStatesIfLoaded(this.getBoundingBox().deflate(1.0E-6))
-                .noneMatch(state -> state.is(BlockTags.FIRE) || state.is(Blocks.LAVA))) {
-            if (this.getRemainingFireTicks() <= 0) {
-                this.setRemainingFireTicks(-this.getFireImmuneTicks());
-            }
-            if (wasOnFire && inWaterRainOrBubble) {
-                this.playEntityOnFireExtinguishedSound();
-            }
-        }
-
-        if (this.isOnFire() && inWaterRainOrBubble) {
-            this.setRemainingFireTicks(-this.getFireImmuneTicks());
-        }
+        LegacyBlockEffects.apply(this, true, this::playEntityOnFireExtinguishedSound, this::getFireImmuneTicks);
     }
 
     protected void playSounds(KeyFrameEvent<?, SoundKeyframeData> event) {

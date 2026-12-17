@@ -1,5 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.projectile;
 
+import grcmcs.minecraft.mods.pomkotsmechs.util.LegacyBlockEffects;
+
 import grcmcs.minecraft.mods.pomkotsmechs.entity.PomkotsNoCulling;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.core.BlockPos;
@@ -212,5 +214,12 @@ public class PlateEntity extends Mob implements GeoEntity, GeoAnimatable, Pomkot
     @Override
     protected boolean isAffectedByBlocks() {
         return false;
+    }
+
+    // FIX(26.3): re-apply the lava / water (and stepOn / rain) handling that 1.20.1 kept with an empty checkInsideBlocks().
+    @Override
+    protected void applyEffectsFromBlocks() {
+        super.applyEffectsFromBlocks();
+        LegacyBlockEffects.apply(this, true, this::playEntityOnFireExtinguishedSound, this::getFireImmuneTicks);
     }
 }

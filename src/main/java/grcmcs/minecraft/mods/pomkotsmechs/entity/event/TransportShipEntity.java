@@ -1,5 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.event;
 
+import grcmcs.minecraft.mods.pomkotsmechs.util.LegacyBlockEffects;
+
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.PomkotsNoCulling;
@@ -332,6 +334,13 @@ public class TransportShipEntity extends LivingEntity implements GeoEntity, Pomk
     @Override
     protected boolean isAffectedByBlocks() {
         return false;
+    }
+
+    // FIX(26.3): re-apply the lava / water (and stepOn / rain) handling that 1.20.1 kept with an empty checkInsideBlocks().
+    @Override
+    protected void applyEffectsFromBlocks() {
+        super.applyEffectsFromBlocks();
+        LegacyBlockEffects.apply(this, true, this::playEntityOnFireExtinguishedSound, this::getFireImmuneTicks);
     }
 
     @Override

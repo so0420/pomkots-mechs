@@ -220,14 +220,14 @@ public abstract class MissileBaseEntity extends PomkotsThrowableProjectile imple
             ((LivingEntity) entity).damageCooldownTime = 0; // FIX(26.3): 1.20.1 invulnerableTime = LivingEntity i-frames, now damageCooldownTime
             entity.hurtOrSimulate(entity.damageSources().thrown(this, this.getOwner() != null ? this.getOwner() : this), getDamage());
         }
-        this.createExplosion(this.position());
+        this.createExplosion(this.legacyHitPosition()); // FIX(26.3): see legacyHitPosition
 
         this.discard();
     }
 
     @Override
     protected void onHitBlock(BlockHitResult blockHitResult) {
-        this.createExplosion(this.position());
+        this.createExplosion(this.legacyHitPosition()); // FIX(26.3): see legacyHitPosition
         this.discard();
     }
 
@@ -236,7 +236,7 @@ public abstract class MissileBaseEntity extends PomkotsThrowableProjectile imple
         if (!world.isClientSide()) {
             Utils.explode(this,  pos.x, pos.y, pos.z, BattleBalance.MECH_MISSILE_EXPLOSION, false, Level.ExplosionInteraction.NONE, this.level());
         } else {
-            addParticles(this.position());
+            addParticles(pos); // FIX(26.3): pos == 1.20.1 position() at hit time
         }
     }
 

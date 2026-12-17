@@ -33,7 +33,7 @@ public class MissileEnemyLargeEntity extends MissileBaseEntity {
             entity.hurtOrSimulate(entity.damageSources().thrown(this, this.getOwner() != null ? this.getOwner() : this), getDamage());
             ((LivingEntity) entity).damageCooldownTime = 0; // FIX(26.3): 1.20.1 invulnerableTime = LivingEntity i-frames, now damageCooldownTime
         }
-        this.createExplosion(this.position());
+        this.createExplosion(this.legacyHitPosition()); // FIX(26.3): see legacyHitPosition
 
         this.discard();
     }
@@ -87,7 +87,7 @@ public class MissileEnemyLargeEntity extends MissileBaseEntity {
 
             Utils.explode(this,  pos.x, pos.y, pos.z, 8, false, exp, this.level());
             ExplosionEntity e = new ExplosionEntity(PomkotsMechs.EXPLOSION.get(), world);
-            e.setPos(this.position());
+            e.setPos(pos); // FIX(26.3): pos == 1.20.1 position() at hit time
             world.addFreshEntity(e);
         }
     }

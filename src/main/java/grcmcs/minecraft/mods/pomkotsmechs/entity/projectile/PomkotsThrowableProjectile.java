@@ -12,6 +12,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
 
 public abstract class PomkotsThrowableProjectile extends ThrowableProjectile {
     protected LivingEntity shooter;
@@ -32,8 +33,22 @@ public abstract class PomkotsThrowableProjectile extends ThrowableProjectile {
         super.tick();
     }
 
+    private boolean directHit = false;
+
     public void onHitEntityPublic(Entity entity) {
-        this.onHitEntity(new EntityHitResult(entity));
+        this.directHit = true;
+        try {
+            this.onHitEntity(new EntityHitResult(entity));
+        } finally {
+            this.directHit = false;
+        }
+    }
+
+    // FIX(26.3): ThrowableProjectile.tick now moves onto the hit point before onHit; 1.20.1 ran onHit before moving, so
+    // position() was the last open-air position of the tick, which oldPosition() (set in commonTick) still holds.
+    // onHitEntityPublic is called outside the vanilla tick, where position() meant the same in both versions.
+    protected Vec3 legacyHitPosition() {
+        return this.directHit ? this.position() : this.oldPosition();
     }
 
     public float getHitDamage() {
