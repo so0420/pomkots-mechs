@@ -463,6 +463,7 @@ public class PomkotsMechsClient {
 		ClientTickEvents.END_CLIENT_TICK.register(MissionTargetMarkerManager::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(MissionAlertOverlay.INSTANCE::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(PomkotsSoundManager::cleanup);
+		MechCameraHandler.init();
 		ClientTickEvents.END_CLIENT_TICK.register(MechCameraHandler::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(ClientHudShake::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(ClientScreenShake::tick);
