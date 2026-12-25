@@ -54,17 +54,22 @@ public abstract class BasePartsItemModel<T extends BasePartsItem> extends GeoMod
         return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "weapon");
     }
 
+    /** Folder holding the per-colour textures (<color>.png, <color>_glowmask.png). Sets with their own atlas override this. */
+    protected String getTextureFolder() {
+        return "textures/entity/parts/";
+    }
+
     public Identifier getTextureResource(T animatable) {
         if (animatable.getParentEntity() != null) {
             String color = BASE_COLORS.get(animatable.getParentEntity().getTextureColor());
 
             if (color != null) {
-                return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/parts/"+ color + ".png");
+                return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, getTextureFolder() + color + ".png");
             } else {
-                return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/parts/gray.png");
+                return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, getTextureFolder() + "gray.png");
             }
         } else {
-            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/entity/parts/" + animatable.getDefaultColor() + ".png");
+            return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, getTextureFolder() + animatable.getDefaultColor() + ".png");
         }
     }
 }

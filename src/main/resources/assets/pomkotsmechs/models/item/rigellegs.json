@@ -1,0 +1,18 @@
+{
+  "textures": {
+    "particle": "pomkotsmechs:block/corestone"
+  },
+  "credit": "Made with Blockbench",
+  "gui_light": "side",
+  "display": {
+    "gui": {
+      "rotation": [0,180,0],
+      "translation": [0,-7,0],
+      "scale": [0.2,0.2,0.2]
+    }
+  },
+  "texture_size": [
+    32,
+    32
+  ]
+}

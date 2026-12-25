@@ -120,6 +120,14 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
         this.registerParts(PomkotsMechs.MUKNVALI_BODY);
         this.registerParts(PomkotsMechs.MUKNVALI_ARM);
         this.registerParts(PomkotsMechs.MUKNVALI_LEGS);
+        this.registerParts(PomkotsMechs.ANTARES_HEAD);
+        this.registerParts(PomkotsMechs.ANTARES_BODY);
+        this.registerParts(PomkotsMechs.ANTARES_ARM);
+        this.registerParts(PomkotsMechs.ANTARES_LEGS);
+        this.registerParts(PomkotsMechs.RIGEL_HEAD);
+        this.registerParts(PomkotsMechs.RIGEL_BODY);
+        this.registerParts(PomkotsMechs.RIGEL_ARM);
+        this.registerParts(PomkotsMechs.RIGEL_LEGS);
         this.registerParts(PomkotsMechs.SHAKUJI_WEAPON);
         this.registerParts(PomkotsMechs.SHINOBAZU_WEAPON);
         this.registerParts(PomkotsMechs.SENZOKU_WEAPON);

@@ -693,6 +693,15 @@ public class PomkotsMechs {
 	public static final RegistrySupplier<Item> MUKNVALI_ARM = ITEMS.register("muknvaliarm", () -> new MuknvaliItem.Arm(new Item.Properties().stacksTo(1)));
 	public static final RegistrySupplier<Item> MUKNVALI_LEGS = ITEMS.register("muknvalilegs", () -> new MuknvaliItem.Legs(new Item.Properties().stacksTo(1)));
 
+	public static final RegistrySupplier<Item> ANTARES_HEAD = ITEMS.register("antareshead", () -> new AntaresItem.Head(new Item.Properties().stacksTo(1)));
+	public static final RegistrySupplier<Item> ANTARES_BODY = ITEMS.register("antaresbody", () -> new AntaresItem.Body(new Item.Properties().stacksTo(1)));
+	public static final RegistrySupplier<Item> ANTARES_ARM = ITEMS.register("antaresarm", () -> new AntaresItem.Arm(new Item.Properties().stacksTo(1)));
+	public static final RegistrySupplier<Item> ANTARES_LEGS = ITEMS.register("antareslegs", () -> new AntaresItem.Legs(new Item.Properties().stacksTo(1)));
+	public static final RegistrySupplier<Item> RIGEL_HEAD = ITEMS.register("rigelhead", () -> new RigelItem.Head(new Item.Properties().stacksTo(1)));
+	public static final RegistrySupplier<Item> RIGEL_BODY = ITEMS.register("rigelbody", () -> new RigelItem.Body(new Item.Properties().stacksTo(1)));
+	public static final RegistrySupplier<Item> RIGEL_ARM = ITEMS.register("rigelarm", () -> new RigelItem.Arm(new Item.Properties().stacksTo(1)));
+	public static final RegistrySupplier<Item> RIGEL_LEGS = ITEMS.register("rigellegs", () -> new RigelItem.Legs(new Item.Properties().stacksTo(1)));
+
 	// GENERATORS
 	public static final RegistrySupplier<Item> CHIBA_GENERATOR = ITEMS.register("chiba", () -> new ChibaItem(new Item.Properties().stacksTo(1)));
 	public static final RegistrySupplier<Item> SHIGA_GENERATOR = ITEMS.register("shiga", () -> new ShigaItem(new Item.Properties().stacksTo(1)));
@@ -868,6 +877,8 @@ public class PomkotsMechs {
 				output.accept(createMechTemplate("Sirius", 0xFFADADAD, 0xFFFFFFFF));
 				output.accept(createMechTemplate("Aldebaran", 0xFFADADAD, 0xFF7DB570));
 				output.accept(createMechTemplate("Muknvali", 0xFFADADAD, 0xFF000000));
+				output.accept(createMechTemplate("Antares", 0xFFADADAD, 0xFFC1272D));
+				output.accept(createMechTemplate("Rigel", 0xFF8A7F62, 0xFF4B5D3A));
 				output.accept(createMechTemplate("Pmb01Mk2", 0xFF3B3B3B, 0xFFFF0000));
 				output.accept(createMechTemplate("Pmb02", 0xFF3B3B3B, 0xFFFF0000));
 				output.accept(createMechTemplate("Pmb03", 0xFF3B3B3B, 0xFFFF0000));
@@ -957,6 +968,14 @@ public class PomkotsMechs {
 				output.accept(new ItemStack(MUKNVALI_ARM.get()));
 				output.accept(new ItemStack(MUKNVALI_BODY.get()));
 				output.accept(new ItemStack(MUKNVALI_LEGS.get()));
+				output.accept(new ItemStack(ANTARES_HEAD.get()));
+				output.accept(new ItemStack(ANTARES_BODY.get()));
+				output.accept(new ItemStack(ANTARES_ARM.get()));
+				output.accept(new ItemStack(ANTARES_LEGS.get()));
+				output.accept(new ItemStack(RIGEL_HEAD.get()));
+				output.accept(new ItemStack(RIGEL_BODY.get()));
+				output.accept(new ItemStack(RIGEL_ARM.get()));
+				output.accept(new ItemStack(RIGEL_LEGS.get()));
 
 				output.accept(new ItemStack(CHIBA_GENERATOR.get()));
 				output.accept(new ItemStack(SHIGA_GENERATOR.get()));
@@ -1060,6 +1079,8 @@ public class PomkotsMechs {
 	public static final RegistrySupplier<Item> BLUE_PRINT_SIRIUS = ITEMS.register("blue_print_sirius", () -> new BluePrintItem(new Item.Properties().stacksTo(1)));
 	public static final RegistrySupplier<Item> BLUE_PRINT_ALDEBARAN = ITEMS.register("blue_print_aldebaran", () -> new BluePrintItem(new Item.Properties().stacksTo(1)));
 	public static final RegistrySupplier<Item> BLUE_PRINT_MUKNVALI = ITEMS.register("blue_print_muknvali", () -> new BluePrintItem(new Item.Properties().stacksTo(1)));
+	public static final RegistrySupplier<Item> BLUE_PRINT_ANTARES = ITEMS.register("blue_print_antares", () -> new BluePrintItem(new Item.Properties().stacksTo(1)));
+	public static final RegistrySupplier<Item> BLUE_PRINT_RIGEL = ITEMS.register("blue_print_rigel", () -> new BluePrintItem(new Item.Properties().stacksTo(1)));
 
 	public static final RegistrySupplier<Item> BLUE_PRINT_CHIBA = ITEMS.register("blue_print_chiba", () -> new BluePrintItem(new Item.Properties().stacksTo(1)));
 	public static final RegistrySupplier<Item> BLUE_PRINT_SHIGA = ITEMS.register("blue_print_shiga", () -> new BluePrintItem(new Item.Properties().stacksTo(1)));
@@ -1155,6 +1176,8 @@ public class PomkotsMechs {
 								output.accept(new ItemStack(BLUE_PRINT_SIRIUS.get()));
 								output.accept(new ItemStack(BLUE_PRINT_ALDEBARAN.get()));
 								output.accept(new ItemStack(BLUE_PRINT_MUKNVALI.get()));
+								output.accept(new ItemStack(BLUE_PRINT_ANTARES.get()));
+								output.accept(new ItemStack(BLUE_PRINT_RIGEL.get()));
 
 								output.accept(new ItemStack(BLUE_PRINT_CHIBA.get()));
 								output.accept(new ItemStack(BLUE_PRINT_SHIGA.get()));

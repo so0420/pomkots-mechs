@@ -380,6 +380,56 @@ public class MechCapsuleItem extends Item {
                             new PresetPart(Pmvc01Entity.INV_FUEL, PomkotsMechs.id("pellet"), 64, levelTag(1))
                     )
             );
+        } else if ("Antares".equals(presetName)) {
+            preset = createPresetTag(
+                    presetName,
+                    PomkotsMechs.id("pmvc01"),
+                    3,
+                    List.of(
+                            new PresetPart(Pmvc01Entity.INV_PARTS_HEAD, PomkotsMechs.id("antareshead"), 1, levelTag(5)),
+                            new PresetPart(Pmvc01Entity.INV_PARTS_BODY, PomkotsMechs.id("antaresbody"), 1, levelTag(5)),
+                            new PresetPart(Pmvc01Entity.INV_PARTS_ARMS, PomkotsMechs.id("antaresarm"), 1, levelTag(5)),
+                            new PresetPart(Pmvc01Entity.INV_PARTS_LEGS, PomkotsMechs.id("antareslegs"), 1, levelTag(5)),
+                            new PresetPart(Pmvc01Entity.INV_PARTS_GENERATOR, PomkotsMechs.id("chiba"), 1, levelTag(1)),
+                            new PresetPart(Pmvc01Entity.INV_PARTS_BOOSTER, PomkotsMechs.id("haneda"), 1, levelTag(1)),
+                            new PresetPart(Pmvc01Entity.INV_WEAPON_RIGHT_HAND, PomkotsMechs.id("kasumi"), 1, levelTag(5)),
+                            new PresetPart(Pmvc01Entity.INV_WEAPON_LEFT_HAND, PomkotsMechs.id("kasumi"), 1, levelTag(5)),
+                            new PresetPart(Pmvc01Entity.INV_WEAPON_RIGHT_SHOULDER, PomkotsMechs.id("biwa"), 1, levelTag(5)),
+                            new PresetPart(Pmvc01Entity.INV_WEAPON_LEFT_SHOULDER, PomkotsMechs.id("kawasemi"), 1, levelTag(5)),
+                            new PresetPart(Pmvc01Entity.INV_WEAPON_EXT1, PomkotsMechs.id("protosbunit"), 1, levelTag(1)),
+                            new PresetPart(Pmvc01Entity.INV_WEAPON_EXT2, PomkotsMechs.id("circuitsoftlock"), 1, levelTag(1)),
+                            new PresetPart(Pmvc01Entity.INV_AMMO_RA, PomkotsMechs.id("magazinegatling"), 32, levelTag(1)),
+                            new PresetPart(Pmvc01Entity.INV_AMMO_LA, PomkotsMechs.id("magazinegatling"), 32, levelTag(1)),
+                            new PresetPart(Pmvc01Entity.INV_AMMO_RS, PomkotsMechs.id("magazinegrenade"), 12, levelTag(1)),
+                            new PresetPart(Pmvc01Entity.INV_AMMO_LS, PomkotsMechs.id("magazinemissile"), 12, levelTag(1)),
+                            new PresetPart(Pmvc01Entity.INV_FUEL, PomkotsMechs.id("pellet"), 64, levelTag(1))
+                    )
+            );
+        } else if ("Rigel".equals(presetName)) {
+            preset = createPresetTag(
+                    presetName,
+                    PomkotsMechs.id("pmvc01"),
+                    4,
+                    List.of(
+                            new PresetPart(Pmvc01Entity.INV_PARTS_HEAD, PomkotsMechs.id("rigelhead"), 1, levelTag(5)),
+                            new PresetPart(Pmvc01Entity.INV_PARTS_BODY, PomkotsMechs.id("rigelbody"), 1, levelTag(5)),
+                            new PresetPart(Pmvc01Entity.INV_PARTS_ARMS, PomkotsMechs.id("rigelarm"), 1, levelTag(5)),
+                            new PresetPart(Pmvc01Entity.INV_PARTS_LEGS, PomkotsMechs.id("rigellegs"), 1, levelTag(5)),
+                            new PresetPart(Pmvc01Entity.INV_PARTS_GENERATOR, PomkotsMechs.id("chiba"), 1, levelTag(1)),
+                            new PresetPart(Pmvc01Entity.INV_PARTS_BOOSTER, PomkotsMechs.id("haneda"), 1, levelTag(1)),
+                            new PresetPart(Pmvc01Entity.INV_WEAPON_RIGHT_HAND, PomkotsMechs.id("kagami"), 1, levelTag(5)),
+                            new PresetPart(Pmvc01Entity.INV_WEAPON_LEFT_HAND, PomkotsMechs.id("kasumi"), 1, levelTag(5)),
+                            new PresetPart(Pmvc01Entity.INV_WEAPON_RIGHT_SHOULDER, PomkotsMechs.id("biwa"), 1, levelTag(5)),
+                            new PresetPart(Pmvc01Entity.INV_WEAPON_LEFT_SHOULDER, PomkotsMechs.id("mukudori"), 1, levelTag(5)),
+                            new PresetPart(Pmvc01Entity.INV_WEAPON_EXT1, PomkotsMechs.id("protosbunit"), 1, levelTag(1)),
+                            new PresetPart(Pmvc01Entity.INV_WEAPON_EXT2, PomkotsMechs.id("circuitsoftlock"), 1, levelTag(1)),
+                            new PresetPart(Pmvc01Entity.INV_AMMO_RA, PomkotsMechs.id("magazinegrenade"), 12, levelTag(1)),
+                            new PresetPart(Pmvc01Entity.INV_AMMO_LA, PomkotsMechs.id("magazinegatling"), 32, levelTag(1)),
+                            new PresetPart(Pmvc01Entity.INV_AMMO_RS, PomkotsMechs.id("magazinegrenade"), 12, levelTag(1)),
+                            new PresetPart(Pmvc01Entity.INV_AMMO_LS, PomkotsMechs.id("magazinemissile"), 12, levelTag(1)),
+                            new PresetPart(Pmvc01Entity.INV_FUEL, PomkotsMechs.id("pellet"), 64, levelTag(1))
+                    )
+            );
         } else if ("Pmb01Mk2".equals(presetName)){
             preset = createPresetTag(
                     presetName,

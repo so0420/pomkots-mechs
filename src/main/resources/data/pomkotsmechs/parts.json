@@ -501,6 +501,156 @@
         ]
       }
     },
+    "antares": {
+      "type": "parts",
+      "head": {
+        "description": "Heavy Assault Mech",
+        "weight": 140,
+        "level_param": [
+          {"durability": 40},
+          {"durability": 45},
+          {"durability": 50},
+          {"durability": 55},
+          {"durability": 60}
+        ],
+        "recipes": [
+          {"pomkotsmechs:blue_print_antares": 1, "pomkotsmechs:p_titanium_ingot": 16, "minecraft:iron_ingot": 16, "minecraft:coal": 16,"minecraft:redstone": 16, "pomkotsmechs:materials/heavy_mech_armor_shard": 4, "pomkotsmechs:materials/heavy_mech_circuit_board": 3},
+          {"pomkotsmechs:p_titanium_ingot": 4, "minecraft:iron_ingot": 4, "minecraft:coal": 4, "minecraft:redstone": 4, "pomkotsmechs:materials/heavy_mech_armor_shard": 1},
+          {"pomkotsmechs:p_titanium_ingot": 8, "minecraft:iron_ingot": 8, "minecraft:coal": 8,"minecraft:redstone": 8, "pomkotsmechs:materials/heavy_mech_armor_shard": 2},
+          {"pomkotsmechs:p_titanium_ingot": 12, "minecraft:iron_ingot": 12, "minecraft:coal": 12,"minecraft:redstone": 12, "pomkotsmechs:materials/heavy_mech_armor_shard": 3},
+          {"pomkotsmechs:p_titanium_ingot": 16, "minecraft:iron_ingot": 16, "minecraft:coal": 16,"minecraft:redstone": 16, "pomkotsmechs:materials/heavy_mech_armor_shard": 4, "pomkotsmechs:materials/heavy_mech_circuit_board": 3}
+        ]
+      },
+      "body": {
+        "description": "Heavy Assault Mech",
+        "weight": 560,
+        "level_param": [
+          {"durability": 170},
+          {"durability": 180},
+          {"durability": 190},
+          {"durability": 205},
+          {"durability": 225}
+        ],
+        "recipes": [
+          {"pomkotsmechs:blue_print_antares": 1, "pomkotsmechs:p_titanium_ingot": 32, "minecraft:iron_ingot": 32, "minecraft:coal": 32,"minecraft:redstone": 32, "pomkotsmechs:materials/heavy_mech_armor_shard": 8, "pomkotsmechs:materials/heavy_mech_circuit_board": 2, "pomkotsmechs:materials/heavy_mech_power_cell_debris": 2},
+          {"pomkotsmechs:p_titanium_ingot": 8, "minecraft:iron_ingot": 8, "minecraft:coal": 8, "minecraft:redstone": 8, "pomkotsmechs:materials/heavy_mech_armor_shard": 2},
+          {"pomkotsmechs:p_titanium_ingot": 16, "minecraft:iron_ingot": 16, "minecraft:coal": 16,"minecraft:redstone": 16, "pomkotsmechs:materials/heavy_mech_armor_shard": 4},
+          {"pomkotsmechs:p_titanium_ingot": 24, "minecraft:iron_ingot": 24, "minecraft:coal": 24,"minecraft:redstone": 24, "pomkotsmechs:materials/heavy_mech_armor_shard": 6},
+          {"pomkotsmechs:p_titanium_ingot": 32, "minecraft:iron_ingot": 32, "minecraft:coal": 32,"minecraft:redstone": 32, "pomkotsmechs:materials/heavy_mech_armor_shard": 8, "pomkotsmechs:materials/heavy_mech_circuit_board": 2, "pomkotsmechs:materials/heavy_mech_power_cell_debris": 2}
+        ]
+      },
+      "arm": {
+        "description": "Heavy Assault Mech",
+        "weight": 280,
+        "level_param": [
+          {"durability": 90},
+          {"durability": 95},
+          {"durability": 100},
+          {"durability": 110},
+          {"durability": 120}
+        ],
+        "recipes": [
+          {"pomkotsmechs:blue_print_antares": 1, "pomkotsmechs:p_titanium_ingot": 16, "minecraft:iron_ingot": 16, "minecraft:coal": 16,"minecraft:redstone": 16, "pomkotsmechs:materials/heavy_mech_armor_shard": 4, "pomkotsmechs:materials/heavy_mech_circuit_board": 1, "pomkotsmechs:materials/heavy_mech_high_torque_actuator": 1},
+          {"pomkotsmechs:p_titanium_ingot": 4, "minecraft:iron_ingot": 4, "minecraft:coal": 4, "minecraft:redstone": 4, "pomkotsmechs:materials/heavy_mech_armor_shard": 1},
+          {"pomkotsmechs:p_titanium_ingot": 8, "minecraft:iron_ingot": 8, "minecraft:coal": 8,"minecraft:redstone": 8, "pomkotsmechs:materials/heavy_mech_armor_shard": 2},
+          {"pomkotsmechs:p_titanium_ingot": 12, "minecraft:iron_ingot": 12, "minecraft:coal": 12,"minecraft:redstone": 12, "pomkotsmechs:materials/heavy_mech_armor_shard": 3},
+          {"pomkotsmechs:p_titanium_ingot": 16, "minecraft:iron_ingot": 16, "minecraft:coal": 16,"minecraft:redstone": 16, "pomkotsmechs:materials/heavy_mech_armor_shard": 4, "pomkotsmechs:materials/heavy_mech_circuit_board": 1, "pomkotsmechs:materials/heavy_mech_high_torque_actuator": 1}
+        ]
+      },
+      "legs": {
+        "description": "Heavy Assault Mech",
+        "weight": 420,
+        "level_param": [
+          {"durability": 110, "max_weight": 3300, "speed_modifier": 0.78, "jump_modifier": 0.7},
+          {"durability": 120, "max_weight": 3400, "speed_modifier": 0.83, "jump_modifier": 0.75},
+          {"durability": 130, "max_weight": 3500, "speed_modifier": 0.88, "jump_modifier": 0.8},
+          {"durability": 145, "max_weight": 3600, "speed_modifier": 0.93, "jump_modifier": 0.85},
+          {"durability": 165, "max_weight": 3700, "speed_modifier": 1.2, "jump_modifier": 1.25}
+        ],
+        "recipes": [
+          {"pomkotsmechs:blue_print_antares": 1, "pomkotsmechs:p_titanium_ingot": 32, "minecraft:iron_ingot": 32, "minecraft:coal": 32,"minecraft:redstone": 32, "pomkotsmechs:materials/heavy_mech_armor_shard": 8, "pomkotsmechs:materials/heavy_mech_circuit_board": 2, "pomkotsmechs:materials/heavy_mech_high_torque_actuator": 2},
+          {"pomkotsmechs:p_titanium_ingot": 8, "minecraft:iron_ingot": 8, "minecraft:coal": 8, "minecraft:redstone": 8, "pomkotsmechs:materials/heavy_mech_armor_shard": 2},
+          {"pomkotsmechs:p_titanium_ingot": 16, "minecraft:iron_ingot": 16, "minecraft:coal": 16,"minecraft:redstone": 16, "pomkotsmechs:materials/heavy_mech_armor_shard": 4},
+          {"pomkotsmechs:p_titanium_ingot": 24, "minecraft:iron_ingot": 24, "minecraft:coal": 24,"minecraft:redstone": 24, "pomkotsmechs:materials/heavy_mech_armor_shard": 6},
+          {"pomkotsmechs:p_titanium_ingot": 32, "minecraft:iron_ingot": 32, "minecraft:coal": 32,"minecraft:redstone": 32, "pomkotsmechs:materials/heavy_mech_armor_shard": 8, "pomkotsmechs:materials/heavy_mech_circuit_board": 2, "pomkotsmechs:materials/heavy_mech_high_torque_actuator": 2}
+        ]
+      }
+    },
+    "rigel": {
+      "type": "parts",
+      "head": {
+        "description": "Super Heavy Armor Mech",
+        "weight": 180,
+        "level_param": [
+          {"durability": 50},
+          {"durability": 56},
+          {"durability": 63},
+          {"durability": 69},
+          {"durability": 75}
+        ],
+        "recipes": [
+          {"pomkotsmechs:blue_print_rigel": 1, "pomkotsmechs:p_titanium_ingot": 16, "minecraft:iron_ingot": 16, "minecraft:coal": 16,"minecraft:redstone": 16, "pomkotsmechs:materials/heavy_mech_armor_shard": 4, "pomkotsmechs:materials/heavy_mech_circuit_board": 3},
+          {"pomkotsmechs:p_titanium_ingot": 4, "minecraft:iron_ingot": 4, "minecraft:coal": 4, "minecraft:redstone": 4, "pomkotsmechs:materials/heavy_mech_armor_shard": 1},
+          {"pomkotsmechs:p_titanium_ingot": 8, "minecraft:iron_ingot": 8, "minecraft:coal": 8,"minecraft:redstone": 8, "pomkotsmechs:materials/heavy_mech_armor_shard": 2},
+          {"pomkotsmechs:p_titanium_ingot": 12, "minecraft:iron_ingot": 12, "minecraft:coal": 12,"minecraft:redstone": 12, "pomkotsmechs:materials/heavy_mech_armor_shard": 3},
+          {"pomkotsmechs:p_titanium_ingot": 16, "minecraft:iron_ingot": 16, "minecraft:coal": 16,"minecraft:redstone": 16, "pomkotsmechs:materials/heavy_mech_armor_shard": 4, "pomkotsmechs:materials/heavy_mech_circuit_board": 3}
+        ]
+      },
+      "body": {
+        "description": "Super Heavy Armor Mech",
+        "weight": 700,
+        "level_param": [
+          {"durability": 213},
+          {"durability": 225},
+          {"durability": 238},
+          {"durability": 256},
+          {"durability": 281}
+        ],
+        "recipes": [
+          {"pomkotsmechs:blue_print_rigel": 1, "pomkotsmechs:p_titanium_ingot": 32, "minecraft:iron_ingot": 32, "minecraft:coal": 32,"minecraft:redstone": 32, "pomkotsmechs:materials/heavy_mech_armor_shard": 8, "pomkotsmechs:materials/heavy_mech_circuit_board": 2, "pomkotsmechs:materials/heavy_mech_power_cell_debris": 2},
+          {"pomkotsmechs:p_titanium_ingot": 8, "minecraft:iron_ingot": 8, "minecraft:coal": 8, "minecraft:redstone": 8, "pomkotsmechs:materials/heavy_mech_armor_shard": 2},
+          {"pomkotsmechs:p_titanium_ingot": 16, "minecraft:iron_ingot": 16, "minecraft:coal": 16,"minecraft:redstone": 16, "pomkotsmechs:materials/heavy_mech_armor_shard": 4},
+          {"pomkotsmechs:p_titanium_ingot": 24, "minecraft:iron_ingot": 24, "minecraft:coal": 24,"minecraft:redstone": 24, "pomkotsmechs:materials/heavy_mech_armor_shard": 6},
+          {"pomkotsmechs:p_titanium_ingot": 32, "minecraft:iron_ingot": 32, "minecraft:coal": 32,"minecraft:redstone": 32, "pomkotsmechs:materials/heavy_mech_armor_shard": 8, "pomkotsmechs:materials/heavy_mech_circuit_board": 2, "pomkotsmechs:materials/heavy_mech_power_cell_debris": 2}
+        ]
+      },
+      "arm": {
+        "description": "Super Heavy Armor Mech",
+        "weight": 340,
+        "level_param": [
+          {"durability": 113},
+          {"durability": 119},
+          {"durability": 125},
+          {"durability": 138},
+          {"durability": 150}
+        ],
+        "recipes": [
+          {"pomkotsmechs:blue_print_rigel": 1, "pomkotsmechs:p_titanium_ingot": 16, "minecraft:iron_ingot": 16, "minecraft:coal": 16,"minecraft:redstone": 16, "pomkotsmechs:materials/heavy_mech_armor_shard": 4, "pomkotsmechs:materials/heavy_mech_circuit_board": 1, "pomkotsmechs:materials/heavy_mech_high_torque_actuator": 1},
+          {"pomkotsmechs:p_titanium_ingot": 4, "minecraft:iron_ingot": 4, "minecraft:coal": 4, "minecraft:redstone": 4, "pomkotsmechs:materials/heavy_mech_armor_shard": 1},
+          {"pomkotsmechs:p_titanium_ingot": 8, "minecraft:iron_ingot": 8, "minecraft:coal": 8,"minecraft:redstone": 8, "pomkotsmechs:materials/heavy_mech_armor_shard": 2},
+          {"pomkotsmechs:p_titanium_ingot": 12, "minecraft:iron_ingot": 12, "minecraft:coal": 12,"minecraft:redstone": 12, "pomkotsmechs:materials/heavy_mech_armor_shard": 3},
+          {"pomkotsmechs:p_titanium_ingot": 16, "minecraft:iron_ingot": 16, "minecraft:coal": 16,"minecraft:redstone": 16, "pomkotsmechs:materials/heavy_mech_armor_shard": 4, "pomkotsmechs:materials/heavy_mech_circuit_board": 1, "pomkotsmechs:materials/heavy_mech_high_torque_actuator": 1}
+        ]
+      },
+      "legs": {
+        "description": "Super Heavy Armor Mech",
+        "weight": 520,
+        "level_param": [
+          {"durability": 138, "max_weight": 4300, "speed_modifier": 0.6, "jump_modifier": 0.5},
+          {"durability": 150, "max_weight": 4400, "speed_modifier": 0.65, "jump_modifier": 0.55},
+          {"durability": 163, "max_weight": 4500, "speed_modifier": 0.7, "jump_modifier": 0.6},
+          {"durability": 181, "max_weight": 4600, "speed_modifier": 0.75, "jump_modifier": 0.65},
+          {"durability": 206, "max_weight": 4700, "speed_modifier": 1.1, "jump_modifier": 1.15}
+        ],
+        "recipes": [
+          {"pomkotsmechs:blue_print_rigel": 1, "pomkotsmechs:p_titanium_ingot": 32, "minecraft:iron_ingot": 32, "minecraft:coal": 32,"minecraft:redstone": 32, "pomkotsmechs:materials/heavy_mech_armor_shard": 8, "pomkotsmechs:materials/heavy_mech_circuit_board": 2, "pomkotsmechs:materials/heavy_mech_high_torque_actuator": 2},
+          {"pomkotsmechs:p_titanium_ingot": 8, "minecraft:iron_ingot": 8, "minecraft:coal": 8, "minecraft:redstone": 8, "pomkotsmechs:materials/heavy_mech_armor_shard": 2},
+          {"pomkotsmechs:p_titanium_ingot": 16, "minecraft:iron_ingot": 16, "minecraft:coal": 16,"minecraft:redstone": 16, "pomkotsmechs:materials/heavy_mech_armor_shard": 4},
+          {"pomkotsmechs:p_titanium_ingot": 24, "minecraft:iron_ingot": 24, "minecraft:coal": 24,"minecraft:redstone": 24, "pomkotsmechs:materials/heavy_mech_armor_shard": 6},
+          {"pomkotsmechs:p_titanium_ingot": 32, "minecraft:iron_ingot": 32, "minecraft:coal": 32,"minecraft:redstone": 32, "pomkotsmechs:materials/heavy_mech_armor_shard": 8, "pomkotsmechs:materials/heavy_mech_circuit_board": 2, "pomkotsmechs:materials/heavy_mech_high_torque_actuator": 2}
+        ]
+      }
+    },
     "shakuji": {
       "type": "weapon",
       "description": "Rifle on arm",

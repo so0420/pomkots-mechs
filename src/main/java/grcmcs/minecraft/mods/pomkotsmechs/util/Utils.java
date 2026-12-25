@@ -923,6 +923,10 @@ public class Utils {
             return PomkotsMechs.ALDEBARAN_BODY.get();
         } else if (partsName.equals("muknvali")) {
             return PomkotsMechs.MUKNVALI_BODY.get();
+        } else if (partsName.equals("antares")) {
+            return PomkotsMechs.ANTARES_BODY.get();
+        } else if (partsName.equals("rigel")) {
+            return PomkotsMechs.RIGEL_BODY.get();
         }
 
         Item item = BuiltInRegistries.ITEM.getValue(PomkotsMechs.id(partsName));

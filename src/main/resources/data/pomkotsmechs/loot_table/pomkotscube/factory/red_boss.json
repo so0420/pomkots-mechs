@@ -12,6 +12,21 @@
       ]
     },
     {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "pomkotsmechs:blue_print_antares",
+          "weight": 1
+        },
+        {
+          "type": "item",
+          "name": "pomkotsmechs:blue_print_rigel",
+          "weight": 1
+        }
+      ]
+    },
+    {
       "rolls": 4,
       "entries": [
         {
