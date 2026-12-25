@@ -1,10 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.gui;
 
-import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.math.Axis;
 import grcmcs.minecraft.mods.pomkotsmechs.platform.NetworkManager;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
-import grcmcs.minecraft.mods.pomkotsmechs.client.gui.pip.GuiItemModelRenderer;
 import grcmcs.minecraft.mods.pomkotsmechs.client.model.parts.BasePartsItemModel;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
 import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.CircuitItem;
@@ -28,25 +25,20 @@ import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.FormattedText;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMenu> {
@@ -58,7 +50,6 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     private static final Identifier TEXTURE_BG_1 = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/background_hangar.png");
     private static final Identifier TEXTURE_BG_2 = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/background_gradient.png");
 
-    private static final Identifier TEXTURE_PANEL_PARTS_SELECTOR = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/panel_parts_selector_background.png");
     private static final Identifier TEXTURE_PANEL_INV_MECH = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/inventory_cargo.png");
     private static final Identifier TEXTURE_PANEL_INV_PLAYER = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/inventory_player.png");
     private static final Identifier TEXTURE_PANEL_SPEC = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/stats_panel.png");
@@ -68,23 +59,33 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     private static final Identifier TEXTURE_ICON_FUEL = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/icon_fuel.png");
     private static final Identifier TEXTURE_ICON_REPAIR = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/icon_repair.png");
 
+    private static Identifier icon(String name) {
+        return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/icon_" + name + ".png");
+    }
+
+    /** Ghost icon of an empty equip slot, by mech inventory index. */
+    private static final Identifier[] EQUIP_SLOT_ICONS = {
+            icon("head"), icon("body"), icon("arms"), icon("legs"), icon("generator"), icon("booster"),
+            icon("w_a_r"), icon("w_a_l"), icon("w_s_r"), icon("w_s_l"), icon("ext_1"), icon("ext_2"),
+            TEXTURE_ICON_AMMO, TEXTURE_ICON_AMMO, TEXTURE_ICON_AMMO, TEXTURE_ICON_AMMO, TEXTURE_ICON_FUEL, TEXTURE_ICON_REPAIR
+    };
+
+    /** Lang key suffix of an equip slot's label and hint, by mech inventory index. */
+    private static final String[] EQUIP_SLOT_NAMES = {
+            "head", "body", "arm", "legs", "generator", "booster",
+            "weapon_arm_r", "weapon_arm_l", "weapon_shld_r", "weapon_shld_l", "ext1", "ext2",
+            "magazine", "magazine", "magazine", "magazine", "fuel", "repairkit"
+    };
+
+    private static final String LANG = "text.pomkotsmechs.gui.mechworkbench.";
+
+    private static String tr(String key) {
+        return Component.translatable(LANG + key).getString();
+    }
+
     private static final Identifier TEXTURE_BUTTON = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/button_normal.png");
 
-    private static final Identifier TEXTURE_TAB_UNSELECTED_TOP = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/tab_unselected_top.png");
-    private static final Identifier TEXTURE_TAB_UNSELECTED_BOTTOM = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/tab_unselected_bottom.png");
-
-    private static final Identifier TEXTURE_TAB_SELECTED_TOP = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/tab_selected_top.png");
-    private static final Identifier TEXTURE_TAB_SELECTED_BOTTOM = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/tab_selected_bottom.png");
-
-    private static final Identifier TEXTURE_CARD_PARTS_BG = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/part_box_unselected.png");
-    private static final Identifier TEXTURE_CARD_PARTS_SELECTED_BG = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/part_box_selected.png");
-
     private static final Identifier TEXTURE_WINDOW_TITLE = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/window_name.png");
-
-    private static final Identifier TEXTURE_SCROLL_BAR_BG = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/scroll_bar_background.png");
-    private static final Identifier TEXTURE_SCROLL_BAR = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/scroll_bar.png");
-
-    private static final Identifier TEXTURE_ITEM_CONTAINER = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/item_container.png");
 
     private static final Identifier TEXTURE_ROAD_CROSSHAIR = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/road/crosshair.png");
     private static final Identifier TEXTURE_ROAD_PART_INDICATOR_01 = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/road/part_indicator_01.png");
@@ -104,17 +105,9 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     private int panelWidth = 108;
     private int panelHeight = 160;
 
-    private int tabTopOffsetY = -16;
-    private int tabButtomOffsetY = 0;
 
-    private final int cardWidth = 48;
-    private final int cardHeight = 48;
-    private final int cardModelHeight = 36;
 
-    private final int cardSpacingX = 3;
-    private final int cardSpacingY = 3;
 
-    private final int columns = 2;
 
     private int cargoX = 0;
     private int cargoY = 0;
@@ -162,66 +155,19 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     // Scroll
     // =========================================================
 
-    private int scrollOffset = 0;
-    private int maxScroll = 0;
 
     // =========================================================
     // Tabs
     // =========================================================
 
-    public enum PartsTab {
-        HEAD(0, "textures/gui/mechworkbench/icon_head.png"),
-        BODY(1, "textures/gui/mechworkbench/icon_body.png"),
-        ARM(2, "textures/gui/mechworkbench/icon_arms.png"),
-        LEGS(3, "textures/gui/mechworkbench/icon_legs.png"),
 
-        GENERATOR(4, "textures/gui/mechworkbench/icon_generator.png"),
-        BOOSTER(5, "textures/gui/mechworkbench/icon_booster.png"),
 
-        RIGHT_ARM(6, "textures/gui/mechworkbench/icon_w_a_r.png"),
-        LEFT_ARM(7, "textures/gui/mechworkbench/icon_w_a_l.png"),
 
-        RIGHT_SHOULDER(8, "textures/gui/mechworkbench/icon_w_s_r.png"),
-        LEFT_SHOULDER(9, "textures/gui/mechworkbench/icon_w_s_l.png"),
-
-        EXT1(10, "textures/gui/mechworkbench/icon_ext_1.png"),
-        EXT2(11, "textures/gui/mechworkbench/icon_ext_2.png");
-
-        public final int mechSlot;
-
-        public final Identifier icon;
-
-        PartsTab(int mechSlot, String texture) {
-            this.mechSlot = mechSlot;
-            this.icon = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, texture);
-        }
-    }
-
-    private static final PartsTab[] TOP_TABS = {
-            PartsTab.HEAD,
-            PartsTab.BODY,
-            PartsTab.ARM,
-            PartsTab.LEGS,
-            PartsTab.GENERATOR,
-            PartsTab.BOOSTER
-    };
-
-    private static final PartsTab[] BOTTOM_TABS = {
-            PartsTab.RIGHT_ARM,
-            PartsTab.LEFT_ARM,
-            PartsTab.RIGHT_SHOULDER,
-            PartsTab.LEFT_SHOULDER,
-            PartsTab.EXT1,
-            PartsTab.EXT2
-    };
-
-    private PartsTab currentTab = PartsTab.HEAD;
 
     // =========================================================
     // Visible Items
     // =========================================================
 
-    private final List<Integer> visiblePartSlots = new ArrayList<>();
 
     // =========================================================
     // Other variables
@@ -257,7 +203,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     private final int[] customRgb = {0x8C, 0x8C, 0x8C};
     private int draggingColorSlider = -1;
     private long lastColorSendMs = 0L;
-    private String selectedOption = "Color";
+    private String selectedOption = tr("color");
 
     private boolean circuitInvActive = false;
 
@@ -299,7 +245,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
                         this.topPos + DROPDOWN_OFFSET_Y,
                         80,
                         BUTTON_HEIGHT,
-                        Component.literal("Name")
+                        Component.translatable(LANG + "name")
                 );
 
         nameField.setMaxLength(32);
@@ -427,7 +373,6 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
         this.mech = null;
 
         this.menu.setActivationForCircuitSlots(false);
-        rebuildVisibleParts();
     }
 
     // =========================================================
@@ -488,7 +433,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
 
         String title;
         if (menu.getMode() == MechWorkbenchMenu.MODE_VIEW) {
-            title = "Mech Resupply";
+            title = tr("title.resupply");
 
             // @TODO ROAD UI
 //            RenderSystem.setShaderTexture(0, TEXTURE_ROAD_CROSSHAIR);
@@ -503,7 +448,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
 //            );
 //            RenderSystem.disableBlend();
         } else {
-            title = "Mech Assemble";
+            title = tr("title.assemble");
         }
 
         guiGraphics.text(
@@ -663,7 +608,6 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
                 if (entity instanceof Pmvc01Entity m) {
                     if ((short)(entity.getUUID().hashCode()) == this.menu.getEntityId()) {
                         this.mech = m;
-                        this.rebuildVisibleParts();
                     }
                 }
             }
@@ -721,6 +665,9 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
             renderSpecsPanel(guiGraphics);
 
             guiGraphics.pose().popMatrix();
+
+            // The button sits on the specs panel's title bar, which was just drawn over it.
+            circuitButton.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
 //        }
 
         if (menu.getMode() == MechWorkbenchMenu.MODE_ASSEMBLE) {
@@ -757,29 +704,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
 
         guiGraphics.pose().pushMatrix();
 
-        // @TODO ROAD UI
-//        if (menu.getMode() == MechWorkbenchMenu.MODE_ASSEMBLE) {
-            renderPartsSelectPanel(guiGraphics, mouseX, mouseY);
-//        }
-
-        // =====================================================
-        // Inventory
-        // =====================================================
-
-
-        if (true) {
-            renderConsumablePanel(
-                    guiGraphics,
-                    panelX,
-                    panelY + panelHeight + slotSize + 4
-            );
-        } else {
-            renderConsumablePanel(
-                    guiGraphics,
-                    playerInvX + 1,
-                    topPos + 12
-            );
-        }
+        renderEquipPanel(guiGraphics);
 
         renderCargoPanel(guiGraphics);
 
@@ -798,6 +723,18 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     protected void extractTooltip(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
         if (!isDropdownOpen) {
             super.extractTooltip(guiGraphics, mouseX, mouseY);
+
+            // An empty equip slot says what belongs in it.
+            if (menu.getCarried().isEmpty()
+                    && hoveredSlot instanceof MechWorkbenchMenu.MechEquipSlot
+                    && !hoveredSlot.hasItem()) {
+                guiGraphics.setTooltipForNextFrame(
+                        font,
+                        Component.translatable(LANG + "slot." + EQUIP_SLOT_NAMES[hoveredSlot.getContainerSlot()] + ".tip"),
+                        mouseX,
+                        mouseY
+                );
+            }
 //            renderCustomTooltip(guiGraphics, mouseX, mouseY);
         }
     }
@@ -807,664 +744,116 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     // =========================================================
 
 
-    private void renderPartsSelectPanel(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
-        renderBgTexture(
-                TEXTURE_PANEL_PARTS_SELECTOR,
-                panelX, panelY,
-                panelWidth, panelHeight,
-                0.3F,
-                guiGraphics);
-
-        renderTabs(
-                guiGraphics,
-                TOP_TABS,
-                panelX,
-                panelY + tabTopOffsetY,
-                true
-        );
-
-        renderTabs(
-                guiGraphics,
-                BOTTOM_TABS,
-                panelX,
-                panelY + panelHeight + tabButtomOffsetY,
-                false
-        );
-
-        renderPartList(guiGraphics, mouseX, mouseY);
-
-        renderScrollbar(guiGraphics);
-    }
 
     // =========================================================
     // Build Tabs
     // =========================================================
 
-    private void rebuildVisibleParts() {
 
-        visiblePartSlots.clear();
 
-        for (int i = 0; i < menu.slots.size(); i++) {
 
-            Slot slot = menu.getSlot(i);
-
-            ItemStack stack = slot.getItem();
-
-            if (stack.isEmpty()) continue;
-
-            if (matchesCurrentTab(stack)) {
-                visiblePartSlots.add(i);
-            }
-        }
-
-        visiblePartSlots.add(Integer.MIN_VALUE);
-
-        updateScrollLimits();
-    }
-
-    private boolean matchesCurrentTab(ItemStack stack) {
-        Item item = stack.getItem();
-
-        return switch (currentTab) {
-            case HEAD ->
-                    item instanceof BasePartsItem.Head;
-            case BODY ->
-                    item instanceof BasePartsItem.Body;
-            case ARM ->
-                    item instanceof BasePartsItem.Arm;
-            case LEGS ->
-                    item instanceof BasePartsItem.Legs;
-            case GENERATOR ->
-                    item instanceof BasePartsItem.Generator;
-            case BOOSTER ->
-                    item instanceof BasePartsItem.Booster;
-            case RIGHT_ARM, LEFT_ARM ->
-                    item instanceof BasePartsItem.WeaponArm;
-            case RIGHT_SHOULDER, LEFT_SHOULDER ->
-                    item instanceof BasePartsItem.WeaponShoulder
-                            || (menu.isArmWeaponRackEnabled()
-                            && item instanceof BasePartsItem.WeaponArm);
-            case EXT1, EXT2 ->
-                    item instanceof BasePartsItem.Extension;
-        };
-    }
-
-    private int contentHeight;
-
-    private void updateScrollLimits() {
-
-        int rows = (int)Math.ceil(
-                visiblePartSlots.size() / (double)columns
-        );
-
-        if (rows <= 0) {
-            maxScroll = 0;
-            contentHeight = 0;
-            return;
-        }
-
-        contentHeight =
-                rows * cardHeight
-                        + (rows - 1) * cardSpacingY;
-
-        maxScroll = Math.max(
-                0,
-                contentHeight - panelHeight
-        );
-    }
 
     // =========================================================
     // Render Parts Select Tabs
     // =========================================================
 
-    private void renderTabs(
-            GuiGraphicsExtractor guiGraphics,
-            PartsTab[] tabs,
-            int startX,
-            int y,
-            boolean top) {
-        Identifier sel = top? TEXTURE_TAB_SELECTED_TOP: TEXTURE_TAB_SELECTED_BOTTOM;
-        Identifier unsel = top? TEXTURE_TAB_UNSELECTED_TOP: TEXTURE_TAB_UNSELECTED_BOTTOM;
-
-        for (int i = 0; i < tabs.length; i++) {
-
-            PartsTab tab = tabs[i];
-
-            int x = startX + i * slotSize;
-
-            boolean selected = currentTab == tab;
-
-            Identifier bg;
-            if (selected) {
-                bg = sel;
-            } else {
-                bg = unsel;
-            }
 
 
-            int topAdj = top?-3:0;
 
-            renderBgTexture(
-                    bg,
-                    x,
-                    y + topAdj,
-                    slotSize,
-                    19,
-                    0.3F,
-                    guiGraphics);
-
-            renderBgTexture(
-                    tab.icon,
-                    x + 1,
-                    y + 1,
-                    16,
-                    16,
-                    1.0F,
-                    guiGraphics);
-        }
-    }
-
-    private final int rowHeight = 22;
-
-    private void renderPartList(
-            GuiGraphicsExtractor guiGraphics,
-            int mouseX,
-            int mouseY
-    ) {
-        int startX = panelX + 4;
-        int startY = panelY + 4;
-
-        guiGraphics.enableScissor(
-                panelX,
-                panelY,
-                panelX + panelWidth,
-                panelY + panelHeight
-        );
-
-        ItemStack hoverItem = null;
-
-        for (int index = 0; index < visiblePartSlots.size(); index++) {
-
-            // ====================================
-            // GRID
-            // ====================================
-
-            int col = index % columns;
-            int row = index / columns;
-
-            int x =
-                    startX
-                            + col * (cardWidth + cardSpacingX);
-
-            int y =
-                    startY
-                            + row * (cardHeight + cardSpacingY)
-                            - scrollOffset;
-
-            // ====================================
-            // CLIP
-            // ====================================
-
-            if (y + cardHeight < panelY) continue;
-
-            if (y > panelY + panelHeight) continue;
-
-            // ====================================
-            // HOVER
-            // ====================================
-
-            boolean hover =
-                    mouseX >= x
-                            && mouseX < x + cardWidth
-                            && mouseY >= y
-                            && mouseY < y + cardHeight;
-
-            // ====================================
-            // CARD BG
-            // ====================================
-
-            renderBgTexture(
-                    TEXTURE_CARD_PARTS_BG,
-                    x,
-                    y,
-                    cardWidth,
-                    cardHeight,
-                    0.7F,
-                    guiGraphics);
-
-            if (currentTab.mechSlot == visiblePartSlots.get(index)) {
-                renderBgTexture(
-                        TEXTURE_CARD_PARTS_SELECTED_BG,
-                        x,
-                        y,
-                        cardWidth,
-                        cardHeight,
-                        0.7F,
-                        guiGraphics);
-            }
-
-
-            // ====================================
-            // MODEL PREVIEW
-            // ====================================
-
-            var slotIndex = visiblePartSlots.get(index);
-
-            ItemStack stack = ItemStack.EMPTY;
-            if (slotIndex >= 0) {
-                stack = menu.getSlot(slotIndex).getItem();
-            }
-
-            if (stack.isEmpty()) {
-                guiGraphics.text(
-                        font,
-                        "Empty",
-                        x + 10,
-                        y + cardModelHeight / 2,
-                        0xFFFFFFFF,
-                        false
-                );
-            } else {
-                renderPartPreview(
-                        guiGraphics,
-                        stack,
-                        x + cardWidth / 2,
-                        y + cardModelHeight / 2,
-                        2
-                );
-            }
-
-            renderEquippedSlotTag(guiGraphics, slotIndex, x, y);
-
-            // ====================================
-            // NAME
-            // ====================================
-
-            if (stack.isEmpty()) {
-                guiGraphics.text(
-                        font,
-                        "-",
-                        x + 4,
-                        y + cardModelHeight + 2,
-                        0xFFFFFFFF,
-                        false
-                );
-
-            } else {
-                String name = stack.getHoverName().getString();
-
-                if (name.contains("(")) {
-                    name = name.substring(0, name.indexOf('('));
-                }
-
-                FormattedText seq =
-                        font.substrByWidth(
-                                Component.literal(name),
-                                cardWidth - 4
-                        );
-                guiGraphics.text(
-                        font,
-                        seq.getString(),
-                        x + 4,
-                        y + cardModelHeight + 2,
-                        0xFFFFFFFF,
-                        false
-                );
-            }
-
-            // ====================================
-            // TOOLTIP
-            // ====================================
-
-            if (hover) {
-                hoverItem = stack;
-            }
-        }
-
-        guiGraphics.disableScissor();
-
-        if (hoverItem != null
-                && !hoverItem.isEmpty()
-                && mouseInRange(
-                        mouseX, mouseY,
-                    panelX,
-                    panelY,
-                panelX + panelWidth,
-                panelY + panelHeight)) {
-            guiGraphics.setTooltipForNextFrame(
-                    font,
-                    hoverItem,
-                    mouseX,
-                    mouseY
-            );
-        }
-
-    }
-
-    /**
-     * Marks cards that represent parts currently installed in one of the paired slots.
-     * The list also contains player-inventory cards, so the source slot index tells us
-     * whether this exact stack is equipped without comparing otherwise identical items.
-     */
-    private void renderEquippedSlotTag(GuiGraphicsExtractor guiGraphics, int slotIndex, int cardX, int cardY) {
-        String label = switch (slotIndex) {
-            case 6, 8 -> "R";
-            case 7, 9 -> "L";
-            case 10 -> "1";
-            case 11 -> "2";
-            default -> null;
-        };
-
-        if (label == null) {
-            return;
-        }
-
-        int textColor = switch (slotIndex) {
-            case 6, 8, 10 -> 0xFF80E8FF;
-            default -> 0xFFFF9CD8;
-        };
-        int textWidth = font.width(label);
-        int tagWidth = textWidth + 4;
-        int tagX = cardX + cardWidth - tagWidth - 2;
-        int tagY = cardY + 2;
-
-        guiGraphics.fill(tagX, tagY, tagX + tagWidth, tagY + 11, 0xCC101820);
-        guiGraphics.text(font, label, tagX + 2, tagY + 1, textColor, false);
-    }
 
     private boolean mouseInRange(int mx, int my, int x1, int y1, int x2, int y2) {
         return mx >= x1 && mx <= x2
                 && my >= y1 && my <= y2;
     }
 
-    private void renderPartPreview(
-            GuiGraphicsExtractor guiGraphics,
-            ItemStack stack,
-            int x,
-            int y,
-            int scale
-    ) {
-
-        guiGraphics.pose().pushMatrix();
-
-        guiGraphics.pose().translate(
-                x,
-                y
-        );
-
-//        guiGraphics.pose().scale(
-//                scale,
-//                scale,
-//                scale
-//        );
-
-//        guiGraphics.item(
-//                stack,
-//                -8,
-//                -8
-//        );
-
-        renderParts(guiGraphics, stack);
-
-        guiGraphics.pose().popMatrix();
-    }
-
-    // PORT-NOTE(26.3): 3D item models in the GUI go through the GuiItemModelRenderer picture-in-picture renderer; the pose
-    // is the same, the lighting is the 3D item lighting 1.20.1 had active here. 1.20.1 did not clip the model; the
-    // picture box is 128 x 128 around the card point.
-    private void renderParts(GuiGraphicsExtractor guiGraphics, ItemStack stack) {
-        Matrix4f pose = new Matrix4f();
-
-        if (stack.getItem() instanceof BasePartsItem.Weapon) {
-        } else if (stack.getItem() instanceof BasePartsItem.Extension) {
-        } else {
-            pose.rotate(Axis.XP.rotationDegrees(-25F));
-            pose.rotate(Axis.YP.rotationDegrees(45F));
-        }
-
-        pose.scale(36F, -36F, 36F);
-
-        GuiItemModelRenderer.submit(
-                guiGraphics,
-                stack,
-                ItemDisplayContext.GUI,
-                null,
-                0,
-                pose,
-                Lighting.Entry.ITEMS_3D,
-                0,
-                0,
-                64
-        );
-    }
 
 
-    private void renderPartList2(
-            GuiGraphicsExtractor guiGraphics,
-            int mouseX,
-            int mouseY) {
-
-        int startX = panelX + 6;
-        int startY = panelY + 6;
-
-        for (int i = 0; i < visiblePartSlots.size(); i++) {
-
-            int y = startY + i * rowHeight - scrollOffset;
-
-            if (y < panelY) continue;
-            if (y > panelY + panelHeight - rowHeight) continue;
-
-            Slot slot = menu.getSlot(visiblePartSlots.get(i));
-            ItemStack stack = slot.getItem();
-
-            boolean hover =
-                    mouseX >= startX &&
-                            mouseX < startX + panelWidth - 12 &&
-                            mouseY >= y &&
-                            mouseY < y + rowHeight;
-
-            if (hover) {
-                guiGraphics.setTooltipForNextFrame(
-                        font,
-                        stack,
-                        mouseX,
-                        mouseY
-                );
-            }
-
-            // Row BG
-            boolean equippedNow = currentTab.mechSlot == visiblePartSlots.get(i);
-
-            int bg;
-            if (equippedNow) {
-                bg = 0xAA44FF44;
-            }
-            else if (hover) {
-                bg = 0x88FFFFFF;
-            }
-            else {
-                bg = 0xAA222222;
-            }
-
-            guiGraphics.fill(
-                    startX,
-                    y,
-                    startX + panelWidth - 12,
-                    y + rowHeight,
-                    bg
-            );
-
-            // Item Icon
-
-            guiGraphics.item(
-                    stack,
-                    startX + 3,
-                    y + 3
-            );
-
-            // Name
-            String name = stack.getHoverName().getString();
-
-            if (name.contains("(")) {
-                name = name.substring(0, name.indexOf('('));
-            }
-
-            guiGraphics.text(
-                    font,
-                    Component.literal(name),
-                    startX + 24,
-                    y + 7,
-                    0xFFFFFFFF,
-                    false
-            );
-        }
-    }
 
     // =========================================================
     // Scrollbar
     // =========================================================
-    private void renderScrollbar(
-            GuiGraphicsExtractor guiGraphics
-    ) {
 
-        if (maxScroll <= 0) {
-            return;
-        }
 
-        int barX =
-                panelX + panelWidth + 1;
 
-        int barY =
-                panelY + 4;
 
-        int barHeight =
-                panelHeight - 8;
+    // The cargo and the player inventory are two look-alike grids one above the other: each is drawn opaque, with a
+    // frame and a title in its own colour, so they can be told apart at a glance.
+    private static final int ACCENT_CARGO = 0xFFF0B050;
+    private static final int ACCENT_PLAYER = 0xFF60D0F0;
 
-        // =====================================
-        // thumb size
-        // =====================================
-
-        float visibleRatio =
-                panelHeight / (float)contentHeight;
-
-        int thumbHeight = Math.max(
-                16,
-                (int)(barHeight * visibleRatio)
-        );
-
-        // =====================================
-        // progress
-        // =====================================
-
-        float progress =
-                scrollOffset / (float)maxScroll;
-
-        int movable =
-                barHeight - thumbHeight;
-
-        int thumbY =
-                barY + (int)(progress * movable);
-
-        // =====================================
-        // BG
-        // =====================================
-
-        renderBgTexture(
-                TEXTURE_SCROLL_BAR_BG,
-                panelX + panelWidth + 2,
-                panelY,
-                2,
-                panelHeight,
-                guiGraphics
-        );
-
-        // =====================================
-        // Thumb
-        // =====================================
-
-        renderBgTexture(
-                TEXTURE_SCROLL_BAR,
-                barX,
-                thumbY,
-                4,
-                thumbHeight,
-                guiGraphics
-        );
+    private void renderCargoPanel(GuiGraphicsExtractor guiGraphics) {
+        renderInventoryPanel(guiGraphics, TEXTURE_PANEL_INV_MECH, cargoX, cargoY, cargoWidth, cargoHeight, tr("cargo"), ACCENT_CARGO);
     }
 
-    private void renderConsumablePanel(
-            GuiGraphicsExtractor guiGraphics,
-            int startX,
-            int y) {
+    private void renderPlayerInventoryPanel(GuiGraphicsExtractor guiGraphics) {
+        renderInventoryPanel(guiGraphics, TEXTURE_PANEL_INV_PLAYER, playerInvX, playerInvY, playerInvWidth, playerInvHeight, tr("playerinventory"), ACCENT_PLAYER);
+    }
 
-        for (int i = 0; i < 6; i++) {
-            int x = startX + i * slotSize;
+    private void renderInventoryPanel(GuiGraphicsExtractor guiGraphics, Identifier texture, int x, int y, int width, int height, String title, int accent) {
+        guiGraphics.fill(x - 1, y - 1, x + width + 1, y + height + 1, accent);
+        renderBgTexture(texture, x, y, width, height, 1.0F, guiGraphics);
+        guiGraphics.text(font, title, x + 18, y + 4, accent);
+    }
 
-            renderBgTexture(
-                    TEXTURE_ITEM_CONTAINER,
-                    x + 1,
-                    y + 1,
-                    16,
-                    16,
-                    guiGraphics);
+    // =========================================================
+    // Equip Panel
+    // =========================================================
 
-            if (!menu.getSlot(12 + i).hasItem()) {
-                Identifier icon;
+    /**
+     * The left panel: one labelled slot per mech part, weapon mount (with its magazine next to it), extension, fuel
+     * and repair kit. Items are put in and taken out like in any container; the slots themselves are the menu's.
+     */
+    private void renderEquipPanel(GuiGraphicsExtractor guiGraphics) {
+        int x0 = leftPos + MechWorkbenchMenu.EQUIP_X - 3;
+        int x1 = x0 + MechWorkbenchMenu.EQUIP_COL_WIDTH * 2 + 5;
+        int y0 = topPos + MechWorkbenchMenu.EQUIP_PARTS_Y - 23;
+        int y1 = topPos + MechWorkbenchMenu.EQUIP_SUPPLY_Y + 20;
 
-                if (i == 4) {
-                    icon = TEXTURE_ICON_FUEL;
-                } else if (i == 5) {
-                    icon = TEXTURE_ICON_REPAIR;
-                } else {
-                    icon = TEXTURE_ICON_AMMO;
-                }
+        guiGraphics.fill(x0, y0, x1, y1, 0xD810161C);
+        guiGraphics.outline(x0, y0, x1 - x0, y1 - y0, 0xFF5A7890);
 
-                renderBgTexture(
-                        icon,
-                        x + 1,
-                        y + 1,
-                        16,
-                        16,
-                        1.0F,
-                        guiGraphics);
+        renderEquipHeader(guiGraphics, x0, x1, topPos + MechWorkbenchMenu.EQUIP_PARTS_Y - 20, tr("parts"));
+        renderEquipHeader(guiGraphics, x0, x1, topPos + MechWorkbenchMenu.EQUIP_WEAPONS_Y - 20, tr("weapons"));
+        renderEquipHeader(guiGraphics, x0, x1, topPos + MechWorkbenchMenu.EQUIP_SUPPLY_Y - 20, tr("supply"));
+
+        ItemStack carried = menu.getCarried();
+
+        for (int i = 0; i < EQUIP_SLOT_NAMES.length; i++) {
+            Slot slot = menu.getSlot(i);
+            int x = leftPos + slot.x;
+            int y = topPos + slot.y;
+            boolean locked = slot instanceof MechWorkbenchMenu.MechEquipSlot equipSlot && !equipSlot.isModifiable();
+
+            guiGraphics.fill(x - 1, y - 1, x + 17, y + 17, locked ? 0xFF3C444C : 0xFF7896AE);
+            guiGraphics.fill(x, y, x + 16, y + 16, locked ? 0xFF181C20 : 0xFF2E4254);
+
+            if (!slot.hasItem()) {
+                renderBgTexture(EQUIP_SLOT_ICONS[i], x, y, 16, 16, 0.7F, guiGraphics);
+            }
+
+            if (!carried.isEmpty() && slot.mayPlace(carried)) {
+                renderSlotHighlight(guiGraphics, x, y);
+            }
+
+            // A magazine slot shares the label of the weapon it sits next to.
+            if (!MechWorkbenchMenu.isMagazineSlot(i)) {
+                guiGraphics.text(font, tr("slot." + EQUIP_SLOT_NAMES[i]), x - 1, y - 11, locked ? 0xFF8A949C : 0xFFD0E2F0, false);
             }
         }
     }
 
-    private void renderCargoPanel(GuiGraphicsExtractor guiGraphics) {
-        renderBgTexture(TEXTURE_PANEL_INV_MECH, cargoX, cargoY, cargoWidth, cargoHeight, guiGraphics);
-
-        // Title
-        guiGraphics.text(
-                font,
-                "Mech Cargo",
-                cargoX + 18,
-                cargoY + 4,
-                0xFFFFFFFF
-        );
-    }
-
-    private void renderPlayerInventoryPanel(
-            GuiGraphicsExtractor guiGraphics) {
-        renderBgTexture(TEXTURE_PANEL_INV_PLAYER, playerInvX, playerInvY, playerInvWidth, playerInvHeight, guiGraphics);
-
-        // Title
-        guiGraphics.text(
-                font,
-                "Player Inventory",
-                playerInvX + 18,
-                playerInvY + 4,
-                0xFFFFFFFF
-        );
+    private void renderEquipHeader(GuiGraphicsExtractor guiGraphics, int x0, int x1, int y, String title) {
+        guiGraphics.text(font, title, x0 + 3, y, 0xFFFFD27A, false);
+        guiGraphics.fill(x0 + 6 + font.width(title), y + 3, x1 - 3, y + 4, 0xFF5A7890);
     }
 
     private void renderCircuitInventoryPanel(GuiGraphicsExtractor guiGraphics) {
         if (circuitInvActive) {
-            renderBgTexture(TEXTURE_PANEL_CIRCUIT, specsX, cargoY, 180, 132, guiGraphics);
+            renderBgTexture(TEXTURE_PANEL_CIRCUIT, specsX, cargoY, 180, 132, 0.9F, guiGraphics);
 
             guiGraphics.text(
                     font,
-                    "Additional Circuits",
+                    tr("circuits"),
                     specsX + 18,
                     cargoY + 4,
                     0xFFFFFFFF
@@ -1476,7 +865,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
 
             guiGraphics.text(
                     font,
-                    "- Balance",
+                    "- " + tr("circuit.balance"),
                     offX,
                     offY + rowH,
                     0xFFFFFFFF
@@ -1484,7 +873,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
 
             guiGraphics.text(
                     font,
-                    "- Offence",
+                    "- " + tr("circuit.offence"),
                     offX,
                     offY + rowH * 2,
                     0xFFFFFFFF
@@ -1492,7 +881,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
 
             guiGraphics.text(
                     font,
-                    "- Defence",
+                    "- " + tr("circuit.defence"),
                     offX,
                     offY + rowH * 3,
                     0xFFFFFFFF
@@ -1500,7 +889,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
 
             guiGraphics.text(
                     font,
-                    "- Mobility",
+                    "- " + tr("circuit.mobility"),
                     offX,
                     offY + rowH * 4,
                     0xFFFFFFFF
@@ -1508,7 +897,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
 
             guiGraphics.text(
                     font,
-                    "- Energy",
+                    "- " + tr("circuit.energy"),
                     offX,
                     offY + rowH * 5,
                     0xFFFFFFFF
@@ -1516,7 +905,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
 
             guiGraphics.text(
                     font,
-                    "- Utility",
+                    "- " + tr("circuit.utility"),
                     offX,
                     offY + rowH * 6,
                     0xFFFFFFFF
@@ -1527,11 +916,11 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     private void renderSpecsPanel(
             GuiGraphicsExtractor guiGraphics) {
 
-        renderBgTexture(TEXTURE_PANEL_SPEC, specsX, specsY, specsWidth, specsHeight, guiGraphics);
+        renderBgTexture(TEXTURE_PANEL_SPEC, specsX, specsY, specsWidth, specsHeight, 0.85F, guiGraphics);
 
         guiGraphics.text(
                 font,
-                "Specs",
+                tr("specs"),
                 specsX + 18,
                 specsY + 4,
                 0xFFFFFFFF
@@ -1603,7 +992,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
                     customRgb[0] = PRESET_SWATCHES[preset] >> 16 & 0xFF;
                     customRgb[1] = PRESET_SWATCHES[preset] >> 8 & 0xFF;
                     customRgb[2] = PRESET_SWATCHES[preset] & 0xFF;
-                    selectedOption = options.get(preset);
+                    selectedOption = tr("color." + options.get(preset));
                     textureColorButton.setMessage(Component.literal(selectedOption));
                     sendTextureColor2Server(preset);
                     return true;
@@ -1618,119 +1007,6 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
             } else if (!onButton) {
                 // click outside closes the panel
                 isDropdownOpen = false;
-            }
-        }
-
-        // =====================================================
-        // TAB SETTINGS
-        // =====================================================
-
-        int tabSize = 18;
-        int tabSpacing = 18;
-
-        // =====================================================
-        // TOP TABS
-        // =====================================================
-
-        int topTabX = panelX;
-        int topTabY = panelY + tabTopOffsetY;
-
-        for (int i = 0; i < TOP_TABS.length; i++) {
-
-            PartsTab tab = TOP_TABS[i];
-
-            int x = topTabX + i * tabSpacing;
-            int y = topTabY;
-
-            if (mouseX >= x &&
-                    mouseX < x + tabSize &&
-                    mouseY >= y &&
-                    mouseY < y + tabSize) {
-
-                currentTab = tab;
-
-                scrollOffset = 0;
-
-                rebuildVisibleParts();
-
-                return true;
-            }
-        }
-
-        // =====================================================
-        // BOTTOM TABS
-        // =====================================================
-
-        int bottomTabX = panelX;
-        int bottomTabY = panelY + panelHeight + tabButtomOffsetY;
-
-        for (int i = 0; i < BOTTOM_TABS.length; i++) {
-
-            PartsTab tab = BOTTOM_TABS[i];
-
-            int x = bottomTabX + i * tabSpacing;
-            int y = bottomTabY;
-
-            if (mouseX >= x &&
-                    mouseX < x + tabSize &&
-                    mouseY >= y &&
-                    mouseY < y + tabSize) {
-
-                currentTab = tab;
-
-                scrollOffset = 0;
-
-                rebuildVisibleParts();
-
-                return true;
-            }
-        }
-
-        // =====================================================
-        // PART LIST
-        // =====================================================
-
-        if (menu.getMode() == MechWorkbenchMenu.MODE_ASSEMBLE) {
-            int startX = panelX + 6;
-            int startY = panelY + 6;
-
-            for (int index = 0; index < visiblePartSlots.size(); index++) {
-
-                int col = index % columns;
-                int row = index / columns;
-
-                int x =
-                        startX
-                                + col * (cardWidth + cardSpacingX);
-
-                int y =
-                        startY
-                                + row * (cardHeight + cardSpacingY)
-                                - scrollOffset;
-
-                if (mouseX >= x
-                        && mouseX < x + cardWidth
-                        && mouseY >= y
-                        && mouseY < y + cardHeight
-                        && mouseInRange((int) mouseX, (int) mouseY, panelX, panelY, panelX + panelWidth, panelY + panelHeight)
-                ) {
-
-                    int idx = visiblePartSlots.get(index);
-
-                    if (idx < 0) {
-                        if (!hasInventorySpace()) {
-                            return true;
-                        }
-
-                        sendServerUnequip();
-
-                        return true;
-                    } else {
-                        sendServerEquip(idx);
-                    }
-
-                    return true;
-                }
             }
         }
 
@@ -1757,19 +1033,6 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
         return super.mouseClicked(event, doubleClick);
     }
 
-    private boolean hasInventorySpace() {
-
-        Inventory inv = minecraft.player.getInventory();
-
-        for (int i = 0; i < inv.getContainerSize(); i++) {
-
-            if (inv.getItem(i).isEmpty()) {
-                return true;
-            }
-        }
-
-        return false;
-    }
 
     @Override
     public boolean mouseDragged(
@@ -1830,19 +1093,6 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
         );
     }
 
-    @Override
-    public boolean mouseScrolled(
-            double mouseX,
-            double mouseY,
-            double scrollX,
-            double delta) {
-
-        scrollOffset -= (int)(delta * 12);
-
-        scrollOffset = Mth.clamp(scrollOffset, 0, maxScroll);
-
-        return true;
-    }
 
     private void renderMech3DModel(GuiGraphicsExtractor guiGraphics) {
         if (this.mech != null) {
@@ -2085,29 +1335,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     protected void extractLabels(GuiGraphicsExtractor guiGraphics, int i, int j) {
     }
 
-    private void sendServerEquip(int sourceSlot) {
-        if (mech != null) {
-            FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-            buf.writeInt(menu.containerId);
-            buf.writeInt(currentTab.mechSlot);
-            buf.writeInt(sourceSlot);
-            buf.writeInt(MechWorkbenchMenu.CMD_EQUIP);
 
-            NetworkManager.sendToServer(PomkotsMechs.id(PomkotsMechs.PACKET_MECH_CHANGE_PARTS), buf);
-        }
-    }
-
-    private void sendServerUnequip() {
-        if (mech != null) {
-            FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-            buf.writeInt(menu.containerId);
-            buf.writeInt(currentTab.mechSlot);
-            buf.writeInt(0);
-            buf.writeInt(MechWorkbenchMenu.CMD_UNEQUIP);
-
-            NetworkManager.sendToServer(PomkotsMechs.id(PomkotsMechs.PACKET_MECH_CHANGE_PARTS), buf);
-        }
-    }
 
     private void sendTextureColor2Server(int color) {
         if (mech != null) {
@@ -2136,144 +1364,8 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
         }
     }
 
-    private int lastInventoryRevision = -1;
 
-    @Override
-    protected void containerTick() {
-        super.containerTick();
 
-        int rev = menu.getInventoryRevision();
-
-        if (rev != lastInventoryRevision) {
-
-            lastInventoryRevision = rev;
-
-            rebuildVisibleParts();
-        }
-    }
-
-    // @TODO ROAD
-    private void renderCustomTooltip(
-            GuiGraphicsExtractor guiGraphics,
-            int mouseX,
-            int mouseY
-    ) {
-        if (this.menu.getCarried().isEmpty() && this.hoveredSlot != null && this.hoveredSlot.hasItem()) {
-
-            guiGraphics.pose().pushMatrix();
-
-            ItemStack itemStack = this.hoveredSlot.getItem();
-
-            List<Component> lines =
-                    Screen.getTooltipFromItem(
-                            minecraft,
-                            itemStack
-                    );
-
-            int padding = 4;
-
-            int width = 0;
-
-            for (Component line : lines) {
-
-                width = Math.max(
-                        width,
-                        font.width(line)
-                );
-            }
-
-            int lineHeight = 12;
-
-            int height =
-                    lines.size() * lineHeight
-                            + padding * 2;
-
-            // =====================================
-            // Initial position
-            // =====================================
-
-            int x = mouseX + 12;
-            int y = mouseY - 12;
-
-            // =====================================
-            // Clamp inside screen
-            // =====================================
-
-            int screenW = this.width;
-            int screenH = this.height;
-
-            // Right edge
-
-            if (x + width + padding * 2 > screenW) {
-
-                x =
-                        screenW
-                                - width
-                                - padding * 2
-                                - 4;
-            }
-
-            // Bottom edge
-
-            if (y + height > screenH) {
-                y =
-                        screenH
-                                - height
-                                - 4;
-            }
-
-            // Left edge
-
-            if (x < 4) {
-                x = 4;
-            }
-
-            // Top edge
-
-            if (y < 4) {
-                y = 4;
-            }
-
-            // =====================================
-            // Background
-            // =====================================
-
-            guiGraphics.fillGradient(
-                    x - padding,
-                    y - padding,
-                    x + width + padding,
-                    y + height,
-                    0xEE101820,
-                    0xEE202A38
-            );
-
-            guiGraphics.outline(
-                    x - padding,
-                    y - padding,
-                    width + padding * 2,
-                    height + padding,
-                    0xFF66CCFF
-            );
-
-            // =====================================
-            // Text
-            // =====================================
-
-            for (int i = 0; i < lines.size(); i++) {
-
-                guiGraphics.text(
-                        font,
-                        lines.get(i),
-                        x,
-                        y + i * lineHeight,
-                        0xFFFFFFFF,
-                        false
-                );
-            }
-
-            guiGraphics.pose().popMatrix();
-        }
-    }
 
 //    @Override
 //    public boolean keyPressed(

@@ -36,6 +36,18 @@ public class MechWorkbenchMenu extends AbstractContainerMenu {
     private static final int  PLAYER_START = 54;
     private static final int  PLAYER_END = 90;
 
+    private static final int EQUIP_START = 0;
+    private static final int EQUIP_END = 18;
+
+    // Equip panel layout, relative to the GUI origin. MechWorkbenchScreen draws the frames and labels from the same
+    // numbers: two columns of cells, each cell a label line with its slot(s) underneath.
+    public static final int EQUIP_X = 9;
+    public static final int EQUIP_COL_WIDTH = 55;
+    public static final int EQUIP_ROW_HEIGHT = 28;
+    public static final int EQUIP_PARTS_Y = 51;
+    public static final int EQUIP_WEAPONS_Y = 147;
+    public static final int EQUIP_SUPPLY_Y = 243;
+
     private static final int CIRCUIT_START = 90;
     private static final int  CIRCUIT_END = 108;
 
@@ -69,45 +81,34 @@ public class MechWorkbenchMenu extends AbstractContainerMenu {
         this.addDataSlot(inventoryRevision);
         this.addDataSlot(armWeaponRackEnabled);
 
-        int offsetX = 136; // 左寄せ調整（通常44→8）
-        int offsetY = 210; // ⚠️ GUIを下にずらす (4行分)
-
-        addSlotInternal(0, offsetX, offsetY, mechInventory, item->item instanceof BasePartsItem.Head, mode, false);
-        addSlotInternal(1, offsetX, offsetY, mechInventory, item->item instanceof BasePartsItem.Body, mode, false);
-        addSlotInternal(2, offsetX, offsetY, mechInventory, item->item instanceof BasePartsItem.Arm, mode, false);
-        addSlotInternal(3, offsetX, offsetY, mechInventory, item->item instanceof BasePartsItem.Legs, mode, false);
-        addSlotInternal(4, offsetX, offsetY, mechInventory, item->item instanceof BasePartsItem.Generator, mode, false);
-        addSlotInternal(5, offsetX, offsetY, mechInventory, item->item instanceof BasePartsItem.Booster, mode, false);
-        addSlotInternal(6, offsetX, offsetY, mechInventory, item->item instanceof BasePartsItem.WeaponArm, mode, false);
-        addSlotInternal(7, offsetX, offsetY, mechInventory, item->item instanceof BasePartsItem.WeaponArm, mode, false);
-        addSlotInternal(8, offsetX, offsetY, mechInventory, item -> item instanceof BasePartsItem.WeaponShoulder
-                || (isArmWeaponRackEnabled() && item instanceof BasePartsItem.WeaponArm), mode, false);
-        addSlotInternal(9, offsetX, offsetY, mechInventory, item -> item instanceof BasePartsItem.WeaponShoulder
-                || (isArmWeaponRackEnabled() && item instanceof BasePartsItem.WeaponArm), mode, false);
-        addSlotInternal(10, offsetX, offsetY, mechInventory,
+        addEquipSlot(0, mechInventory, item -> item instanceof BasePartsItem.Head, false, true);
+        addEquipSlot(1, mechInventory, item -> item instanceof BasePartsItem.Body, false, true);
+        addEquipSlot(2, mechInventory, item -> item instanceof BasePartsItem.Arm, false, true);
+        addEquipSlot(3, mechInventory, item -> item instanceof BasePartsItem.Legs, false, true);
+        addEquipSlot(4, mechInventory, item -> item instanceof BasePartsItem.Generator, false, true);
+        addEquipSlot(5, mechInventory, item -> item instanceof BasePartsItem.Booster, false, true);
+        addEquipSlot(6, mechInventory, item -> item instanceof BasePartsItem.WeaponArm, false, true);
+        addEquipSlot(7, mechInventory, item -> item instanceof BasePartsItem.WeaponArm, false, true);
+        addEquipSlot(8, mechInventory, item -> item instanceof BasePartsItem.WeaponShoulder
+                || (isArmWeaponRackEnabled() && item instanceof BasePartsItem.WeaponArm), false, true);
+        addEquipSlot(9, mechInventory, item -> item instanceof BasePartsItem.WeaponShoulder
+                || (isArmWeaponRackEnabled() && item instanceof BasePartsItem.WeaponArm), false, true);
+        addEquipSlot(10, mechInventory,
                 item -> item instanceof BasePartsItem.Extension
-                        && areExtensionUnitsCompatible(item, mechInventory.getItem(11).getItem()), mode, false);
-        addSlotInternal(11, offsetX, offsetY, mechInventory,
+                        && areExtensionUnitsCompatible(item, mechInventory.getItem(11).getItem()), false, true);
+        addEquipSlot(11, mechInventory,
                 item -> item instanceof BasePartsItem.Extension
-                        && areExtensionUnitsCompatible(item, mechInventory.getItem(10).getItem()), mode, false);
+                        && areExtensionUnitsCompatible(item, mechInventory.getItem(10).getItem()), false, true);
 
-        int offsetAmmoX;
-        int offsetAmmoY;
+        addEquipSlot(12, mechInventory, item -> item instanceof BasePartsItem.Magazine, true, false);
+        addEquipSlot(13, mechInventory, item -> item instanceof BasePartsItem.Magazine, true, false);
+        addEquipSlot(14, mechInventory, item -> item instanceof BasePartsItem.Magazine, true, false);
+        addEquipSlot(15, mechInventory, item -> item instanceof BasePartsItem.Magazine, true, false);
+        addEquipSlot(16, mechInventory, item -> item instanceof BasePartsItem.Fuel, true, false);
+        addEquipSlot(17, mechInventory, item -> item instanceof RepairKitItem, false, false);
 
-        if (true) {
-            offsetAmmoX = 9;
-            offsetAmmoY = 197;
-        } else {
-            offsetAmmoX = 310 + 2;
-            offsetAmmoY = -23;
-        }
-
-        addSlotInternalAmmo(12, offsetAmmoX, offsetAmmoY, mechInventory, item->item instanceof BasePartsItem.Magazine, mode, true);
-        addSlotInternalAmmo(13, offsetAmmoX, offsetAmmoY, mechInventory, item->item instanceof BasePartsItem.Magazine, mode, true);
-        addSlotInternalAmmo(14, offsetAmmoX, offsetAmmoY, mechInventory, item->item instanceof BasePartsItem.Magazine, mode, true);
-        addSlotInternalAmmo(15, offsetAmmoX, offsetAmmoY, mechInventory, item->item instanceof BasePartsItem.Magazine, mode, true);
-        addSlotInternalAmmo(16, offsetAmmoX, offsetAmmoY, mechInventory, item->item instanceof BasePartsItem.Fuel, mode, true);
-        addSlotInternalAmmo(17, offsetAmmoX, offsetAmmoY, mechInventory, item->item instanceof RepairKitItem, mode, false);
+        int offsetX;
+        int offsetY;
 
         offsetX = 310 + 2;
         offsetY = 35 + 18;
@@ -171,32 +172,44 @@ public class MechWorkbenchMenu extends AbstractContainerMenu {
         this.accessor = consoleAccessor;
     }
 
-    private void addSlotInternal(int index, int offsetX, int offsetY, Container mechInventory, Predicate<Item> pred, int mode, boolean isModifiableOnViewMode) {
-            var pos = getItemPosition(index, offsetX, offsetY);
-        this.addSlot(new ViewOnlySlot(mechInventory, index, (int)pos.x, (int)pos.y, this));
-//        this.addSlot(new MechPartsCustomSlot(mechInventory, index, (int)pos.x, (int)pos.y, mode, isModifiableOnViewMode, false, pred));
-
+    private void addEquipSlot(int index, Container mechInventory, Predicate<Item> pred, boolean modifiableOnViewMode, boolean single) {
+        this.addSlot(new MechEquipSlot(mechInventory, index, equipSlotX(index), equipSlotY(index), pred, modifiableOnViewMode, single));
     }
 
-    protected static Vec2 getItemPosition(int slotNum, int offsetX, int offsetY) {
-        int col = slotNum % 6;
-        int row = slotNum / 6;
-
-        return new Vec2(offsetX + col * 18, offsetY + row * 18);
+    /** Whether the mech slot is one of the twelve part/weapon/extension slots. */
+    public static boolean isPartsSlot(int slotNum) {
+        return slotNum >= Pmvc01Entity.INV_PARTS_HEAD && slotNum <= Pmvc01Entity.INV_WEAPON_EXT2;
     }
 
-    private void addSlotInternalAmmo(int index, int offsetX, int offsetY, Container mechInventory, Predicate<Item> pred, int mode, boolean isModifiableOnViewMode) {
-        var pos = getItemPositionAmmo(index, offsetX, offsetY);
-        this.addSlot(new MechPartsCustomSlot(mechInventory, index, (int)pos.x, (int)pos.y, mode, isModifiableOnViewMode, true, pred));
+    public static boolean isMagazineSlot(int slotNum) {
+        return slotNum >= 12 && slotNum < 16;
     }
 
-    protected static Vec2 getItemPositionAmmo(int slotNum, int offsetX, int offsetY) {
-        int col = slotNum % 6;
-        int row = slotNum / 6;
-
-        return new Vec2(offsetX + col * 18, offsetY + row * 18);
+    /**
+     * The cell (0-5, row-major in two columns) of the block an equip slot sits in: frame parts, then weapons with
+     * their magazine in the same cell, then fuel and repair kit.
+     */
+    public static int equipCell(int slotNum) {
+        if (slotNum < 6) {
+            return slotNum;
+        } else if (slotNum < 12) {
+            return slotNum - 6;
+        } else if (slotNum < 16) {
+            return slotNum - 12;
+        }
+        return slotNum - 16;
     }
 
+    public static int equipSlotX(int slotNum) {
+        int x = EQUIP_X + 1 + (equipCell(slotNum) % 2) * EQUIP_COL_WIDTH;
+        // A magazine sits right next to the weapon it feeds.
+        return isMagazineSlot(slotNum) ? x + 18 : x;
+    }
+
+    public static int equipSlotY(int slotNum) {
+        int blockY = slotNum < 6 ? EQUIP_PARTS_Y : slotNum < 16 ? EQUIP_WEAPONS_Y : EQUIP_SUPPLY_Y;
+        return blockY + (equipCell(slotNum) / 2) * EQUIP_ROW_HEIGHT;
+    }
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
@@ -212,7 +225,10 @@ public class MechWorkbenchMenu extends AbstractContainerMenu {
         // Mech → Player
         // =========================
         if (index >= MECH_START && index < MECH_END) {
-            if (!this.quickMoveCircuitToMatchingSlot(stack) && !this.moveItemStackTo(stack, PLAYER_START, PLAYER_END, false)) {
+            if (this.quickEquipSwap(slot, stack)) {
+                return ItemStack.EMPTY;
+            }
+            if (!this.quickMoveCircuitToMatchingSlot(stack) && !this.quickEquip(stack) && !this.moveItemStackTo(stack, PLAYER_START, PLAYER_END, false)) {
                 return ItemStack.EMPTY;
             }
         }
@@ -221,14 +237,18 @@ public class MechWorkbenchMenu extends AbstractContainerMenu {
         // Player → Mech
         // =========================
         else if (index >= PLAYER_START && index < PLAYER_END) {
-            if (!this.quickMoveCircuitToMatchingSlot(stack) && !this.moveItemStackTo(stack, MECH_START, MECH_END, false)) {
+            if (this.quickEquipSwap(slot, stack)) {
+                return ItemStack.EMPTY;
+            }
+            if (!this.quickMoveCircuitToMatchingSlot(stack) && !this.quickEquip(stack) && !this.moveItemStackTo(stack, MECH_START, MECH_END, false)) {
                 return ItemStack.EMPTY;
             }
         }
 
         // パーツスロット
         else {
-            if (!this.moveItemStackTo(stack, PLAYER_START, PLAYER_END, false)) {
+            // Equip and circuit slots: back to the player, or to the cargo when the player has no room.
+            if (!this.moveItemStackTo(stack, PLAYER_START, PLAYER_END, false) && !this.moveItemStackTo(stack, MECH_START, MECH_END, false)) {
                 return ItemStack.EMPTY;
             }
         }
@@ -243,6 +263,67 @@ public class MechWorkbenchMenu extends AbstractContainerMenu {
         }
 
         return result;
+    }
+
+    /**
+     * Shift-click from the cargo or the player inventory: a part goes to the first free equip slot that takes it, a
+     * magazine to the magazine slot of a weapon that fires it, fuel and repair kits to their slot.
+     */
+    private boolean quickEquip(ItemStack stack) {
+        if (stack.getItem() instanceof BasePartsItem.Magazine mag) {
+            boolean moved = false;
+            for (int weaponIdx = Pmvc01Entity.INV_WEAPON_RIGHT_HAND; weaponIdx <= Pmvc01Entity.INV_WEAPON_LEFT_SHOULDER && !stack.isEmpty(); weaponIdx++) {
+                if (getSlot(weaponIdx).getItem().getItem() instanceof BasePartsItem.Weapon weapon && weapon.isMatchAmmo(mag)) {
+                    int ammoIdx = getAmmoSlotIdx(weaponIdx);
+                    moved |= this.moveItemStackTo(stack, ammoIdx, ammoIdx + 1, false);
+                }
+            }
+            return moved;
+        }
+
+        if (stack.getItem() instanceof BasePartsItem.Fuel || stack.getItem() instanceof RepairKitItem) {
+            return this.moveItemStackTo(stack, Pmvc01Entity.INV_FUEL, EQUIP_END, false);
+        }
+
+        for (int i = EQUIP_START; i <= Pmvc01Entity.INV_WEAPON_EXT2; i++) {
+            Slot target = getSlot(i);
+            if (!target.hasItem() && target.mayPlace(stack)) {
+                target.setByPlayer(stack.split(1));
+                target.setChanged();
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Shift-click on a frame part (head, body, arms, legs, generator, booster) while that slot is already taken:
+     * the two trade places, so replacing a part is a single click.
+     */
+    private boolean quickEquipSwap(Slot source, ItemStack stack) {
+        if (stack.getCount() != 1) {
+            return false;
+        }
+
+        for (int i = Pmvc01Entity.INV_PARTS_HEAD; i <= Pmvc01Entity.INV_PARTS_BOOSTER; i++) {
+            Slot target = getSlot(i);
+            if (!target.mayPlace(stack)) {
+                continue;
+            }
+            if (!target.hasItem()) {
+                return false;
+            }
+
+            ItemStack equipped = target.getItem();
+            target.setByPlayer(stack.copy());
+            source.setByPlayer(equipped);
+            target.setChanged();
+            source.setChanged();
+            return true;
+        }
+
+        return false;
     }
 
     private boolean quickMoveCircuitToMatchingSlot(ItemStack stack) {
@@ -448,29 +529,45 @@ public class MechWorkbenchMenu extends AbstractContainerMenu {
         }
     };
 
-    public static class ViewOnlySlot extends Slot {
-        MechWorkbenchMenu menu;
-        public ViewOnlySlot(Container container, int i, int j, int k, MechWorkbenchMenu menu) {
-            super(container, i, j, k);
-            this.menu = menu;
+    /**
+     * A slot of the equip panel. It reads the menu mode from the synced data slot, so the client predicts clicks
+     * the same way the server resolves them.
+     */
+    public class MechEquipSlot extends Slot {
+        private final Predicate<Item> p;
+        private final boolean modifiableOnViewMode;
+        private final boolean single;
+
+        public MechEquipSlot(Container container, int index, int x, int y, Predicate<Item> p, boolean modifiableOnViewMode, boolean single) {
+            super(container, index, x, y);
+            this.p = p;
+            this.modifiableOnViewMode = modifiableOnViewMode;
+            this.single = single;
         }
 
-        @Override
-        public boolean isActive() {
-//            return menu.getMode() == MODE_VIEW;
-
-            // @TODO ROAD UI
-            return false;
+        /** False while the menu is opened from the cockpit and this slot can only be looked at. */
+        public boolean isModifiable() {
+            return modifiableOnViewMode || getMode() == MODE_ASSEMBLE;
         }
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            return false;
+            return isModifiable() && p.test(stack.getItem());
         }
 
         @Override
         public boolean mayPickup(Player player) {
-            return false;
+            return isModifiable();
+        }
+
+        @Override
+        public int getMaxStackSize() {
+            return single ? 1 : super.getMaxStackSize();
+        }
+
+        @Override
+        public int getMaxStackSize(ItemStack stack) {
+            return single ? 1 : super.getMaxStackSize(stack);
         }
     }
 
@@ -599,6 +696,11 @@ public class MechWorkbenchMenu extends AbstractContainerMenu {
         Slot mechInvSlot = getSlot(mechSlotIdx);
         ItemStack equipped = mechInvSlot.getItem();
 
+        // Same rules as putting the item into the equip slot by hand (part type, extension pairing, view mode).
+        if (!mechInvSlot.mayPlace(source)) {
+            return false;
+        }
+
         // =====================================
         // Swap
         // =====================================
@@ -621,6 +723,10 @@ public class MechWorkbenchMenu extends AbstractContainerMenu {
         Slot slot = getSlot(mechSlot);
 
         if (!slot.hasItem()) {
+            return false;
+        }
+
+        if (slot instanceof MechEquipSlot equipSlot && !equipSlot.isModifiable()) {
             return false;
         }
 

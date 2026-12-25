@@ -116,6 +116,12 @@ public class UserInteractionManager {
 
         Map<Keys, KeyMapping> kbMap = new HashMap<>();
 
+        // Opens the mech menu while piloting. The vanilla inventory key does the same, but with default bindings it
+        // shares E with the right shoulder weapon, and while piloting a shared key goes to the mech key only.
+        KeyMapping menuKey = new KeyMapping("mech_menu", InputConstants.Type.KEYBOARD, InputConstants.KEY_I, CATEGORY);
+        KeyMappingHelper.registerKeyMapping(menuKey);
+        MechKeyPriority.register(menuKey);
+
         for (Keys key: Keys.values()) {
             if (key.hasKeyMapping()) {
                 KeyMapping kb = new KeyMapping(
@@ -134,6 +140,15 @@ public class UserInteractionManager {
             short keyPressStatus = 0;
             if (client.player != null) {
                 if (Utils.isRidingPomkotsControllable(client.player)) {
+                    boolean openMenu = false;
+                    while (menuKey.consumeClick()) {
+                        openMenu = true;
+                    }
+                    if (openMenu && client.gui.screen() == null) {
+                        // same request as the inventory key: the server opens the vehicle's own screen
+                        client.player.sendOpenInventory();
+                    }
+
                     for (Map.Entry<Keys, KeyMapping> entry : kbMap.entrySet()) {
                         if (entry.getKey() == Keys.LOCK || entry.getKey() == Keys.MODE) {
                             if (entry.getValue().consumeClick()) {
@@ -199,6 +214,8 @@ public class UserInteractionManager {
                     while (kbMap.get(Keys.LOCK).consumeClick()) {
                     }
                     while (kbMap.get(Keys.MODE).consumeClick()) {
+                    }
+                    while (menuKey.consumeClick()) {
                     }
                     targetLocker.clearLockTargets();
                     prevDriverInput = 0;
