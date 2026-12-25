@@ -17,6 +17,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.client.model.PomkotsCustomAnimations;
 import grcmcs.minecraft.mods.pomkotsmechs.client.model.Pmvc01EntityModel;
 import grcmcs.minecraft.mods.pomkotsmechs.client.model.parts.BasePartsItemModel;
 import grcmcs.minecraft.mods.pomkotsmechs.client.renderer.parts.BasePartsItemRenderer;
+import grcmcs.minecraft.mods.pomkotsmechs.client.renderer.parts.CustomPaintTextures;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.Pmb99Entity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.BasePartsItem;
@@ -81,9 +82,9 @@ public class Pmvc01EntityRenderer extends PomkotsGeoEntityRenderer<Pmvc01Entity,
     public void addRenderData(Pmvc01Entity animatable, Void relatedObject, LivingEntityRenderState renderState, float partialTick) {
         super.addRenderData(animatable, relatedObject, renderState, partialTick);
 
-        String color = BasePartsItemModel.BASE_COLORS.get(animatable.getTextureColor());
-        Identifier texture = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID,
-                "textures/entity/parts/" + color + ".png");
+        String color = BasePartsItemModel.getColorName(animatable.getTextureColor());
+        Identifier texture = CustomPaintTextures.forColor(Identifier.fromNamespaceAndPath(PomkotsMechs.MODID,
+                "textures/entity/parts/" + color + ".png"), animatable.getTextureColor());
         boolean hasDriver = animatable.getDrivingPassenger() != null;
 
         renderState.addGeckolibData(VISUALS, new Pmvc01Visuals(

@@ -4,6 +4,7 @@ import com.geckolib.model.GeoModel;
 import com.geckolib.renderer.base.GeoRenderState;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.geo.PomkotsGeoTickets;
+import grcmcs.minecraft.mods.pomkotsmechs.client.renderer.parts.CustomPaintTextures;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.BasePartsItem;
 import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
@@ -21,6 +22,31 @@ public abstract class BasePartsItemModel<T extends BasePartsItem> extends GeoMod
         for (int i = 0; i < BASE_COLORS.size(); i++) {
             COLOR_INDEX_MAP.put(BASE_COLORS.get(i), i);
         }
+    }
+
+    /** Set on a texture colour that is not a preset index but a free RGB value in the low 24 bits. */
+    public static final int CUSTOM_COLOR_FLAG = 0x1000000;
+
+    public static boolean isCustomColor(int textureColor) {
+        return (textureColor & CUSTOM_COLOR_FLAG) != 0;
+    }
+
+    public static int customColor(int rgb) {
+        return CUSTOM_COLOR_FLAG | (rgb & 0xFFFFFF);
+    }
+
+    /** True for a preset index or a custom RGB value; anything else must not reach the entity. */
+    public static boolean isValidTextureColor(int textureColor) {
+        return (textureColor >= 0 && textureColor < BASE_COLORS.size())
+                || (isCustomColor(textureColor) && (textureColor & ~(CUSTOM_COLOR_FLAG | 0xFFFFFF)) == 0);
+    }
+
+    /** Texture set for a texture colour: the preset's own, or the white one (repainted by CustomPaintTextures) for custom RGB. */
+    public static String getColorName(int textureColor) {
+        if (isCustomColor(textureColor)) {
+            return "white";
+        }
+        return textureColor >= 0 && textureColor < BASE_COLORS.size() ? BASE_COLORS.get(textureColor) : "gray";
     }
 
     public static int getColorIndex(String colorName) {
@@ -61,13 +87,11 @@ public abstract class BasePartsItemModel<T extends BasePartsItem> extends GeoMod
 
     public Identifier getTextureResource(T animatable) {
         if (animatable.getParentEntity() != null) {
-            String color = BASE_COLORS.get(animatable.getParentEntity().getTextureColor());
+            int textureColor = animatable.getParentEntity().getTextureColor();
+            Identifier texture = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, getTextureFolder() + getColorName(textureColor) + ".png");
 
-            if (color != null) {
-                return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, getTextureFolder() + color + ".png");
-            } else {
-                return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, getTextureFolder() + "gray.png");
-            }
+            // client-only class: only touched while rendering a custom-painted mech
+            return isCustomColor(textureColor) ? CustomPaintTextures.forColor(texture, textureColor) : texture;
         } else {
             return Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, getTextureFolder() + animatable.getDefaultColor() + ".png");
         }

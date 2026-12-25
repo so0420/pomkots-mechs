@@ -241,6 +241,22 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
 
     private boolean isDropdownOpen = false;
     private List<String> options = BasePartsItemModel.BASE_COLORS;
+
+    // ---- colour panel: preset swatches + free RGB sliders ----
+    private static final int COLOR_PANEL_W = 116;
+    private static final int COLOR_PANEL_H = 76;
+    private static final int COLOR_SWATCH = 10;
+    private static final int COLOR_SLIDER_X = 14;
+    private static final int COLOR_SLIDER_W = 72;
+    private static final int COLOR_SLIDER_Y = 20;
+    private static final int COLOR_SLIDER_STEP = 12;
+    /** Approximate paint colour of each preset texture set, for the swatches and as the sliders' starting point. */
+    private static final int[] PRESET_SWATCHES = {
+            0x8C8C8C, 0x4A4C50, 0xE4E4E0, 0xB23A32, 0x4F6A3C, 0x8DBB62, 0x3C5EA6, 0xD98230, 0x8A5A3C
+    };
+    private final int[] customRgb = {0x8C, 0x8C, 0x8C};
+    private int draggingColorSlider = -1;
+    private long lastColorSendMs = 0L;
     private String selectedOption = "Color";
 
     private boolean circuitInvActive = false;
@@ -363,6 +379,9 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
                         Component.literal(selectedOption),
                         btn -> {
                             isDropdownOpen = !isDropdownOpen;
+                            if (isDropdownOpen) {
+                                syncColorPanelFromMech();
+                            }
                         }
                 )
         );
@@ -714,7 +733,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
         }
 
         if (isDropdownOpen) {
-            renderDropdown(guiGraphics, mouseX, mouseY);
+            renderColorPanel(guiGraphics, mouseX, mouseY);
         }
     }
 
@@ -1574,27 +1593,32 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
 //        }
 
         if (isDropdownOpen) {
-            int x = this.leftPos + DROPDOWN_OFFSET_X;
-            int startY = this.topPos + DROPDOWN_OFFSET_Y + DROPDOWN_HEIGHT;
+            int px = colorPanelX();
+            int py = colorPanelY();
+            boolean onButton = textureColorButton.isMouseOver(mouseX, mouseY);
 
-            for (int i = 0; i < options.size(); i++) {
-                int y = startY + (i * DROPDOWN_HEIGHT);
-
-                if (mouseX >= x && mouseX <= x + DROPDOWN_WIDTH &&
-                        mouseY >= y && mouseY <= y + DROPDOWN_HEIGHT) {
-
-                    selectedOption = options.get(i);
+            if (mouseX >= px && mouseX < px + COLOR_PANEL_W && mouseY >= py && mouseY < py + COLOR_PANEL_H) {
+                int preset = presetSwatchAt(mouseX, mouseY);
+                if (preset >= 0) {
+                    customRgb[0] = PRESET_SWATCHES[preset] >> 16 & 0xFF;
+                    customRgb[1] = PRESET_SWATCHES[preset] >> 8 & 0xFF;
+                    customRgb[2] = PRESET_SWATCHES[preset] & 0xFF;
+                    selectedOption = options.get(preset);
                     textureColorButton.setMessage(Component.literal(selectedOption));
-
-                    sendTextureColor2Server(i);
-
-                    isDropdownOpen = false;
+                    sendTextureColor2Server(preset);
                     return true;
                 }
-            }
 
-            // 外クリックで閉じる
-            isDropdownOpen = false;
+                int slider = colorSliderAt(mouseX, mouseY);
+                if (slider >= 0) {
+                    draggingColorSlider = slider;
+                    updateColorSlider(mouseX, true);
+                }
+                return true;
+            } else if (!onButton) {
+                // click outside closes the panel
+                isDropdownOpen = false;
+            }
         }
 
         // =====================================================
@@ -1756,6 +1780,11 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
         double mouseX = event.x();
         double mouseY = event.y();
 
+        if (draggingColorSlider >= 0) {
+            updateColorSlider(mouseX, false);
+            return true;
+        }
+
         if (draggingModel) {
 
             float dx = (float)(mouseX - lastMouseX);
@@ -1790,6 +1819,11 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     ) {
 
         draggingModel = false;
+
+        if (draggingColorSlider >= 0) {
+            draggingColorSlider = -1;
+            sendCustomColor();
+        }
 
         return super.mouseReleased(
                 event
@@ -1921,29 +1955,130 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
         return modelAreaTop() + modelAreaHeight;
     }
 
-    private void renderDropdown(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-        g.pose().pushMatrix();
+    private int colorPanelX() {
+        return this.leftPos + DROPDOWN_OFFSET_X + DROPDOWN_WIDTH - COLOR_PANEL_W;
+    }
 
-        int x = this.leftPos + DROPDOWN_OFFSET_X;
-        int startY = this.topPos + DROPDOWN_OFFSET_Y + DROPDOWN_HEIGHT;
+    private int colorPanelY() {
+        return this.topPos + DROPDOWN_OFFSET_Y + DROPDOWN_HEIGHT + 1;
+    }
 
-        for (int i = 0; i < options.size(); i++) {
-            int y = startY + (i * DROPDOWN_HEIGHT);
+    private int customRgbValue() {
+        return customRgb[0] << 16 | customRgb[1] << 8 | customRgb[2];
+    }
 
-            boolean hovered =
-                    mouseX >= x && mouseX <= x + DROPDOWN_WIDTH &&
-                            mouseY >= y && mouseY <= y + DROPDOWN_HEIGHT;
+    /** Starts the sliders from the mech's current paint. */
+    private void syncColorPanelFromMech() {
+        if (mech == null) {
+            return;
+        }
+        int color = mech.getTextureColor();
+        int rgb;
+        if (BasePartsItemModel.isCustomColor(color)) {
+            rgb = color & 0xFFFFFF;
+        } else if (color >= 0 && color < PRESET_SWATCHES.length) {
+            rgb = PRESET_SWATCHES[color];
+        } else {
+            return;
+        }
+        customRgb[0] = rgb >> 16 & 0xFF;
+        customRgb[1] = rgb >> 8 & 0xFF;
+        customRgb[2] = rgb & 0xFF;
+    }
 
-            int bgColor = hovered ? 0xFF666666 : 0xFF000000;
+    private int presetSwatchAt(double mouseX, double mouseY) {
+        int y = colorPanelY() + 4;
+        if (mouseY < y || mouseY >= y + COLOR_SWATCH) {
+            return -1;
+        }
+        for (int i = 0; i < PRESET_SWATCHES.length; i++) {
+            int x = colorPanelX() + 4 + i * (COLOR_SWATCH + 2);
+            if (mouseX >= x && mouseX < x + COLOR_SWATCH) {
+                return i;
+            }
+        }
+        return -1;
+    }
 
-            // 背景
-            g.fill(x, y, x + DROPDOWN_WIDTH, y + DROPDOWN_HEIGHT, bgColor);
+    private int colorSliderAt(double mouseX, double mouseY) {
+        int x = colorPanelX() + COLOR_SLIDER_X;
+        if (mouseX < x - 2 || mouseX > x + COLOR_SLIDER_W + 2) {
+            return -1;
+        }
+        for (int i = 0; i < 3; i++) {
+            int y = colorPanelY() + COLOR_SLIDER_Y + i * COLOR_SLIDER_STEP;
+            if (mouseY >= y - 1 && mouseY < y + 9) {
+                return i;
+            }
+        }
+        return -1;
+    }
 
-            // テキスト
-            g.text(this.font, options.get(i), x + 3, y + 4, 0xFFFFFFFF, false);
+    private void updateColorSlider(double mouseX, boolean force) {
+        double t = (mouseX - (colorPanelX() + COLOR_SLIDER_X)) / (double) COLOR_SLIDER_W;
+        customRgb[draggingColorSlider] = Mth.clamp((int) Math.round(t * 255.0D), 0, 255);
+
+        // live preview on the model while dragging, without sending a packet for every pixel
+        long now = System.currentTimeMillis();
+        if (force || now - lastColorSendMs >= 80L) {
+            sendCustomColor();
+        }
+    }
+
+    private void sendCustomColor() {
+        lastColorSendMs = System.currentTimeMillis();
+        selectedOption = String.format("#%06X", customRgbValue());
+        textureColorButton.setMessage(Component.literal(selectedOption));
+        sendTextureColor2Server(BasePartsItemModel.customColor(customRgbValue()));
+    }
+
+    private void renderColorPanel(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        int px = colorPanelX();
+        int py = colorPanelY();
+
+        g.fill(px - 1, py - 1, px + COLOR_PANEL_W + 1, py + COLOR_PANEL_H + 1, 0xFF5A6068);
+        g.fill(px, py, px + COLOR_PANEL_W, py + COLOR_PANEL_H, 0xF0101418);
+
+        // presets (these keep their own texture sets, e.g. the rusty one)
+        int current = mech != null ? mech.getTextureColor() : -1;
+        for (int i = 0; i < PRESET_SWATCHES.length; i++) {
+            int x = px + 4 + i * (COLOR_SWATCH + 2);
+            int y = py + 4;
+            boolean hovered = presetSwatchAt(mouseX, mouseY) == i;
+            if (i == current || hovered) {
+                g.fill(x - 1, y - 1, x + COLOR_SWATCH + 1, y + COLOR_SWATCH + 1, i == current ? 0xFFFFFFFF : 0xFFAAAAAA);
+            }
+            g.fill(x, y, x + COLOR_SWATCH, y + COLOR_SWATCH, 0xFF000000 | PRESET_SWATCHES[i]);
         }
 
-        g.pose().popMatrix();
+        // R / G / B sliders
+        String[] labels = {"R", "G", "B"};
+        int[] labelColors = {0xFFFF6A5E, 0xFF6BE07A, 0xFF6AA8FF};
+        for (int i = 0; i < 3; i++) {
+            int x = px + COLOR_SLIDER_X;
+            int y = py + COLOR_SLIDER_Y + i * COLOR_SLIDER_STEP;
+            g.text(this.font, labels[i], px + 4, y, labelColors[i], false);
+
+            // gradient of what this channel would give with the other two kept
+            for (int s = 0; s < COLOR_SLIDER_W; s++) {
+                int v = s * 255 / (COLOR_SLIDER_W - 1);
+                int r = i == 0 ? v : customRgb[0];
+                int gr = i == 1 ? v : customRgb[1];
+                int b = i == 2 ? v : customRgb[2];
+                g.fill(x + s, y + 1, x + s + 1, y + 7, 0xFF000000 | r << 16 | gr << 8 | b);
+            }
+            int knob = x + customRgb[i] * (COLOR_SLIDER_W - 1) / 255;
+            g.fill(knob - 1, y - 1, knob + 2, y + 9, 0xFF000000);
+            g.fill(knob, y, knob + 1, y + 8, 0xFFFFFFFF);
+
+            g.text(this.font, String.valueOf(customRgb[i]), x + COLOR_SLIDER_W + 5, y, 0xFFFFFFFF, false);
+        }
+
+        // result
+        int ry = py + COLOR_SLIDER_Y + 3 * COLOR_SLIDER_STEP + 2;
+        g.fill(px + 4, ry - 1, px + 24, ry + 11, 0xFFFFFFFF);
+        g.fill(px + 5, ry, px + 23, ry + 10, 0xFF000000 | customRgbValue());
+        g.text(this.font, String.format("#%06X", customRgbValue()), px + 30, ry + 1, 0xFFFFFFFF, false);
     }
 
     @Override

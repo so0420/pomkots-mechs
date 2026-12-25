@@ -539,6 +539,11 @@ public class PomkotsMechs {
 	public static final RegistrySupplier<BlockEntityType<AssetAnchorBlockEntity>> ASSET_ANCHOR_BE = BLOCK_ENTITIES.register("asset_anchor_block_entity", () -> new BlockEntityType<>(AssetAnchorBlockEntity::new, Set.of(ASSET_ANCHOR.get())));
 
 
+	/** Mirrors BasePartsItemModel (client only): preset index 0-8, or 0x1000000 | RGB for a custom colour. */
+	private static boolean isValidTextureColor(int textureColor) {
+		return (textureColor >= 0 && textureColor < 9) || (textureColor & 0xFF000000) == 0x1000000;
+	}
+
 	// PARTICLES -------------------------------------------------------------------------------------------
 
 	public static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(MODID, Registries.PARTICLE_TYPE);
@@ -1892,7 +1897,7 @@ public class PomkotsMechs {
 			context.queue(() -> {
 				var entity = ((ServerLevel) context.getPlayer().level()).getEntity(targetEntityId);
 
-				if (entity instanceof Pmvc01Entity mech) {
+				if (entity instanceof Pmvc01Entity mech && isValidTextureColor(textureColor)) {
 					mech.setTextureColor(textureColor);
 				}
 			});
