@@ -76,7 +76,7 @@ public class ActionWeapon extends Action {
         if (isInAction()) {
             weapon.tickWeaponInAction(new WeaponMechInterface(this.owner, this), currentActionTick, this.isOnFire());
 
-            if (this.isOnFire() && getMotion() == Motion.PUNCH || getMotion() == Motion.SABER) {
+            if (this.isOnFire() && (getMotion() == Motion.PUNCH || getMotion() == Motion.PILE_BUNKER) || getMotion() == Motion.SABER) {
                 owner.setSuperBoost(false);
             }
 
@@ -138,8 +138,16 @@ public class ActionWeapon extends Action {
 
     public void fireAction() {
         if (motion.getType().equals(Motion.MotionType.CHARGE)) {
-            fireStartTick = currentActionTick;
+            fireStartTick = Math.max(currentActionTick, motion.getMinChargeTick());
+            if (motion.restartsCoolTimeOnFire()) {
+                currentCoolTime = maxCoolTime;
+            }
         }
+    }
+
+    /** CHARGE motions: true on the single tick where the charge ends and the release takes effect. */
+    public boolean isOnRelease() {
+        return motion.getType().equals(Motion.MotionType.CHARGE) && currentActionTick == fireStartTick;
     }
 
     public boolean isOnStart() {
@@ -167,7 +175,7 @@ public class ActionWeapon extends Action {
                 && (currentActionTick - fireStartTick) % motion.getInterval() == 0) {
             return true;
         } else if (motion.getType().equals(Motion.MotionType.CHARGE)) {
-            return currentActionTick == fireStartTick + 5;
+            return currentActionTick == fireStartTick + motion.getChargeFireDelay();
 
         } else {
             if (motion.getActualFireTick().contains(currentActionTick)) {
@@ -305,6 +313,10 @@ public class ActionWeapon extends Action {
 
         public boolean isCharging() {
             return action.isCharging();
+        }
+
+        public boolean isOnRelease() {
+            return action.isOnRelease();
         }
 
         public float[] getShootingAngle(Entity ent, boolean useTarget) {

@@ -30,6 +30,21 @@ public abstract class Motion {
 
     public abstract boolean concurrentAvailable();
 
+    /** CHARGE motions: ticks between releasing the key and the shot. */
+    public int getChargeFireDelay() {
+        return 5;
+    }
+
+    /** CHARGE motions: a release earlier than this many ticks is held back until the ready pose is reached. */
+    public int getMinChargeTick() {
+        return 0;
+    }
+
+    /** CHARGE motions: true to restart the cooldown at the release instead of counting it from the press. */
+    public boolean restartsCoolTimeOnFire() {
+        return false;
+    }
+
     public enum MotionType {
         ONE_SHOT,
         CONTINUOUS,
@@ -203,6 +218,48 @@ public abstract class Motion {
         @Override
         public boolean concurrentAvailable() {
             return false;
+        }
+    }.init();
+
+    /** Pile bunker: the arm stays drawn back while the key is held and strikes on release. */
+    public static Motion PILE_BUNKER = new Motion() {
+        public Motion init() {
+            maxActionTick = 19;
+            interval = -1;
+            actualFireTick = new HashSet<>();
+            actualFireTick.add(Integer.MAX_VALUE - maxActionTick - 1);
+
+            return this;
+        }
+
+        @Override
+        public MotionType getType() {
+            return MotionType.CHARGE;
+        }
+
+        @Override
+        public String getAnimationName(ActionWeapon act, String side) {
+            if (act.isCharging()) {
+                return "animation.pmv01.w_pile_ready_" + side;
+            } else {
+                return "animation.pmv01.w_pile_fire_" + side;
+            }
+        }
+
+        @Override
+        public boolean concurrentAvailable() {
+            return false;
+        }
+
+        @Override
+        public int getMinChargeTick() {
+            // the wind-up takes five ticks, so a tap still hits on tick ten like the old one-shot punch
+            return 5;
+        }
+
+        @Override
+        public boolean restartsCoolTimeOnFire() {
+            return true;
         }
     }.init();
 
@@ -457,24 +514,46 @@ public abstract class Motion {
         }
     }.init();
 
+    /**
+     * Shoulder grenade cannon (Biwa): holding the key shoulders the cannon and keeps it ready, releasing fires.
+     * maxActionTick is the length of the recoil animation played after the release.
+     */
     public static Motion GRENADE = new Motion() {
         public Motion init() {
-            maxActionTick = 14;
+            maxActionTick = 13;
             interval = -1;
             actualFireTick = new HashSet<>();
-            actualFireTick.add(4);
+            actualFireTick.add(Integer.MAX_VALUE - maxActionTick - 1);
 
             return this;
         }
 
         @Override
         public MotionType getType() {
-            return MotionType.ONE_SHOT;
+            return MotionType.CHARGE;
         }
 
         @Override
         public String getAnimationName(ActionWeapon act, String side) {
-            return "animation.pmv01.w_grenade_" + side;
+            if (act.isCharging()) {
+                return "animation.pmv01.w_grenade_ready_" + side;
+            }
+            return "animation.pmv01.w_grenade_fire_" + side;
+        }
+
+        @Override
+        public int getChargeFireDelay() {
+            return 2;
+        }
+
+        @Override
+        public int getMinChargeTick() {
+            return 3;
+        }
+
+        @Override
+        public boolean restartsCoolTimeOnFire() {
+            return true;
         }
 
         @Override

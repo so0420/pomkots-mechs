@@ -33,6 +33,12 @@ public class BiwaItem extends BasePartsItem.WeaponShoulder{
     public void tickWeaponInAction(ActionWeapon.WeaponMechInterface mechInterface, int tick, boolean isOnFire) {
         var world = mechInterface.getWorld();
 
+        // The barrel animation starts at the release so that its muzzle blast lines up with the shot two ticks later.
+        if (mechInterface.isOnRelease() && mechInterface.useWeaponMotion() && !world.isClientSide()
+                && mechInterface.getPlayer() != null && mechInterface.getItemStack() != null) {
+            triggerAnim(mechInterface.getPlayer(), GeoItem.getOrAssignId(mechInterface.getItemStack(), (ServerLevel) world), "Activation", "use");
+        }
+
         if (isOnFire) {
             if (!mechInterface.consumeAmmo(1)) {
                 return;
@@ -88,9 +94,7 @@ public class BiwaItem extends BasePartsItem.WeaponShoulder{
 
     @Override
     public void startUsing(ActionWeapon.WeaponMechInterface context) {
-        if (context.useWeaponMotion() && !context.getWorld().isClientSide() && context.getPlayer() != null && context.getItemStack() != null) {
-            triggerAnim(context.getPlayer(), GeoItem.getOrAssignId(context.getItemStack(), (ServerLevel) context.getWorld()), "Activation", "use");
-        }
+        // Pressing the key only shoulders the cannon; see tickWeaponInAction for the shot.
     }
 
     @Override

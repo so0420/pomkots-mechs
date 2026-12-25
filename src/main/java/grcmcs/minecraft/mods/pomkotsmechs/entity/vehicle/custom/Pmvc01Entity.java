@@ -2912,6 +2912,10 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                     .thenPlay(prefix + "shot_" + side)
                     .thenPlay(prefix + "close_" + side);
         }
+        if ((action.getMotion() == Motion.GRENADE || action.getMotion() == Motion.PILE_BUNKER) && action.isCharging()) {
+            // Keep the ready pose (cannon shouldered / arm drawn back) for as long as the key is held.
+            return RawAnimation.begin().thenPlayAndHold(action.getMotion().getAnimationName(action, side));
+        }
         return RawAnimation.begin().thenPlay(action.getMotion().getAnimationName(action, side));
     }
 
