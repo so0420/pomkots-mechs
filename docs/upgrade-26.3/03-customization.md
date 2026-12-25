@@ -69,8 +69,8 @@
   - 기대: 9종 모두 모델이 정상으로 보인다. gliderunit은 open/close 트리거 애니메이션을 재생한다. protosbunit 툴팁에는 enconsumepertick(Lv1 6 → Lv2 4)이 있다.
 - [ ] **I-14 확장 슬롯 동시 장착 제한** 🟢
   - 준비: EXT1에 hoverunit을 단 기체.
-  - 절차: EXT2 탭에서 flightunit, gliderunit, builderunit, railslider를 각각 장착해 본다.
-  - 기대: 서버 슬롯 판정(areExtensionUnitsCompatible)은 flight/hover/glider/builder 중 2개 조합을 막는다. 다만 작업대 카드 클릭 장착 경로(I-58)에서는 이 판정이 실행되지 않으므로 현재 동작을 기록한다(기준선 메모). railslider처럼 이 계열이 아닌 유닛은 함께 달 수 있다.
+  - 절차: 확장 2 슬롯에 flightunit, gliderunit, builderunit, railslider를 각각 넣어 본다.
+  - 기대: 서버 슬롯 판정(areExtensionUnitsCompatible)은 flight/hover/glider/builder 중 2개 조합을 막는다(막힌 조합은 슬롯에 들어가지 않고 커서에 남는다). railslider처럼 이 계열이 아닌 유닛은 함께 달 수 있다.
 - [ ] **I-15 탄창·연료 스택과 탄 수** 🟢
   - 준비: `/give` 로 `pm:magazinerifle`, `magazinemachinegun`, `magazinemissile`, `magazinemissilelarge`, `magazinegrenade`, `magazinegatling`, `magazineshotgun`, `pellet`, `repairkit` 을 각각 64개 받는다.
   - 절차: 인벤토리 스택 수와 툴팁을 확인한다.
@@ -85,8 +85,8 @@
   - 기대: 툴팁에 attack이 나오고, 미사일류는 maxmissilenum과 lockinterval이 추가된다. 무기 모델은 BasePartsItemRenderer.Weapon으로 그려진다. 모델이 빠진 무기가 없어야 한다.
 - [ ] **I-17 팔/어깨 슬롯 구분** 🟢
   - 준비: 메카 작업대 GUI(ASSEMBLE 모드)를 연다.
-  - 절차: 오른팔(R-Arm) 탭과 오른어깨(R-Shoulder) 탭의 후보 목록을 비교한다.
-  - 기대: 팔 탭에는 WeaponArm(shakuji, shinobazu, senzoku, kasumi, kagami, uguisu, mashu, tenpou, tsurugi, kagenobu, takao, jinba, amagi, daigomaru, shoutou, wada, gassan)만, 어깨 탭에는 WeaponShoulder(kutara, mitake, kintoki, biwa, suwa, kawasemi, nosuri, tsubame, mukudori, dodo)만 나온다. 예외로 arm_weapon_rack 회로가 있으면 어깨 탭에 팔 무기도 나온다(I-46).
+  - 절차: 팔 무기와 어깨 무기를 하나씩 집어 오른팔/오른어깨 슬롯에 각각 넣어 본다(집으면 넣을 수 있는 슬롯이 파랗게 강조된다).
+  - 기대: 팔 슬롯에는 WeaponArm(shakuji, shinobazu, senzoku, kasumi, kagami, uguisu, mashu, tenpou, tsurugi, kagenobu, takao, jinba, amagi, daigomaru, shoutou, wada, gassan, toya)만, 어깨 슬롯에는 WeaponShoulder(kutara, mitake, kintoki, biwa, suwa, kawasemi, nosuri, tsubame, mukudori, dodo)만 들어간다. 예외로 arm_weapon_rack 회로가 있으면 어깨 슬롯에 팔 무기도 들어간다(I-46).
 - [ ] **I-18 근접 무기는 비행 중 사용 불가** 🟢
   - 준비: flightunit을 단 기체에 tenpou를 장착한다.
   - 절차: 비행 모드에서 공격 키를 누른다.
@@ -205,8 +205,8 @@
   - 기대: 슈퍼부스트를 써도 에너지가 줄지 않는다.
 - [ ] **I-46 기능 효과: 팔 무기 랙** 🟡
   - 준비: arm_weapon_rack 스킬(Rare 이상 Utility) 회로를 장착한 기체.
-  - 절차: 어깨 탭을 연다.
-  - 기대: 어깨 탭 후보에 팔 무기도 나와 장착할 수 있다(ARM_WEAPON_RACK 동기화). 회로를 빼면 다시 어깨 무기만 나온다.
+  - 절차: 팔 무기를 집어 어깨 슬롯에 넣어 본다.
+  - 기대: 어깨 슬롯이 강조되고 팔 무기를 장착할 수 있다(ARM_WEAPON_RACK 동기화). 회로를 빼면 다시 어깨 무기만 들어간다.
 
 ## 파츠 작업대(Parts Workbench)
 - [ ] **I-47 설치, 파괴 불가, 스패너 회수** 🟡
@@ -253,16 +253,16 @@
   - 기대: 작업대 뒤 10×6×10 범위에서 기체를 찾아 GUI를 연다. 범위 밖이면 반응이 없다. 기체가 잠겨 있으면 FAIL이라 열리지 않는다.
 - [ ] **I-57 GUI 레이아웃과 3D 모델 조작** 🔴
   - 준비: I-56에서 연 GUI(탑승자 없음 → ASSEMBLE 모드).
-  - 절차: 위쪽 탭 6개(Head/Body/Arm/Legs/Generator/Booster)와 아래쪽 탭 6개(R/L-Arm, R/L-Shoulder, EXT1/2)를 누르고, 모델을 드래그한다.
-  - 기대: 탭 아이콘, 파츠 카드 목록, 스크롤바, 소모품 패널(탄약×4, 연료, 수리킷), 화물 4×9, 플레이어 인벤토리, Specs 패널이 겹치지 않게 그려진다. 모델은 드래그하면 회전한다. 배경 텍스처는 background_hangar.png이다.
-- [ ] **I-58 파츠 장착(카드 클릭)** 🔴
+  - 절차: 왼쪽 장착 패널을 보고, 빈 슬롯에 마우스를 올리고, 모델을 드래그한다. 언어를 English/日本語/한국어로 바꿔 다시 연다.
+  - 기대: (2026-12-26 개편) 왼쪽 패널에 "기체 부품"(머리·몸통·팔·다리·제너레이터·부스터), "무장"(오른팔·왼팔·오른어깨·왼어깨와 각 무기 옆 탄창 칸, 확장 1·2), "보급"(연료·수리 키트) 슬롯 18칸이 이름표와 함께 보인다. 빈 슬롯에는 흐린 아이콘이 있고 마우스를 올리면 무엇을 넣는 칸인지 툴팁이 나온다. 화물칸(주황 테두리) 4×9, 플레이어 인벤토리(하늘색 테두리), 성능 패널이 겹치지 않게 그려지고 글자는 모두 선택한 언어로 나온다. 탭·파츠 카드 목록·스크롤바는 없다. 모델은 드래그하면 회전한다. 배경 텍스처는 background_hangar.png이다.
+- [ ] **I-58 파츠 장착(슬롯에 넣기)** 🔴
   - 준비: 플레이어 인벤토리나 기체 화물칸에 denebhead를 둔다.
-  - 절차: Head 탭에서 denebhead 카드를 클릭한다.
-  - 기대: `mwbcp` 패킷(CMD_EQUIP)으로 원래 위치와 기체 슬롯 0이 서로 바뀐다(이미 장착된 파츠는 원래 위치로 감). 모델과 Specs가 바로 갱신된다. 장착된 카드는 선택 테두리로 표시된다.
-- [ ] **I-59 파츠 해제(빈 카드)** 🟡
+  - 절차: ① denebhead를 집어 머리 슬롯에 놓는다. ② 다른 머리 파츠를 쉬프트클릭한다. ③ 팔 무기, 탄창, 연료, 수리 키트, 확장 장비를 쉬프트클릭한다.
+  - 기대: ① 집는 동안 머리 슬롯만 파랗게 강조되고, 놓으면 장착된 파츠와 맞바뀐다(다른 종류의 슬롯에는 들어가지 않는다). ② 장착된 머리와 자리를 맞바꾼다. ③ 무기와 확장 장비는 맞는 빈 슬롯으로, 탄창은 그 탄을 쓰는 무기의 탄창 칸으로, 연료·수리 키트는 보급 칸으로 간다. 맞는 빈 칸이 없으면 화물칸 ↔ 인벤토리로 옮겨진다. 모델과 성능 수치가 바로 갱신된다.
+- [ ] **I-59 파츠 해제** 🟡
   - 준비: 파츠를 장착한 상태에서 플레이어 인벤토리에 빈칸 1개 이상.
-  - 절차: 목록 마지막의 빈 카드를 클릭한다.
-  - 기대: 장착된 파츠가 기체 화물칸(2행부터)이나 플레이어 인벤토리로 옮겨지고 슬롯이 빈다. 플레이어 인벤토리가 가득 차 있으면 클라이언트에서 막혀 아무 일도 없다.
+  - 절차: 장착 슬롯의 파츠를 집어 꺼내거나 쉬프트클릭한다.
+  - 기대: 파츠가 플레이어 인벤토리로(가득 차 있으면 기체 화물칸으로) 옮겨지고 슬롯이 빈다. 둘 다 가득 차 있으면 아무 일도 없다.
 - [ ] **I-60 Specs 계산(HP·에너지·중량)** 🟢
   - 준비: deneb 4부위 Lv1, shiga, narita를 장착하고 무기는 달지 않는다.
   - 절차: Specs 패널을 읽는다.
@@ -293,12 +293,12 @@
   - 기대: 탄약 4칸은 Magazine만, 연료 칸은 Fuel만, 수리킷 칸은 RepairKitItem만 받는다. 파츠 슬롯(0~11)은 숨겨져 있어 직접 클릭으로 다룰 수 없다(ViewOnlySlot).
 - [ ] **I-67 VIEW 모드(탑승 중)** 🟡
   - 준비: 기체에 탑승한 상태에서 데이터패드로 Mech 버튼을 눌러 연다(I-85). 또는 다른 플레이어가 탑승한 기체를 작업대로 연다.
-  - 절차: 파츠 카드를 클릭하고, 탄약/연료/수리킷 슬롯을 조작한다.
-  - 기대: 카드를 클릭해도 장착되지 않는다. 탄약과 연료는 넣고 뺄 수 있지만 수리킷 칸은 뺄 수 없다. 회로 칸은 조작할 수 없다. Auto Supply를 눌러도 수리킷은 채우지 않는다.
+  - 절차: 파츠·무기 슬롯을 클릭/쉬프트클릭하고, 탄약/연료/수리킷 슬롯을 조작한다.
+  - 기대: 제목이 "메카 보급"이다. 파츠·무기·확장·수리킷 슬롯은 어둡게 표시되고 넣거나 뺄 수 없다. 탄약과 연료는 넣고 뺄 수 있지만 수리킷 칸은 뺄 수 없다. 회로 칸은 조작할 수 없다. Auto Supply를 눌러도 수리킷은 채우지 않는다.
 - [ ] **I-68 쉬프트클릭 이동** 🟡
   - 준비: ASSEMBLE GUI.
   - 절차: 플레이어 인벤토리의 철과 회로를 쉬프트클릭하고, 기체 화물칸의 아이템도 쉬프트클릭한다.
-  - 기대: 일반 아이템은 플레이어 ↔ 화물칸으로 옮겨진다. 회로는 prefix가 맞는 빈 회로 칸으로 우선 이동한다. 소모품 칸에서 쉬프트클릭하면 플레이어 인벤토리로 간다.
+  - 기대: 일반 아이템은 플레이어 ↔ 화물칸으로 옮겨진다. 회로는 prefix가 맞는 빈 회로 칸으로 우선 이동한다. 장착 슬롯(파츠·무기·소모품)에서 쉬프트클릭하면 플레이어 인벤토리로 간다. 장착 가능한 아이템의 쉬프트클릭은 I-58 참고.
 - [ ] **I-69 메카 작업대 스패너 회수** 🟡
   - 준비: 설치한 메카 작업대와 스패너.
   - 절차: 스패너로 우클릭한다.
@@ -483,7 +483,7 @@
 - `PomkotsMechs.java:1791-1835` ccn/ctx/sgc(이름·색·키카드 발급)는 UUID만 받고 열린 메뉴나 잠금을 확인하지 않는다. 클라이언트를 조작하면 임의의 기체 키카드를 발급받을 수 있다.
 - `PomkotsMechs.java:1844-1846` 기체를 직접 열어 작업대 accessor가 null이어도 "Started mech repairing" 메시지가 나가지만 실제 수리는 일어나지 않는다.
 - `client/gui/MechWorkbenchMenu.java:633,760,852,967` 컨테이너 인덱스 상수 `CONTAINER_GENERAL_ITEM_START_INDEX(27)` 를 메뉴 슬롯 인덱스로 쓴다. 그래서 화물칸 1행(메뉴 슬롯 18~26)은 자동 보급·해제·자동 장전 대상에서 빠지고, 대상 범위에 플레이어 인벤토리와 회로 칸이 들어간다.
-- `client/gui/MechWorkbenchMenu.java:578-614` equipParts는 원본 아이템의 종류를 확인하지 않고 바꾼다(필터는 클라이언트 목록만 함). 확장 유닛 비행 계열 중복 제한도 카드 장착 경로에서는 실행되지 않는다.
+- `client/gui/MechWorkbenchMenu.java:578-614` equipParts(`mwbcp` 패킷)는 원본 아이템의 종류를 확인하지 않고 바꿨다. 2026-12-26: 화면은 이 패킷을 더 보내지 않고(슬롯 직접 조작), 서버 수신부는 남아 있지만 장착 슬롯과 같은 판정(종류, 확장 유닛 조합, VIEW 모드)을 통과해야 한다.
 - `client/gui/PartsWorkbenchScreen.java:664` 클릭 판정 listTop이 +48이고 렌더는 +45여서 3px 어긋난다.
 - `client/gui/PartsWorkbenchMenu` quickMoveStack이 EMPTY를 돌려줘 쉬프트클릭이 안 된다. MechSalvager, MechTrader, Pilot 메뉴도 마찬가지다.
 - `data/pomkotsmechs/parts.json` railslider의 level_param에 레시피 데이터가 들어가 있고 recipes가 없다. 발전기와 부스터는 레벨이 1단계뿐인데 강화 레시피가 5개다. kutara는 레시피에 청사진이 없다. gassan, coredrill, flightunit, circuitsoft/hardlock은 레시피가 없다.

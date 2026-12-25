@@ -80,9 +80,9 @@
 - [ ] **A-20 메뉴 10종 ↔ 스크린** 🔴
   - 절차: 각 메뉴를 여는 동작 수행 — mechworkbench/partsworkbench/mechsalvager 블록 우클릭, pomkots_radar·pomkots_datapad 사용, 메크 트레이더(`/summon pomkotsmechs:mech_trader`)·파일럿 구성(pilot_configurator_item), 아레나 접수원 우클릭, 아레나 결과.
   - 기대: 10개 MenuType(mechworkbench_gui, partsworkbench_gui, mechsalvager_gui, pomkots_radar_gui, mech_trader_gui, pilot_config_gui, pomkots_datapad_gui, pomkots_datapad_keycard_gui, arena_receptionist[extended], arena_result_menu[extended])이 각 Screen으로 열림. Fabric/Forge 모두 동일(Forge는 ClientModEvents에서 등록). 세부 GUI 동작은 GUI 담당 섹션.
-- [ ] **A-21 키바인딩 12개 + 바닐라 키 매핑** 🔴
-  - 절차: 옵션 → 조작 → 카테고리 "Pomkots-Bots" 확인. Pmvc01 탑승 후 각 키 입력.
-  - 기대: 12개 기본키 evasion=L, jump=B, weapon_arm_r=우클릭, weapon_arm_l=좌클릭, weapon_shld_r=E, weapon_shld_l=Q, lock=가운데 버튼, mode=Y, ext1=F, ext2=G, reload=R, repair=쉼표(,) (2026-12-25 변경). 이름·카테고리는 번역 키 없이 원문 그대로 표시. 탑승 중 WASD→이동 비트, 좌클릭→ARM_L, 우클릭→ARM_R, 점프→JUMP, 달리기→EVASION. LOCK/MODE는 consumeClick(1회성), 나머지는 누르는 동안. 상태가 바뀔 때만 `kpm` 전송.
+- [ ] **A-21 키바인딩 13개 + 바닐라 키 매핑** 🔴
+  - 절차: 옵션 → 조작 → 카테고리 "Pomkots-Bots"(한국어: "폼코츠 메카") 확인. Pmvc01 탑승 후 각 키 입력.
+  - 기대: 12개 기본키 evasion=L, jump=B, weapon_arm_r=우클릭, weapon_arm_l=좌클릭, weapon_shld_r=E, weapon_shld_l=Q, lock=가운데 버튼, mode=Y, ext1=F, ext2=G, reload=R, repair=쉼표(,) (2026-12-25 변경)와 기체 메뉴 mech_menu=I (2026-12-26 추가)로 13개. 키 이름은 en/ja/ko 언어 파일에 번역이 있다(2026-12-26 추가). mech_menu는 탑승 중 화면이 닫혀 있을 때만 기체 메뉴를 열고, 도보 중에는 아무 일도 하지 않는다. 탑승 중 WASD→이동 비트, 좌클릭→ARM_L, 우클릭→ARM_R, 점프→JUMP, 달리기→EVASION. LOCK/MODE는 consumeClick(1회성), 나머지는 누르는 동안. 상태가 바뀔 때만 `kpm` 전송.
 - [ ] **A-22 C2S 패킷 수신기 24종** 🔴
   - 절차: 아래 C2S 표의 "유발 동작"을 수행.
   - 기대: 서버 측 효과 발생, 서버 로그에 디코드 예외 없음. 메뉴 종속 패킷은 해당 메뉴가 열려 있을 때만 반영.
@@ -399,8 +399,8 @@
   - 절차: `/place template pomkotsmechs:quarry_bulldozer_e ~ ~ ~`, `/place template pomkotsmechs:quarry_cargo_a ~10 ~ ~`.
   - 기대: 구조물 배치 성공(DataFixer 경고 없이).
 - [ ] **A-90 언어 파일 en_us/ja_jp** 🟢
-  - 절차: 언어를 English(US) / 日本語로 바꿔 아이템·설정·발전과제·미션 텍스트 확인.
-  - 기대: 크리에이티브 탭 이름 6종, 설정 항목명(`text.autoconfig.pomkotsmechs.*`) 번역 표시. en_us 538키 / ja_jp 785키 — 영어에서는 미션 관련 249키가 원문 키로 표시됨(현재 동작). en 전용 2키(pomkots_spanner 등).
+  - 절차: 언어를 English(US) / 日本語 / 한국어로 바꿔 아이템·설정·발전과제·미션 텍스트 확인.
+  - 기대: 크리에이티브 탭 이름 6종, 설정 항목명(`text.autoconfig.pomkotsmechs.*`) 번역 표시. en_us 618키 / ja_jp 865키 / ko_kr 867키(2026-12-26 추가, en과 ja의 합집합) — 영어에서는 미션 관련 249키가 원문 키로 표시됨(현재 동작). en 전용 2키(pomkots_spanner 등).
 - [ ] **A-91 샘플 정의(pomkots_missions/cutscenes/radio)** 🟡
   - 절차: A-55 미션 1회 완주.
   - 기대: radio(speaker 번역키, player_model 초상 efe 스킨, 60틱) → cutscene orbit → 140틱 성공 연출이 순서대로 동작. 서버 리소스로 시드가 제공되지 않으면 initialize 실패 로그 `Bundled definition seeds were not available`.
