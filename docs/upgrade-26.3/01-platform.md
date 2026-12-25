@@ -82,7 +82,7 @@
   - 기대: 10개 MenuType(mechworkbench_gui, partsworkbench_gui, mechsalvager_gui, pomkots_radar_gui, mech_trader_gui, pilot_config_gui, pomkots_datapad_gui, pomkots_datapad_keycard_gui, arena_receptionist[extended], arena_result_menu[extended])이 각 Screen으로 열림. Fabric/Forge 모두 동일(Forge는 ClientModEvents에서 등록). 세부 GUI 동작은 GUI 담당 섹션.
 - [ ] **A-21 키바인딩 12개 + 바닐라 키 매핑** 🔴
   - 절차: 옵션 → 조작 → 카테고리 "Pomkots-Bots" 확인. Pmvc01 탑승 후 각 키 입력.
-  - 기대: 12개 기본키 evasion=L, jump=B, weapon_arm_r=J, weapon_arm_l=K, weapon_shld_r=P, weapon_shld_l=O, lock=U, mode=Y, ext1=N, ext2=M, reload=H, repair=쉼표(,). 이름·카테고리는 번역 키 없이 원문 그대로 표시. 탑승 중 WASD→이동 비트, 좌클릭→ARM_L, 우클릭→ARM_R, 점프→JUMP, 달리기→EVASION. LOCK/MODE는 consumeClick(1회성), 나머지는 누르는 동안. 상태가 바뀔 때만 `kpm` 전송.
+  - 기대: 12개 기본키 evasion=L, jump=B, weapon_arm_r=우클릭, weapon_arm_l=좌클릭, weapon_shld_r=E, weapon_shld_l=Q, lock=가운데 버튼, mode=Y, ext1=F, ext2=G, reload=R, repair=쉼표(,) (2026-12-25 변경). 이름·카테고리는 번역 키 없이 원문 그대로 표시. 탑승 중 WASD→이동 비트, 좌클릭→ARM_L, 우클릭→ARM_R, 점프→JUMP, 달리기→EVASION. LOCK/MODE는 consumeClick(1회성), 나머지는 누르는 동안. 상태가 바뀔 때만 `kpm` 전송.
 - [ ] **A-22 C2S 패킷 수신기 24종** 🔴
   - 절차: 아래 C2S 표의 "유발 동작"을 수행.
   - 기대: 서버 측 효과 발생, 서버 로그에 디코드 예외 없음. 메뉴 종속 패킷은 해당 메뉴가 열려 있을 때만 반영.

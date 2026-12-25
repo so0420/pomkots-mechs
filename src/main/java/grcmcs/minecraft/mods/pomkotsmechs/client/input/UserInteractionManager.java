@@ -23,6 +23,9 @@ import java.util.Arrays;
 public class UserInteractionManager {
     public static final Logger LOGGER = LoggerFactory.getLogger(PomkotsMechs.MODID);
 
+    /** Marks a default binding in {@link Keys} as a mouse button. */
+    private static final boolean MOUSE = true;
+
     public enum Keys {
         // キーバインドに登録したくないやつは仮にDELETEキーにマップしとく（もっとかっこいい方法考える）
         FORWARD            ((short)0b0000000000000001, InputConstants.KEY_DELETE, "none"),
@@ -31,27 +34,46 @@ public class UserInteractionManager {
         RIGHT              ((short)0b0000000000001000, InputConstants.KEY_DELETE, "none"),
         EVASION            ((short)0b0000000000010000, InputConstants.KEY_L, "evasion"),
         JUMP               ((short)0b0000000000100000, InputConstants.KEY_B, "jump"),
-        WEAPON_ARM_R       ((short)0b0000000001000000, InputConstants.KEY_J, "weapon_arm_r"),
-        WEAPON_ARM_L       ((short)0b0000000010000000, InputConstants.KEY_K, "weapon_arm_l"),
-//        WEAPON_ARM_R       ((short)0b0000000001000000, InputConstants.MOUSE_BUTTON_RIGHT, "weapon_arm_r"),
-//        WEAPON_ARM_L       ((short)0b0000000010000000, InputConstants.MOUSE_BUTTON_LEFT, "weapon_arm_l"),
-        WEAPON_SHOULDER_R  ((short)0b0000000100000000, InputConstants.KEY_P, "weapon_shld_r"),
-        WEAPON_SHOULDER_L  ((short)0b0000001000000000, InputConstants.KEY_O, "weapon_shld_l"),
-        LOCK               ((short)0b0000010000000000, InputConstants.KEY_U, "lock"),
+        // Defaults follow the usual mech-action layout: arm weapons on the mouse buttons, shoulders on Q/E. They share
+        // keys with vanilla bindings (attack, use, pick block, drop, inventory, swap offhand, quick actions); while
+        // piloting, MechKeyPriority gives the press to the mech key only.
+        WEAPON_ARM_R       ((short)0b0000000001000000, MOUSE, InputConstants.MOUSE_BUTTON_RIGHT, "weapon_arm_r"),
+        WEAPON_ARM_L       ((short)0b0000000010000000, MOUSE, InputConstants.MOUSE_BUTTON_LEFT, "weapon_arm_l"),
+        WEAPON_SHOULDER_R  ((short)0b0000000100000000, InputConstants.KEY_E, "weapon_shld_r"),
+        WEAPON_SHOULDER_L  ((short)0b0000001000000000, InputConstants.KEY_Q, "weapon_shld_l"),
+        LOCK               ((short)0b0000010000000000, MOUSE, InputConstants.MOUSE_BUTTON_MIDDLE, "lock"),
         MODE               ((short)0b0000100000000000, InputConstants.KEY_Y, "mode"),
-        EXT1               ((short)0b0001000000000000, InputConstants.KEY_N, "ext1"),
-        EXT2               ((short)0b0010000000000000, InputConstants.KEY_M, "ext2"),
-        RELOAD             ((short)0b0100000000000000, InputConstants.KEY_H, "reload"),
+        EXT1               ((short)0b0001000000000000, InputConstants.KEY_F, "ext1"),
+        EXT2               ((short)0b0010000000000000, InputConstants.KEY_G, "ext2"),
+        RELOAD             ((short)0b0100000000000000, InputConstants.KEY_R, "reload"),
         REPAIR             ((short)0b1000000000000000, InputConstants.KEY_COMMA, "repair");
 
         private final short keyID;
+        private final boolean mouse;
         private final int id;
         private final String confName;
 
         Keys(final short keyID, final int id, final String confName) {
+            this(keyID, false, id, confName);
+        }
+
+        // The dedicated server loads this enum for the key bit masks, so it must not touch client classes: the
+        // InputConstants ints are inlined constants, but InputConstants.Type would be a class load (server crash).
+        Keys(final short keyID, final boolean mouse, final int id, final String confName) {
             this.keyID = keyID;
+            this.mouse = mouse;
             this.id = id;
             this.confName = confName;
+        }
+
+        /** False for the movement entries, which have no key mapping of their own (DELETE placeholder). */
+        public boolean hasKeyMapping() {
+            return this.mouse || this.id != InputConstants.KEY_DELETE;
+        }
+
+        /** True when the default binding is a mouse button, false for a keyboard key. */
+        public boolean isMouse() {
+            return this.mouse;
         }
 
         public short getKeyID() {
@@ -95,10 +117,10 @@ public class UserInteractionManager {
         Map<Keys, KeyMapping> kbMap = new HashMap<>();
 
         for (Keys key: Keys.values()) {
-            if (key.getId() != InputConstants.KEY_DELETE) {
+            if (key.hasKeyMapping()) {
                 KeyMapping kb = new KeyMapping(
                     key.getConfName(),
-                    InputConstants.Type.KEYBOARD,
+                    key.isMouse() ? InputConstants.Type.MOUSE : InputConstants.Type.KEYBOARD,
                     key.getId(),
                     CATEGORY);
                 kbMap.put(key, kb);
@@ -172,6 +194,12 @@ public class UserInteractionManager {
                         sendAimPitchIfNeeded(mech);
                     }
                 } else {
+                    // LOCK and MODE act on clicks. Clicks made on foot (the default lock key is the pick-block button)
+                    // must not pile up and fire as soon as the player boards.
+                    while (kbMap.get(Keys.LOCK).consumeClick()) {
+                    }
+                    while (kbMap.get(Keys.MODE).consumeClick()) {
+                    }
                     targetLocker.clearLockTargets();
                     prevDriverInput = 0;
                     prevFlightEvasionDirection = 0;
