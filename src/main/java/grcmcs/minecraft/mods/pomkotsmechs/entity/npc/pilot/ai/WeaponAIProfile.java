@@ -5,6 +5,8 @@ import grcmcs.minecraft.mods.pomkotsmechs.items.parts.BasePartsItem;
 public record WeaponAIProfile(
         float minRange,
         float maxRange,
+        /** Farthest distance at which the pilot pulls the trigger. */
+        float maxFireRange,
 
         boolean burstFire,
         int burstDuration,
@@ -12,6 +14,11 @@ public record WeaponAIProfile(
         int minFireDelay,
         int maxFireDelay
 ) {
+    /** The usual profile: fires out to twice the range the pilot tries to keep. */
+    public WeaponAIProfile(float minRange, float maxRange, boolean burstFire, int burstDuration, int minFireDelay, int maxFireDelay) {
+        this(minRange, maxRange, maxRange * 2.0F, burstFire, burstDuration, minFireDelay, maxFireDelay);
+    }
+
     public static WeaponAIProfile getProfile(
             BasePartsItem.WeaponCategory category,
             MechAutoController.CombatStyle style,

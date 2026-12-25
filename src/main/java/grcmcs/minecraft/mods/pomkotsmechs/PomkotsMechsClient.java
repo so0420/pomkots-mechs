@@ -427,6 +427,7 @@ public class PomkotsMechsClient {
 		keyPressManager.registerClient();
 
 		ParticleProviderRegistry.getInstance().register(PomkotsMechs.FIRE.get(), FireParticle.Provider::new);
+		ParticleProviderRegistry.getInstance().register(PomkotsMechs.FLAME_JET.get(), FlameJetParticle.Provider::new);
 		ParticleProviderRegistry.getInstance().register(PomkotsMechs.MISSILE_SMOKE.get(), MissileSmokeParticle.Provider::new);
 		ParticleProviderRegistry.getInstance().register(PomkotsMechs.EXPLOSION_CORE.get(), ExplosionCore.Provider::new);
 		ParticleProviderRegistry.getInstance().register(PomkotsMechs.SPARK.get(), SparkParticle.Provider::new);

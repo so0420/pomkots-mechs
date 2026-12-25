@@ -727,6 +727,25 @@
         {"pomkotsmechs:p_titanium_ingot": 32, "minecraft:iron_ingot": 32, "minecraft:coal": 32, "minecraft:redstone": 32, "pomkotsmechs:materials/heavy_mech_mgun_fragment": 4, "pomkotsmechs:materials/heavy_mech_circuit_board": 2, "pomkotsmechs:materials/heavy_mech_high_torque_actuator": 4}
       ]
     },
+    "toya": {
+      "type": "weapon",
+      "description": "Flamethrower on arm (uses energy)",
+      "weight": 500,
+      "level_param": [
+        {"damage": 5},
+        {"damage": 6},
+        {"damage": 7},
+        {"damage": 8},
+        {"damage": 9}
+      ],
+      "recipes": [
+        {"pomkotsmechs:blue_print_toya": 1, "pomkotsmechs:p_titanium_ingot": 32, "minecraft:iron_ingot": 32, "minecraft:blaze_powder": 16, "minecraft:redstone": 32, "pomkotsmechs:materials/heavy_mech_mgun_fragment": 4, "pomkotsmechs:materials/heavy_mech_circuit_board": 2, "pomkotsmechs:materials/heavy_mech_high_torque_actuator": 4},
+        {"pomkotsmechs:p_titanium_ingot": 8, "minecraft:iron_ingot": 8, "minecraft:blaze_powder": 4, "minecraft:redstone": 8},
+        {"pomkotsmechs:p_titanium_ingot": 16, "minecraft:iron_ingot": 16, "minecraft:blaze_powder": 8, "minecraft:redstone": 16},
+        {"pomkotsmechs:p_titanium_ingot": 24, "minecraft:iron_ingot": 24, "minecraft:blaze_powder": 12, "minecraft:redstone": 24},
+        {"pomkotsmechs:p_titanium_ingot": 32, "minecraft:iron_ingot": 32, "minecraft:blaze_powder": 16, "minecraft:redstone": 32, "pomkotsmechs:materials/heavy_mech_mgun_fragment": 4, "pomkotsmechs:materials/heavy_mech_circuit_board": 2, "pomkotsmechs:materials/heavy_mech_high_torque_actuator": 4}
+      ]
+    },
     "kagami": {
       "type": "weapon",
       "description": "Large grenade on arm",

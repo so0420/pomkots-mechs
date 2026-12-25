@@ -209,7 +209,7 @@ public class MechAutoController {
 
         var category = weapon.getWeaponCategory();
 
-        return WeaponAIProfile.getProfile(category, combatStyle, rank);
+        return weapon.adjustAIProfile(WeaponAIProfile.getProfile(category, combatStyle, rank));
     }
 
     private float calculatePreferredCombatDistance() {
@@ -1488,7 +1488,7 @@ public class MechAutoController {
             return;
         }
 
-        if (distance > profile.maxRange() * 2.0F) {
+        if (distance > profile.maxFireRange()) {
             return;
         }
 

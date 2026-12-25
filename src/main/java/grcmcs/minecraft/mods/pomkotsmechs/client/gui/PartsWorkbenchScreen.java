@@ -132,6 +132,7 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
         this.registerParts(PomkotsMechs.SHINOBAZU_WEAPON);
         this.registerParts(PomkotsMechs.SENZOKU_WEAPON);
         this.registerParts(PomkotsMechs.KASUMI_WEAPON);
+        this.registerParts(PomkotsMechs.TOYA_WEAPON);
         this.registerParts(PomkotsMechs.KAGAMI_WEAPON);
         this.registerParts(PomkotsMechs.UGUISU_WEAPON);
         this.registerParts(PomkotsMechs.MASHU_WEAPON);

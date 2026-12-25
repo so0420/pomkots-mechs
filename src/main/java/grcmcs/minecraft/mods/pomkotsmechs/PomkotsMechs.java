@@ -544,6 +544,7 @@ public class PomkotsMechs {
 	public static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(MODID, Registries.PARTICLE_TYPE);
 
 	public static final RegistrySupplier<SimpleParticleType> FIRE = PARTICLES.register("fire", () -> new PomkotsSimpleParticleType(false));
+	public static final RegistrySupplier<SimpleParticleType> FLAME_JET = PARTICLES.register("flame_jet", () -> new PomkotsSimpleParticleType(false));
 	public static final RegistrySupplier<SimpleParticleType> MISSILE_SMOKE = PARTICLES.register("missilesmoke", () -> new PomkotsSimpleParticleType(false));
 	public static final RegistrySupplier<SimpleParticleType> EXPLOSION_CORE = PARTICLES.register("explosioncore", () -> new PomkotsSimpleParticleType(false));
 	public static final RegistrySupplier<SimpleParticleType> SPARK = PARTICLES.register("spark", () -> new PomkotsSimpleParticleType(false));
@@ -733,6 +734,7 @@ public class PomkotsMechs {
 	public static final RegistrySupplier<Item> SENZOKU_WEAPON = ITEMS.register("senzoku", () -> new SenzokuItem(new Item.Properties().stacksTo(1)));
 
 	public static final RegistrySupplier<Item> KASUMI_WEAPON = ITEMS.register("kasumi", () -> new KasumiItem(new Item.Properties().stacksTo(1)));
+	public static final RegistrySupplier<Item> TOYA_WEAPON = ITEMS.register("toya", () -> new ToyaItem(new Item.Properties().stacksTo(1)));
 
 	public static final RegistrySupplier<Item> BIWA_WEAPON = ITEMS.register("biwa", () -> new BiwaItem(new Item.Properties().stacksTo(1)));
 
@@ -1010,6 +1012,7 @@ public class PomkotsMechs {
 								output.accept(new ItemStack(SHINOBAZU_WEAPON.get()));
 								output.accept(new ItemStack(SENZOKU_WEAPON.get()));
 								output.accept(new ItemStack(KASUMI_WEAPON.get()));
+								output.accept(new ItemStack(TOYA_WEAPON.get()));
 								output.accept(new ItemStack(KAGAMI_WEAPON.get()));
 								output.accept(new ItemStack(UGUISU_WEAPON.get()));
 								output.accept(new ItemStack(MASHU_WEAPON.get()));
@@ -1094,6 +1097,7 @@ public class PomkotsMechs {
 	public static final RegistrySupplier<Item> BLUE_PRINT_SHINOBAZU = ITEMS.register("blue_print_shinobazu", () -> new BluePrintItem(new Item.Properties().stacksTo(1)));
 	public static final RegistrySupplier<Item> BLUE_PRINT_SENZOKU = ITEMS.register("blue_print_senzoku", () -> new BluePrintItem(new Item.Properties().stacksTo(1)));
 	public static final RegistrySupplier<Item> BLUE_PRINT_KASUMI = ITEMS.register("blue_print_kasumi", () -> new BluePrintItem(new Item.Properties().stacksTo(1)));
+	public static final RegistrySupplier<Item> BLUE_PRINT_TOYA = ITEMS.register("blue_print_toya", () -> new BluePrintItem(new Item.Properties().stacksTo(1)));
 	public static final RegistrySupplier<Item> BLUE_PRINT_KAGAMI = ITEMS.register("blue_print_kagami", () -> new BluePrintItem(new Item.Properties().stacksTo(1)));
 	public static final RegistrySupplier<Item> BLUE_PRINT_UGUISU = ITEMS.register("blue_print_uguisu", () -> new BluePrintItem(new Item.Properties().stacksTo(1)));
 	public static final RegistrySupplier<Item> BLUE_PRINT_MASHU = ITEMS.register("blue_print_mashu", () -> new BluePrintItem(new Item.Properties().stacksTo(1)));
@@ -1191,6 +1195,7 @@ public class PomkotsMechs {
 								output.accept(new ItemStack(BLUE_PRINT_SHINOBAZU.get()));
 								output.accept(new ItemStack(BLUE_PRINT_SENZOKU.get()));
 								output.accept(new ItemStack(BLUE_PRINT_KASUMI.get()));
+								output.accept(new ItemStack(BLUE_PRINT_TOYA.get()));
 								output.accept(new ItemStack(BLUE_PRINT_KAGAMI.get()));
 								output.accept(new ItemStack(BLUE_PRINT_UGUISU.get()));
 								output.accept(new ItemStack(BLUE_PRINT_MASHU.get()));

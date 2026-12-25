@@ -1,6 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.items.parts;
 
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
+import grcmcs.minecraft.mods.pomkotsmechs.entity.npc.pilot.ai.WeaponAIProfile;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom.PomkotsCustomThrowableProjectile;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.equipment.action.custom.ActionWeapon;
@@ -577,6 +578,11 @@ public abstract class BasePartsItem extends Item implements GeoItem {
 
         public boolean isSoftLockEnabled() {
             return false;
+        }
+
+        /** AI pilots: lets a weapon that does not fit its category's fire pattern replace the category profile. */
+        public WeaponAIProfile adjustAIProfile(WeaponAIProfile categoryProfile) {
+            return categoryProfile;
         }
 
         public void tickWeaponInAction(ActionWeapon.WeaponMechInterface context, int tick, boolean isOnFire) {

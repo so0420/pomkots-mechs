@@ -1,0 +1,9 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "pomkotsmechs:item/toya",
+    "model": {
+      "type": "geckolib:geckolib"
+    }
+  }
+}
