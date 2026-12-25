@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.input;
 
+import grcmcs.minecraft.mods.pomkotsmechs.compat.LeawindCompat;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.vertex.PoseStack;
 import grcmcs.minecraft.mods.pomkotsmechs.platform.NetworkManager;
@@ -444,6 +445,13 @@ public class TargetLocker {
 
                 double xRot = Mth.wrapDegrees(player.getXRot());
                 double yRot = Mth.wrapDegrees(player.getYRot());
+                // FIX(26.3): Leawind's Third Person 3.x turns its own camera instead of the player on player.turn(), so
+                // the delta has to be measured from the camera; measured from the player it overshot and the view jumped.
+                float[] cameraRotation = LeawindCompat.cameraRotation();
+                if (cameraRotation != null) {
+                    yRot = Mth.wrapDegrees(cameraRotation[0]);
+                    xRot = Mth.wrapDegrees(cameraRotation[1]);
+                }
 
                 double toTurnX = Mth.wrapDegrees(yRot - angleX);
                 double toTurnY = Mth.wrapDegrees(xRot + angleY);

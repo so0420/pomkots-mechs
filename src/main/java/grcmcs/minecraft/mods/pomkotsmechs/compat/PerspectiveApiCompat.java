@@ -90,4 +90,9 @@ public final class PerspectiveApiCompat {
         }
     }
 
+    /** True while Leawind's Third Person is the current perspective. Only call when Perspective API is loaded. */
+    public static boolean isLeawindCurrent() {
+        Perspective current = PerspectiveAPI.getCurrent();
+        return current != null && LEAWIND_THIRD_PERSON.equals(current.info().id());
+    }
 }

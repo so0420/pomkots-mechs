@@ -1,0 +1,12 @@
+{
+  "required": false,
+  "package": "grcmcs.minecraft.mods.pomkotsmechs.mixin.compat",
+  "compatibilityLevel": "JAVA_25",
+  "minVersion": "0.8",
+  "client": [
+    "LeawindPlayerRotationStrategyMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

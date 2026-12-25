@@ -26,7 +26,8 @@
     ]
   },
   "mixins": [
-    "pomkotsmechs.mixins.json"
+    "pomkotsmechs.mixins.json",
+    "pomkotsmechs.leawind.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=0.19.5",
