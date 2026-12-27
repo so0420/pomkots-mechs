@@ -57,3 +57,5 @@ hs_err_pid*
 replay_pid*
 
 specs
+# build.sh / build.bat 이 내려받는 JDK
+.jdk/
