@@ -123,7 +123,7 @@ public class Pmv01Entity extends PomkotsVehicleBase {
     }
 
     private void fireHummer(Level world) {
-        if (!world.isClientSide()) {
+        if (!world.isClientSide() && isBlockDestructionEnabled()) {
             BlockPos curBP = this.blockPosition();
             Vec3 vec = new Vec3(0, 0, 5);
             vec = vec.yRot((float) Math.toRadians((-1.0) * this.getYRot()));
@@ -146,7 +146,7 @@ public class Pmv01Entity extends PomkotsVehicleBase {
     }
 
     private void fireScop(Level world) {
-        if (!world.isClientSide()) {
+        if (!world.isClientSide() && isBlockDestructionEnabled()) {
             BlockPos curBP = this.blockPosition();
             Vec3 vec = new Vec3(0, 0, 8);
             vec = vec.yRot((float) Math.toRadians((-1.0) * this.getYRot()));

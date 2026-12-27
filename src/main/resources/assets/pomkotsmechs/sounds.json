@@ -112,6 +112,22 @@
       "pomkotsmechs:se_hit_heavy"
     ]
   },
+  "se_gatling_spin": {
+    "sounds": [
+      {
+        "name": "pomkotsmechs:se_gatling_spin",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "se_gatling_fire": {
+    "sounds": [
+      {
+        "name": "pomkotsmechs:se_gatling_fire",
+        "attenuation_distance": 64
+      }
+    ]
+  },
   "se_gatling": {
     "sounds": [
       "pomkotsmechs:se_gatling"

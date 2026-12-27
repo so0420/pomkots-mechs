@@ -184,6 +184,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     private Button autoSupply;
     private Button textureColorButton;
     private Button circuitButton;
+    private ImageButton blockDestructionButton;
 
     private boolean isDropdownOpen = false;
     private List<String> options = BasePartsItemModel.BASE_COLORS;
@@ -370,6 +371,22 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
                 )
         );
 
+        blockDestructionButton = addRenderableWidget(
+                new ImageButton(
+                        playerInvX,
+                        buttonBottom + 3,
+                        90 + BUTTON_WIDTH,
+                        BUTTON_HEIGHT,
+                        TEXTURE_BUTTON,
+                        0,
+                        0,
+                        90 + BUTTON_WIDTH,
+                        BUTTON_HEIGHT * 4,
+                        Component.empty(),
+                        btn -> sendMechOperationAction(PomkotsMechs.PACKET_TOGGLE_BLOCK_DESTRUCTION)
+                )
+        );
+
         this.mech = null;
 
         this.menu.setActivationForCircuitSlots(false);
@@ -391,6 +408,11 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
                     this.mech.getCustomName().getString()
             );
             nameFieldInited = true;
+        }
+
+        if (this.mech != null) {
+            blockDestructionButton.setLabel(Component.translatable(
+                    LANG + (this.mech.isBlockDestructionEnabled() ? "blockdestruction.on" : "blockdestruction.off")));
         }
 
         if (menu.getMode() == MechWorkbenchMenu.MODE_VIEW) {

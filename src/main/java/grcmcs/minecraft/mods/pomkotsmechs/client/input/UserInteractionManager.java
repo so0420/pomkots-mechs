@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import grcmcs.minecraft.mods.pomkotsmechs.platform.NetworkManager;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.PomkotsVehicle;
+import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.PomkotsVehicleBase;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import io.netty.buffer.Unpooled;
@@ -122,6 +123,11 @@ public class UserInteractionManager {
         KeyMappingHelper.registerKeyMapping(menuKey);
         MechKeyPriority.register(menuKey);
 
+        // Switches the piloted machine's terrain damage on or off.
+        KeyMapping blockDestructionKey = new KeyMapping("mech_block_destruction", InputConstants.Type.KEYBOARD, InputConstants.KEY_N, CATEGORY);
+        KeyMappingHelper.registerKeyMapping(blockDestructionKey);
+        MechKeyPriority.register(blockDestructionKey);
+
         for (Keys key: Keys.values()) {
             if (key.hasKeyMapping()) {
                 KeyMapping kb = new KeyMapping(
@@ -147,6 +153,14 @@ public class UserInteractionManager {
                     if (openMenu && client.gui.screen() == null) {
                         // same request as the inventory key: the server opens the vehicle's own screen
                         client.player.sendOpenInventory();
+                    }
+
+                    while (blockDestructionKey.consumeClick()) {
+                        if (client.player.getVehicle() instanceof PomkotsVehicleBase vehicle) {
+                            FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+                            buf.writeUUID(vehicle.getUUID());
+                            NetworkManager.sendToServer(PomkotsMechs.id(PomkotsMechs.PACKET_TOGGLE_BLOCK_DESTRUCTION), buf);
+                        }
                     }
 
                     for (Map.Entry<Keys, KeyMapping> entry : kbMap.entrySet()) {
@@ -216,6 +230,8 @@ public class UserInteractionManager {
                     while (kbMap.get(Keys.MODE).consumeClick()) {
                     }
                     while (menuKey.consumeClick()) {
+                    }
+                    while (blockDestructionKey.consumeClick()) {
                     }
                     targetLocker.clearLockTargets();
                     prevDriverInput = 0;

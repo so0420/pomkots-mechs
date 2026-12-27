@@ -523,6 +523,11 @@ public abstract class BasePartsItem extends Item implements GeoItem {
             return false;
         }
 
+        /** Rounds this weapon gets out of a magazine that nominally holds the given number. */
+        default int adjustMagazineCapacity(int bulletsPerMagazine) {
+            return bulletsPerMagazine;
+        }
+
         /** Opt-in for procedural pitch posing of shoulder-mounted weapons. */
         default boolean usesShoulderPitchAiming() {
             return false;

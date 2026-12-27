@@ -108,6 +108,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector4f;
 import org.jetbrains.annotations.Nullable;
 import com.geckolib.cache.model.BakedGeoModel;
+import com.geckolib.animatable.GeoItem;
 import com.geckolib.animatable.manager.AnimatableManager;
 import com.geckolib.animation.AnimationController;
 import com.geckolib.animation.state.AnimationTest;
@@ -2912,8 +2913,9 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                     .thenPlay(prefix + "shot_" + side)
                     .thenPlay(prefix + "close_" + side);
         }
-        if ((action.getMotion() == Motion.GRENADE || action.getMotion() == Motion.PILE_BUNKER) && action.isCharging()) {
-            // Keep the ready pose (cannon shouldered / arm drawn back) for as long as the key is held.
+        if ((action.getMotion() == Motion.GRENADE || action.getMotion() == Motion.PILE_BUNKER
+                || action.getMotion() == Motion.SPIN_UP_GATLING_GUN) && action.isCharging()) {
+            // Keep the ready pose (cannon shouldered / arm drawn back / gatling spinning up) for as long as the key is held.
             return RawAnimation.begin().thenPlayAndHold(action.getMotion().getAnimationName(action, side));
         }
         return RawAnimation.begin().thenPlay(action.getMotion().getAnimationName(action, side));
@@ -3897,7 +3899,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                     if (ammoStack.getItem() instanceof BasePartsItem.Magazine mag
                             && weaponStack.getItem() instanceof BasePartsItem.Weapon weapon) {
                         if (weapon.isMatchAmmo(mag)) {
-                            this.bulletNumPerMagazine = mag.getBulletsPerMagazine(ammoStack);
+                            this.bulletNumPerMagazine = weapon.adjustMagazineCapacity(mag.getBulletsPerMagazine(ammoStack));
                             this.magazineNum = ammoStack.getCount();
 
                             if (resetBulletNum) {
@@ -3947,7 +3949,11 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
 
             if (ammoStack.getCount() > 0 && ammoStack.getItem() instanceof BasePartsItem.Magazine mag) {
                 ammoStack.shrink(1);
-                this.bulletNum = this.bulletNumPerMagazine = mag.getBulletsPerMagazine(ammoStack);
+                int capacity = mag.getBulletsPerMagazine(ammoStack);
+                if (weaponStackSupplier.get().getItem() instanceof BasePartsItem.Weapon weapon) {
+                    capacity = weapon.adjustMagazineCapacity(capacity);
+                }
+                this.bulletNum = this.bulletNumPerMagazine = capacity;
                 this.magazineNum = ammoStack.getCount();
 
                 if (doSync) {
@@ -4279,6 +4285,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
         this.entityData.set(P_GENERATOR, this.getGeneratorFromInventory());
         this.entityData.set(P_BOOSTER, this.getBoosterFromInventory());
 
+        this.assignWeaponAnimationIds();
         this.entityData.set(W_RIGHT_ARM, this.getRightArmWeaponFromInventory());
         this.entityData.set(W_LEFT_ARM, this.getLeftArmWeaponFromInventory());
         this.entityData.set(W_RIGHT_SHOULDER, this.getRightShoulderWeaponFromInventory());
@@ -4293,6 +4300,24 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
 
         this.updateMechParams(updateHealth);
         this.registerWeapons();
+    }
+
+    /**
+     * A weapon's own animation (e.g. a gatling's barrel) only plays when the client's copy of the stack carries its
+     * GeckoLib id. Weapons that never were in a player's inventory (preset capsules, NPC mechs) have none, and an id
+     * assigned when the weapon is first fired does not reach the client: the synced stack is the same object.
+     */
+    private void assignWeaponAnimationIds() {
+        // structure mechs are loaded on world generation threads, where the id counter must not be touched
+        if (!(this.level() instanceof ServerLevel serverLevel) || !serverLevel.getServer().isSameThread()) {
+            return;
+        }
+        for (int slot = INV_WEAPON_RIGHT_HAND; slot <= INV_WEAPON_LEFT_SHOULDER; slot++) {
+            ItemStack stack = this.getItem(slot);
+            if (stack.getItem() instanceof BasePartsItem.Weapon) {
+                GeoItem.getOrAssignId(stack, serverLevel);
+            }
+        }
     }
 
     private void updateShowPlaeyrInv() {
@@ -5541,6 +5566,19 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
 
     public void startWeaponLoopSound(String key, SoundEvent event) {
         playSoundEffectWithFade(key, event, 1.0F, 0, 4);
+    }
+
+    public void startWeaponSpinUpLoopSound(String key, SoundEvent event, int spinUpTicks) {
+        PomkotsSoundManager.playSound(this.getId() + ":" + key, event,
+                SoundConfig.loopFadeSE()
+                        .followEntity(this)
+                        .source(SoundSource.PLAYERS)
+                        .relative(false)
+                        .volume(1.0F)
+                        .fadeIn(spinUpTicks / 3)
+                        .fadeOut(14)
+                        .pitchRamp(0.5F, 1.5F, spinUpTicks));
+        hasLoopSound = true;
     }
 
     public void stopWeaponLoopSound(String key) {

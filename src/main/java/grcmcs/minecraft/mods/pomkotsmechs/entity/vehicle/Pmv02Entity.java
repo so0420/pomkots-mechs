@@ -424,7 +424,7 @@ public class Pmv02Entity extends PomkotsVehicleBase {
 
     public void fireNeedle(Level level) {
         var player = this.getDrivingPassenger();
-        if (isServerSide() && player != null) {
+        if (isServerSide() && isBlockDestructionEnabled() && player != null) {
             var hitResult = raycastBlock(player, false);
             if (hitResult.getType() == HitResult.Type.BLOCK) {
                 // ヒットしたブロックの位置を取得
@@ -456,7 +456,7 @@ public class Pmv02Entity extends PomkotsVehicleBase {
     }
 
     public void fireDrill(Level level) {
-        if (isServerSide() && tickCount % 10 == 0 && this.getDrivingPassenger() != null) {
+        if (isServerSide() && isBlockDestructionEnabled() && tickCount % 10 == 0 && this.getDrivingPassenger() != null) {
             breakBlockSphere(5, getOffsetByLookingDirection(this.getDrivingPassenger(), 5));
         }
     }
@@ -494,6 +494,9 @@ public class Pmv02Entity extends PomkotsVehicleBase {
             int rangeZ = 7; // z方向の範囲
 
             if (!place) {
+                if (!isBlockDestructionEnabled()) {
+                    return;
+                }
                 // 破壊モード
                 for (int x = -rangeX / 2; x <= rangeX / 2; x++) {
                     for (int y = 0; y <= rangeY; y++) {
@@ -540,7 +543,7 @@ public class Pmv02Entity extends PomkotsVehicleBase {
     }
 
     private void fireHummer(Level world) {
-        if (!world.isClientSide()) {
+        if (!world.isClientSide() && isBlockDestructionEnabled()) {
             int rad = 0;
 
             if (hummerChargeNum < 10) {

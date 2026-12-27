@@ -713,11 +713,11 @@
       "description": "Gatling on arm",
       "weight": 500,
       "level_param": [
-        {"damage": 10},
-        {"damage": 11},
-        {"damage": 12},
-        {"damage": 13},
-        {"damage": 14}
+        {"damage": 6},
+        {"damage": 6.5},
+        {"damage": 7},
+        {"damage": 7.5},
+        {"damage": 8}
       ],
       "recipes": [
         {"pomkotsmechs:blue_print_kasumi": 1, "pomkotsmechs:p_titanium_ingot": 32, "minecraft:iron_ingot": 32, "minecraft:coal": 32, "minecraft:redstone": 32, "pomkotsmechs:materials/heavy_mech_mgun_fragment": 4, "pomkotsmechs:materials/heavy_mech_circuit_board": 2, "pomkotsmechs:materials/heavy_mech_high_torque_actuator": 4},

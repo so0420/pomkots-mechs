@@ -4,6 +4,23 @@
 		"animation.weapon.idle": {
 			"loop": true
 		},
+		"animation.weapon.spinup": {
+			"animation_length": 1.5,
+			"bones": {
+				"barrel": {
+					"rotation": {
+						"0.0": {
+							"vector": [0, 0, 0],
+							"easing": "linear"
+						},
+						"1.5": {
+							"vector": [0, 270, 0],
+							"easing": "easeInQuad"
+						}
+					}
+				}
+			}
+		},
 		"animation.weapon.use": {
 			"loop": true,
 			"animation_length": 0.25,

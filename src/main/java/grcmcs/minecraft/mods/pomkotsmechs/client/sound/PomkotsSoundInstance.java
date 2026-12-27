@@ -23,7 +23,7 @@ public class PomkotsSoundInstance extends AbstractTickableSoundInstance {
         this.targetVolume = config.volume;
         this.volume = config.fadeInTicks > 0 ? 0.0f : config.volume;
         this.currentVolume = this.volume;
-        this.pitch = config.pitch;
+        this.pitch = config.pitchRampTicks > 0 ? config.startPitch : config.pitch;
         this.looping = config.loopCount != 0;
 
         // 位置設定
@@ -68,6 +68,12 @@ public class PomkotsSoundInstance extends AbstractTickableSoundInstance {
             this.x = pos.x;
             this.y = pos.y;
             this.z = pos.z;
+        }
+
+        if (config.pitchRampTicks > 0) {
+            float step = (config.pitch - config.startPitch)
+                    / (isFadingOut ? Math.max(1, config.fadeOutTicks) : config.pitchRampTicks);
+            this.pitch = Math.clamp(this.pitch + (isFadingOut ? -step : step), config.startPitch, config.pitch);
         }
 
         // フェードアウト処理

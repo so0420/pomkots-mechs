@@ -24,6 +24,7 @@ public class ExplosionEntity extends PomkotsThrowableProjectile implements GeoEn
     private static final int MAX_LIFE_TICKS = 50;
     private int lifeTicks = 0;
     private int explosionScale;
+    private boolean keepBlocks = false;
 
     public ExplosionEntity(EntityType<? extends ThrowableProjectile> entityType, Level world) {
         this(entityType, world, 0);
@@ -33,6 +34,11 @@ public class ExplosionEntity extends PomkotsThrowableProjectile implements GeoEn
         super(entityType, world);
         this.setNoGravity(true);
         this.explosionScale = explosionScale;
+    }
+
+    /** Never breaks blocks, whatever the config says. */
+    public void setKeepBlocks(boolean keepBlocks) {
+        this.keepBlocks = keepBlocks;
     }
 
     @Override
@@ -53,7 +59,7 @@ public class ExplosionEntity extends PomkotsThrowableProjectile implements GeoEn
         } else if (this.lifeTicks == 4 && !level.isClientSide() && explosionScale > 0) {
             var pos = this.position();
 
-            if (PomkotsMechs.CONFIG.enableEntityBlockDestruction) {
+            if (!keepBlocks && PomkotsMechs.CONFIG.enableEntityBlockDestruction) {
                 Utils.explode(this,  pos.x, pos.y, pos.z, explosionScale, false, Level.ExplosionInteraction.BLOCK, this.level());
             } else {
                 Utils.explode(this,  pos.x, pos.y, pos.z, explosionScale, false, Level.ExplosionInteraction.NONE, this.level());

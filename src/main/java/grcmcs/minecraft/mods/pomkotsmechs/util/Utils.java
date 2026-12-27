@@ -154,8 +154,8 @@ public class Utils {
     public static boolean isBlockDestructionAllowed(Entity ent) {
         if (ent == null) {
             return false;
-        } else if (ent instanceof PomkotsVehicleBase) {
-            return !ent.level().isClientSide() && PomkotsMechs.CONFIG.enablePlayerVehicleBlockDestruction;
+        } else if (ent instanceof PomkotsVehicleBase vehicle) {
+            return !ent.level().isClientSide() && vehicle.isBlockDestructionEnabled() && PomkotsMechs.CONFIG.enablePlayerVehicleBlockDestruction;
         } else {
             return !ent.level().isClientSide() && PomkotsMechs.CONFIG.enableEntityBlockDestruction;
         }

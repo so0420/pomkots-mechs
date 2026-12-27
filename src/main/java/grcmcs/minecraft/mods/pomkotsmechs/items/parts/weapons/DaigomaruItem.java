@@ -36,7 +36,7 @@ public class DaigomaruItem extends BasePartsItem.WeaponArm {
         if (isOnFire) {
             if (!world.isClientSide()) {
                 var player = mechInterface.getPlayer();
-                if (player != null) {
+                if (player != null && mechInterface.getMechEntity().isBlockDestructionEnabled()) {
                     var hit = player.pick(100, 0, true);
 
                     if (hit.getType() == HitResult.Type.BLOCK) {

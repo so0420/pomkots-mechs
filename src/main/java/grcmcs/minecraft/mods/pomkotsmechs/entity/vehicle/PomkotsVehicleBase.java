@@ -31,6 +31,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import com.geckolib.animatable.GeoEntity;
 import com.geckolib.animatable.GeoAnimatable;
@@ -633,12 +635,36 @@ public abstract class PomkotsVehicleBase extends LivingEntity implements GeoEnti
     // concrete class, so an id registered under Pmvc01Entity would overflow (or collide) in every other vehicle; registered under this class.
     protected static final EntityDataAccessor<Boolean> IS_BOOST = SynchedEntityData.defineId(PomkotsVehicleBase.class, EntityDataSerializers.BOOLEAN);
 
+    /** Whether this machine's attacks may break terrain; set per machine by its pilot and saved with it. */
+    private static final EntityDataAccessor<Boolean> BLOCK_DESTRUCTION = SynchedEntityData.defineId(PomkotsVehicleBase.class, EntityDataSerializers.BOOLEAN);
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(MODE, true); // 初期値を設定
         builder.define(IS_BOOST, false); // 初期値を設定
+        builder.define(BLOCK_DESTRUCTION, true);
         builder.define(DRIVER_INPUT, 0);
+    }
+
+    public boolean isBlockDestructionEnabled() {
+        return this.entityData.get(BLOCK_DESTRUCTION);
+    }
+
+    public void setBlockDestructionEnabled(boolean enabled) {
+        this.entityData.set(BLOCK_DESTRUCTION, enabled);
+    }
+
+    @Override
+    public void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putBoolean(PomkotsMechs.nbtName("BlockDestruction"), isBlockDestructionEnabled());
+    }
+
+    @Override
+    public void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        setBlockDestructionEnabled(input.getBooleanOr(PomkotsMechs.nbtName("BlockDestruction"), true));
     }
 
     private void setMainMode(boolean value) {

@@ -13,6 +13,9 @@ import java.util.function.Supplier;
 public class SoundConfig {
     float volume = 1.0f;
     float pitch = 1.0f;
+    /** Pitch at the start of a spin-up; it reaches {@link #pitch} after pitchRampTicks (0 = no ramp). */
+    float startPitch = 1.0f;
+    int pitchRampTicks = 0;
     int fadeInTicks = 0;
     int fadeOutTicks = 0;
     int loopCount = 0; // 0=無限ループなし, -1=無限ループ, 1以上=指定回数ループ
@@ -44,6 +47,16 @@ public class SoundConfig {
      */
     public SoundConfig pitch(float pitch) {
         this.pitch = pitch;
+        return this;
+    }
+
+    /**
+     * Climbs from one pitch to another over the given ticks; while fading out the pitch drops back.
+     */
+    public SoundConfig pitchRamp(float from, float to, int ticks) {
+        this.startPitch = from;
+        this.pitch = to;
+        this.pitchRampTicks = Math.max(0, ticks);
         return this;
     }
 

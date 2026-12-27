@@ -172,7 +172,7 @@ public class ActionWeapon extends Action {
 
     public boolean isOnFire() {
         if (motion.getType().equals(Motion.MotionType.CONTINUOUS) && isInFire()
-                && (currentActionTick - fireStartTick) % motion.getInterval() == 0) {
+                && motion.isContinuousFireTick(currentActionTick - fireStartTick)) {
             return true;
         } else if (motion.getType().equals(Motion.MotionType.CHARGE)) {
             return currentActionTick == fireStartTick + motion.getChargeFireDelay();
@@ -350,6 +350,11 @@ public class ActionWeapon extends Action {
 
         public void startLoopSound(String key, SoundEvent event) {
             owner.startWeaponLoopSound(key, event);
+        }
+
+        /** Loop whose pitch climbs over the given ticks, and drops again when it is stopped. */
+        public void startSpinUpLoopSound(String key, SoundEvent event, int spinUpTicks) {
+            owner.startWeaponSpinUpLoopSound(key, event, spinUpTicks);
         }
 
         public void stopLoopSound(String key) {

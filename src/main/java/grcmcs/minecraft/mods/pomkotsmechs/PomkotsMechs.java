@@ -1325,6 +1325,9 @@ public class PomkotsMechs {
 	public static final RegistrySupplier<SoundEvent> SE_EARTHRAISE_EVENT = SOUNDS.register(id("se_earthraise"), () -> SoundEvent.createVariableRangeEvent(id("se_earthraise")));
 	public static final RegistrySupplier<SoundEvent> SE_EXPLOADSPARK_EVENT = SOUNDS.register(id("se_exploadspark"), () -> SoundEvent.createVariableRangeEvent(id("se_exploadspark")));
 	public static final RegistrySupplier<SoundEvent> SE_EXPLOSION_EVENT = SOUNDS.register(id("se_explosion"), () -> SoundEvent.createVariableRangeEvent(id("se_explosion")));
+	/** Synthesized by scripts/generate-gatling-sounds.py. */
+	public static final RegistrySupplier<SoundEvent> SE_GATLING_SPIN = SOUNDS.register(id("se_gatling_spin"), () -> SoundEvent.createVariableRangeEvent(id("se_gatling_spin")));
+	public static final RegistrySupplier<SoundEvent> SE_GATLING_FIRE = SOUNDS.register(id("se_gatling_fire"), () -> SoundEvent.createVariableRangeEvent(id("se_gatling_fire")));
 	public static final RegistrySupplier<SoundEvent> SE_GATLING_EVENT = SOUNDS.register(id("se_gatling"), () -> SoundEvent.createVariableRangeEvent(id("se_gatling")));
 	public static final RegistrySupplier<SoundEvent> SE_GRENADE_EVENT = SOUNDS.register(id("se_grenade"), () -> SoundEvent.createVariableRangeEvent(id("se_grenade")));
 	public static final RegistrySupplier<SoundEvent> SE_HIT_EVENT = SOUNDS.register(id("se_hit"), () -> SoundEvent.createVariableRangeEvent(id("se_hit")));
@@ -1693,6 +1696,7 @@ public class PomkotsMechs {
 	public static final String PACKET_SECURITY_GENCARD = "sgc";
 	public static final String PACKET_REPAIR_MECH = "rpm";
 	public static final String PACKET_AUTO_SUPPLY = "asp";
+	public static final String PACKET_TOGGLE_BLOCK_DESTRUCTION = "tbd";
 	public static final String PACKET_MECH_CHANGE_PARTS = "mwbcp";
 
 	public static final String PACKET_SUMMON_MECH = "smm";
@@ -1934,6 +1938,12 @@ public class PomkotsMechs {
 			});
 		});
 
+		NetworkManager.registerReceiver(NetworkManager.Side.C2S, PomkotsMechs.id(PACKET_TOGGLE_BLOCK_DESTRUCTION), (buf, context) -> {
+			UUID targetEntityId = buf.readUUID();
+			ServerPlayer player = (ServerPlayer) context.getPlayer();
+			context.queue(() -> toggleBlockDestruction(player, targetEntityId));
+		});
+
 		NetworkManager.registerReceiver(NetworkManager.Side.C2S, PomkotsMechs.id(PACKET_AUTO_SUPPLY), (buf, context) -> {
 			UUID targetEntityId = buf.readUUID();
 			ServerPlayer player = (ServerPlayer) context.getPlayer();
@@ -1948,6 +1958,24 @@ public class PomkotsMechs {
 				}
 			});
 		});
+	}
+
+	/** Flips the terrain damage switch of the machine the player pilots or has open in the mech menu. */
+	private static void toggleBlockDestruction(ServerPlayer player, UUID targetEntityId) {
+		if (!(player.level().getEntity(targetEntityId) instanceof PomkotsVehicleBase vehicle)) {
+			return;
+		}
+		boolean piloting = vehicle.getDrivingPassenger() == player;
+		boolean inMenu = player.containerMenu instanceof MechWorkbenchMenu menu && menu.isOpenedFor(vehicle);
+		if (!piloting && !inMenu) {
+			return;
+		}
+
+		boolean enabled = !vehicle.isBlockDestructionEnabled();
+		vehicle.setBlockDestructionEnabled(enabled);
+
+		String result = !enabled ? "off" : CONFIG.enablePlayerVehicleBlockDestruction ? "on" : "on_but_config_off";
+		player.sendOverlayMessage(Component.translatable("message.pomkotsmechs.block_destruction." + result));
 	}
 
 	public static boolean giveItemToPlayer(ServerPlayer player, ItemStack stack) {

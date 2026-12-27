@@ -99,7 +99,7 @@
 - [ ] **I-20 기관총 shinobazu / kasumi / suwa** 🟡
   - 준비: shinobazu(magazinemachinegun), kasumi(팔, magazinegatling), suwa(어깨, magazinegatling)를 장착한다.
   - 절차: 연사한다.
-  - 기대: 셋 다 쿨타임 20틱. kasumi는 대형 탄(속도 6)을 쓰고 5틱마다 SE_GATLING 소리를 낸다. 데미지는 shinobazu·suwa 8→12, kasumi 10→14.
+  - 기대: 셋 다 쿨타임 20틱. kasumi는 대형 탄(속도 6)을 쓰고, 1.5초 공회전한 뒤 4틱에 3발씩 쏜다. 탄창 하나로 150발(suwa는 60발). 공회전 중 SE_GATLING_SPIN, 발사 중 SE_GATLING_FIRE가 반복된다. 데미지는 shinobazu·suwa 8→12, kasumi 6→8.
 - [ ] **I-21 샷건 senzoku** 🟡
   - 준비: senzoku와 magazineshotgun 1스택.
   - 절차: 1회 발사한다.

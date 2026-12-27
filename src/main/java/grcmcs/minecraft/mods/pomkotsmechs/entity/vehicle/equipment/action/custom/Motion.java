@@ -8,6 +8,9 @@ public abstract class Motion {
     public static int CHARGE_LASER_PULSE_POST_RELEASE_TICKS = 16;
     public static int CHARGE_LASER_SUSTAIN_POST_RELEASE_TICKS = 91;
 
+    /** Ticks SPIN_UP_GATLING_GUN spins before its first shot. */
+    public static final int SPIN_UP_TICKS = 30;
+
     protected int maxActionTick;
     protected int interval;
     protected Set<Integer> actualFireTick;
@@ -29,6 +32,11 @@ public abstract class Motion {
     public abstract String getAnimationName(ActionWeapon act, String side);
 
     public abstract boolean concurrentAvailable();
+
+    /** CONTINUOUS motions: whether a shot goes out this many ticks after the first one. */
+    public boolean isContinuousFireTick(int ticksSinceFirstShot) {
+        return ticksSinceFirstShot % interval == 0;
+    }
 
     /** CHARGE motions: ticks between releasing the key and the shot. */
     public int getChargeFireDelay() {
@@ -101,6 +109,41 @@ public abstract class Motion {
             } else {
                 return "animation.pmv01.w_gatring2_" + side;
             }
+        }
+
+        @Override
+        public boolean concurrentAvailable() {
+            return true;
+        }
+    }.init();
+
+    /**
+     * Gatling gun that has to spin up (Kasumi): nothing is fired for the first 1.5 seconds the key is held, then three
+     * shots every four ticks (15 per second, 1.5 times GATLING_GUN).
+     */
+    public static Motion SPIN_UP_GATLING_GUN = new Motion() {
+        public Motion init() {
+            maxActionTick = 35;
+            interval = 1;
+            actualFireTick = new HashSet<>();
+            actualFireTick.add(SPIN_UP_TICKS);
+
+            return this;
+        }
+
+        @Override
+        public MotionType getType() {
+            return MotionType.CONTINUOUS;
+        }
+
+        @Override
+        public boolean isContinuousFireTick(int ticksSinceFirstShot) {
+            return ticksSinceFirstShot % 4 != 3;
+        }
+
+        @Override
+        public String getAnimationName(ActionWeapon act, String side) {
+            return GATLING_GUN.getAnimationName(act, side);
         }
 
         @Override

@@ -1,6 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom;
 
 import net.minecraft.world.damagesource.DamageSource;
+import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.PomkotsVehicleBase;
 import grcmcs.minecraft.mods.pomkotsmechs.port.PomkotsSerializers;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -365,13 +366,16 @@ public final class ReusableLaserEntity extends Entity implements GeoEntity, Pomk
         if (impactPosition == null || explosionScale <= 0) return;
         Entity owner = getOwnerEntity();
         Entity cause = owner == null ? this : owner;
+        boolean keepBlocks = owner instanceof PomkotsVehicleBase vehicle && !vehicle.isBlockDestructionEnabled();
         if (explosionScale > 5) {
             ExplosionEntity explosion = new ExplosionEntity(PomkotsMechs.EXPLOSION.get(), level(), explosionScale);
+            explosion.setKeepBlocks(keepBlocks);
             explosion.setPos(impactPosition);
             level().addFreshEntity(explosion);
         } else {
             Utils.explode(cause, impactPosition.x, impactPosition.y, impactPosition.z,
-                    explosionScale, false, Level.ExplosionInteraction.BLOCK, level());
+                    explosionScale, false,
+                    keepBlocks ? Level.ExplosionInteraction.NONE : Level.ExplosionInteraction.BLOCK, level());
         }
     }
 

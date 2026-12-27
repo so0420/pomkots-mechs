@@ -15,6 +15,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.items.parts.extension.HoverUnitItem;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -395,6 +396,11 @@ public class MechWorkbenchMenu extends AbstractContainerMenu {
 
     public void setMode(short id) {
         this.setData(2, id);
+    }
+
+    /** Server side: whether this menu was opened for the given mech. */
+    public boolean isOpenedFor(Entity entity) {
+        return mech != null && mech == entity;
     }
 
     public void startMechRepair(Pmvc01Entity mech) {

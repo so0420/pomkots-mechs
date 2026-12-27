@@ -21,7 +21,7 @@ public class ImageButton extends Button {
 
     private final int texWidth;
     private final int texHeight;
-    private final Component label;
+    private Component label;
 
     public ImageButton(
             int x,
@@ -57,6 +57,11 @@ public class ImageButton extends Button {
         this.texHeight = texHeight;
 
         this.label = label;
+    }
+
+    public void setLabel(Component label) {
+        this.label = label;
+        setMessage(label);
     }
 
     @Override

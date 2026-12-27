@@ -4,6 +4,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.particles.ParticleUtil;
 import grcmcs.minecraft.mods.pomkotsmechs.client.renderer.parts.weapons.KasumiItemRenderer;
 import grcmcs.minecraft.mods.pomkotsmechs.config.BattleBalance;
+import grcmcs.minecraft.mods.pomkotsmechs.entity.npc.pilot.ai.WeaponAIProfile;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom.BulletMachineEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom.PomkotsCustomThrowableProjectile;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.equipment.action.custom.ActionWeapon;
@@ -27,6 +28,15 @@ import com.geckolib.animation.object.PlayState;
 
 public class KasumiItem extends BasePartsItem.WeaponArm {
     @Override public boolean usesArmPitchAiming() { return true; }
+
+    private static String spinKey(ActionWeapon.WeaponMechInterface mech) {
+        return "kasumi_spin_" + mech.getWeaponItemSlot();
+    }
+
+    private static String fireKey(ActionWeapon.WeaponMechInterface mech) {
+        return "kasumi_fire_" + mech.getWeaponItemSlot();
+    }
+
     public KasumiItem(Properties properties) {
         super(properties);
         SingletonGeoAnimatable.registerSyncedAnimatable(this);
@@ -40,8 +50,15 @@ public class KasumiItem extends BasePartsItem.WeaponArm {
     public void tickWeaponInAction(ActionWeapon.WeaponMechInterface mechInterface, int tick, boolean isOnFire) {
         var world = mechInterface.getWorld();
 
+        if (tick == 0 && world.isClientSide()) {
+            mechInterface.startSpinUpLoopSound(spinKey(mechInterface), PomkotsMechs.SE_GATLING_SPIN.get(), Motion.SPIN_UP_TICKS);
+        }
+
         if (isOnFire) {
             if (!mechInterface.consumeAmmo(1)) {
+                if (world.isClientSide()) {
+                    mechInterface.stopLoopSound(fireKey(mechInterface));
+                }
                 return;
             }
 
@@ -76,9 +93,8 @@ public class KasumiItem extends BasePartsItem.WeaponArm {
                                 new Vec3(1.8 * mechInterface.isRight(), 3.0F, 5F),
                                 new Vec3(1.8 * mechInterface.isRight(), 3.0F, 0.0F))
                 );
-                if (tick % 5 == 1) {
-                    mechInterface.playSoundEffect(PomkotsMechs.SE_GATLING_EVENT.get());
-                }
+                // keeps playing: starting a loop that is already running does nothing
+                mechInterface.startLoopSound(fireKey(mechInterface), PomkotsMechs.SE_GATLING_FIRE.get());
             }
         }
     }
@@ -97,7 +113,10 @@ public class KasumiItem extends BasePartsItem.WeaponArm {
 
     @Override
     public void endUsing(ActionWeapon.WeaponMechInterface context) {
-        if (!context.getWorld().isClientSide() && context.getPlayer() != null && context.getItemStack() != null) {
+        if (context.getWorld().isClientSide()) {
+            context.stopLoopSound(spinKey(context));
+            context.stopLoopSound(fireKey(context));
+        } else if (context.getPlayer() != null && context.getItemStack() != null) {
             triggerAnim(context.getPlayer(), GeoItem.getOrAssignId(context.getItemStack(), (ServerLevel) context.getWorld()), "Activation", "stop");
         }
     }
@@ -119,7 +138,8 @@ public class KasumiItem extends BasePartsItem.WeaponArm {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>("Activation", 0, state -> PlayState.STOP)
-                .triggerableAnim("use", RawAnimation.begin().thenPlay("animation.weapon.use"))
+                .triggerableAnim("use", RawAnimation.begin()
+                        .thenPlay("animation.weapon.spinup").thenLoop("animation.weapon.use"))
                 .triggerableAnim("stop", RawAnimation.begin().thenPlay("animation.weapon.idle"))
         );
     }
@@ -136,7 +156,20 @@ public class KasumiItem extends BasePartsItem.WeaponArm {
 
     @Override
     public Motion getMotion() {
-        return Motion.GATLING_GUN;
+        return Motion.SPIN_UP_GATLING_GUN;
+    }
+
+    /** 150 rounds from the 60-round gatling magazine: ten seconds of fire at the higher rate. */
+    @Override
+    public int adjustMagazineCapacity(int bulletsPerMagazine) {
+        return bulletsPerMagazine * 5 / 2;
+    }
+
+    @Override
+    public WeaponAIProfile adjustAIProfile(WeaponAIProfile profile) {
+        // AI pilots hold the key for the spin-up on top of the usual burst
+        return new WeaponAIProfile(profile.minRange(), profile.maxRange(), profile.maxFireRange(), profile.burstFire(),
+                profile.burstDuration() + Motion.SPIN_UP_TICKS, profile.minFireDelay(), profile.maxFireDelay());
     }
 
     @Override
