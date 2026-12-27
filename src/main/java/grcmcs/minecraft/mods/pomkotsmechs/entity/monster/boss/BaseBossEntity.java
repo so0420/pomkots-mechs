@@ -677,6 +677,19 @@ public abstract class BaseBossEntity extends GenericPomkotsMonsterPercistant imp
             AI_MODE_BATTLE_PHASE_4,
     };
 
+    /** Battle phase for the remaining share of health. */
+    protected int battlePhase(float healthRatio) {
+        if (healthRatio > 0.8) {
+            return AI_MODE_BATTLE_PHASE_1;
+        } else if (healthRatio > 0.6) {
+            return AI_MODE_BATTLE_PHASE_2;
+        } else if (healthRatio > 0.2) {
+            return AI_MODE_BATTLE_PHASE_3;
+        } else {
+            return AI_MODE_BATTLE_PHASE_4;
+        }
+    }
+
     protected void updateAiMode() {
         int nextMode;
 
@@ -685,17 +698,7 @@ public abstract class BaseBossEntity extends GenericPomkotsMonsterPercistant imp
         } else if (isActivated) {
             if (aiMode > 0) {
                 // aiModeが0より大きい＝戦闘モードの時はHPによって状態を返す
-                float healthPercentage = this.getHealth() / this.getMaxHealth();
-
-                if (healthPercentage > 0.8) {
-                    nextMode = AI_MODE_BATTLE_PHASE_1;
-                } else if (healthPercentage > 0.6) {
-                    nextMode = AI_MODE_BATTLE_PHASE_2;
-                } else if (healthPercentage > 0.2) {
-                    nextMode = AI_MODE_BATTLE_PHASE_3;
-                } else {
-                    nextMode = AI_MODE_BATTLE_PHASE_4;
-                }
+                nextMode = battlePhase(this.getHealth() / this.getMaxHealth());
             } else {
                 nextMode = aiMode;
             }

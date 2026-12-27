@@ -486,6 +486,41 @@ public class MechCapsuleItem extends Item {
                     0,
                     null
             );
+        } else if ("Pmb09".equals(presetName)){
+            preset = createPresetTag(
+                    presetName,
+                    PomkotsMechs.id("pmb09"),
+                    0,
+                    null
+            );
+        } else if ("Pmb10".equals(presetName)){
+            preset = createPresetTag(
+                    presetName,
+                    PomkotsMechs.id("pmb10"),
+                    0,
+                    null
+            );
+        } else if ("Pmb11".equals(presetName)){
+            preset = createPresetTag(
+                    presetName,
+                    PomkotsMechs.id("pmb11"),
+                    0,
+                    null
+            );
+        } else if ("Pmb12".equals(presetName)){
+            preset = createPresetTag(
+                    presetName,
+                    PomkotsMechs.id("pmb12"),
+                    0,
+                    null
+            );
+        } else if ("Pmb12Mk2".equals(presetName)){
+            preset = createPresetTag(
+                    presetName,
+                    PomkotsMechs.id("pmb12mk2"),
+                    0,
+                    null
+            );
         } else if ("Pmb99".equals(presetName)){
             preset = createPresetTag(
                     presetName,

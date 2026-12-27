@@ -1,0 +1,16 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "pomkotsmechs:item/pmb12mk2_spawn_egg",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 6449822
+      },
+      {
+        "type": "minecraft:constant",
+        "value": 12194840
+      }
+    ]
+  }
+}

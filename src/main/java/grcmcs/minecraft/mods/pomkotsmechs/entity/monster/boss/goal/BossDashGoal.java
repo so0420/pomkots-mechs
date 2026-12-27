@@ -44,6 +44,15 @@ public class BossDashGoal extends BaseBossGoal {
         return !hasStarted;
     }
 
+    /** Attack that follows when the dash has reached the target. */
+    protected void followUp(int dashTimer) {
+        if (dashTimer % 2 == 0) {
+            mob.getActionController().getAction("saber_tate").tryAction();
+        } else {
+            mob.getActionController().getAction("saber_circle").tryAction();
+        }
+    }
+
     @Override
     public boolean canContinueToUse() {
         if (target == null || !target.isAlive()) {
@@ -52,13 +61,7 @@ public class BossDashGoal extends BaseBossGoal {
 
         // 距離チェック
         if (mob.distanceTo(target) <= stopDistance) {
-            int s = dashTimer % 2;
-            if (s == 0) {
-                mob.getActionController().getAction("saber_tate").tryAction();
-            } else {
-                mob.getActionController().getAction("saber_circle").tryAction();
-            }
-
+            followUp(dashTimer);
             return false;
         }
 
