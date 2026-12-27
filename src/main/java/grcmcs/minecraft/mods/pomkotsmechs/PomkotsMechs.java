@@ -1607,7 +1607,10 @@ public class PomkotsMechs {
 		});
 		ServerLifecycleEvents.SERVER_STOPPING.register(MissionManager::onServerStopping);
 
-		ServerPlayerEvents.JOIN.register(PomkotsMechs::sendDataPack2Player);
+		// Connection JOIN runs before the player is added to the level. ServerPlayerEvents.JOIN runs after it, when a mob next
+		// to the player may already have been sent, and the client cannot create a mob without this data (disconnect).
+		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register(
+				(handler, sender, server) -> sendDataPack2Player(handler.getPlayer()));
 		ServerPlayerEvents.JOIN.register(MissionManager::onPlayerJoin);
 		ServerPlayerEvents.LEAVE.register(MissionManager::onPlayerQuit);
 		// A rejoining client starts with its own camera again.
