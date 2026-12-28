@@ -49,6 +49,30 @@ public class CachedBoneFinder {
         v[5] = rotZ;
     }
 
+    /** How far the mech is folded into a jet: 0 walking, 1 aircraft. Only a mech with the PMB13 torso folds. */
+    private float jetPlane;
+    /** How far its wings are spread; they also open in GERWALK mode. */
+    private float jetWings;
+    private boolean jetBoost;
+
+    public void setJetFold(float plane, float wings, boolean boost) {
+        jetPlane = plane;
+        jetWings = wings;
+        jetBoost = boost;
+    }
+
+    public float getJetPlane() {
+        return jetPlane;
+    }
+
+    public float getJetWings() {
+        return jetWings;
+    }
+
+    public boolean isJetBoost() {
+        return jetBoost;
+    }
+
     /** {posX, posY, posZ, rotX, rotY, rotZ} (absolute rotations like 4.x GeoBone), or null if never captured. */
     public float[] getBoneValues(String name) {
         return boneValues.get(name);

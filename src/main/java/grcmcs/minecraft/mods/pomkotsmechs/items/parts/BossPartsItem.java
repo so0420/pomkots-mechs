@@ -4,14 +4,15 @@ import com.geckolib.animatable.manager.AnimatableManager;
 import grcmcs.minecraft.mods.pomkotsmechs.client.renderer.parts.BossPartsItemRenderer;
 import net.minecraft.world.phys.Vec3;
 
-/** Parts made from the PMB09-PMB12 bosses. All sets share these classes; scripts/mechgen/parts.py writes the models. */
+/** Parts made from the PMB09-PMB13 bosses. All sets share these classes; scripts/mechgen/parts.py writes the models. */
 public class BossPartsItem {
     public enum Series {
         PMB09("pmb09", "pmb09", "gray", new Vec3(0, -23.5, -18)),
         PMB10("pmb10", "pmb10", "green", Vec3.ZERO),
         PMB11("pmb11", "pmb11", "rusty", Vec3.ZERO),
         PMB12("pmb12", "pmb12", "darkgray", Vec3.ZERO),
-        PMB12MK2("pmb12mk2", "pmb12", "darkgray", Vec3.ZERO);
+        PMB12MK2("pmb12mk2", "pmb12", "darkgray", Vec3.ZERO),
+        PMB13("pmb13", "pmb13", "red", Vec3.ZERO);
 
         public final String id;
         /** Texture folder below textures/entity/parts. */
@@ -96,6 +97,11 @@ public class BossPartsItem {
         @Override
         public Vec3 getHeadOffset() {
             return series.headOffset;
+        }
+
+        /** With a flight unit the whole mech folds into an aircraft around this torso. */
+        public boolean isJet() {
+            return series == Series.PMB13;
         }
     }
 

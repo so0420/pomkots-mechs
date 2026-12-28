@@ -122,7 +122,7 @@ public class TsurugiItem extends BasePartsItem.WeaponArm {
     }
 
     @Override
-    public TsurugiItemRenderer newRenderer() {
+    public Object newRenderer() {
         return new TsurugiItemRenderer();
     }
 

@@ -5549,6 +5549,20 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                 0.0F, 1.0F);
     }
 
+    /**
+     * Client: how far the mech has changed into a mode of the flight unit that `wanted` accepts, 0 to 1. Follows the
+     * local clock of the transition so that the parts move together with the somersault.
+     */
+    public float getFlightModeWeight(float partialTick, java.util.function.Predicate<FlightMode> wanted) {
+        if (!clientFlightTransitionVisualActive) {
+            return wanted.test(getFlightMode()) ? 1.0F : 0.0F;
+        }
+        float progress = getClientFlightTransitionVisualProgress(partialTick);
+        progress = progress * progress * (3.0F - 2.0F * progress);
+        return Mth.lerp(progress, wanted.test(clientFlightTransitionFrom) ? 1.0F : 0.0F,
+                wanted.test(clientFlightTransitionTo) ? 1.0F : 0.0F);
+    }
+
     private boolean hasLoopSound = false;
 
     protected void playSoundEffectWithFade(String key, SoundEvent event, float volume, int fadein, int fadeout) {

@@ -8,6 +8,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.CircuitItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.CircuitItemStackHelper;
 import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.core.CircuitPrefix;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.BasePartsItem;
+import grcmcs.minecraft.mods.pomkotsmechs.items.parts.BossPartsItem;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import io.netty.buffer.Unpooled;
 import net.minecraft.client.Minecraft;
@@ -875,7 +876,8 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
                     guiGraphics,
                     centerX,
                     centerY,
-                    MODEL_SCALE,
+                    // the spread wings of the jet torso need more room
+                    mech.getBodyParts().getItem() instanceof BossPartsItem.Body body && body.isJet() ? MODEL_SCALE - 3 : MODEL_SCALE,
                     modelYaw,
                     modelPitch,
                     this.mech

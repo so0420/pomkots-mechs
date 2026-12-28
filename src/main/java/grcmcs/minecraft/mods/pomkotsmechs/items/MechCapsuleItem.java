@@ -525,6 +525,13 @@ public class MechCapsuleItem extends Item {
                     0,
                     null
             );
+        } else if ("Pmb13".equals(presetName)){
+            preset = createPresetTag(
+                    presetName,
+                    PomkotsMechs.id("pmb13"),
+                    0,
+                    null
+            );
         } else if ("Pmb99".equals(presetName)){
             preset = createPresetTag(
                     presetName,
@@ -626,6 +633,8 @@ public class MechCapsuleItem extends Item {
                     List.of("", "", "magazinemissile", "magazinemissile"));
             case "pmb12mk2" -> new Loadout(1, List.of("tsurugi", "mashu", "pmb12mk2tentacle", "pmb12mk2tentacle"),
                     List.of("", "", "", ""));
+            case "pmb13" -> new Loadout(3, List.of("pmb13rifle", "pmb12blade", "kawasemi", "kawasemi"),
+                    List.of("", "", "magazinemissile", "magazinemissile"));
             default -> null;
         };
         if (loadout == null) {
@@ -639,7 +648,7 @@ public class MechCapsuleItem extends Item {
                 new PresetPart(Pmvc01Entity.INV_PARTS_LEGS, PomkotsMechs.id(series + "legs"), 1, levelTag(5)),
                 new PresetPart(Pmvc01Entity.INV_PARTS_GENERATOR, PomkotsMechs.id("chiba"), 1, levelTag(1)),
                 new PresetPart(Pmvc01Entity.INV_PARTS_BOOSTER, PomkotsMechs.id("haneda"), 1, levelTag(1)),
-                new PresetPart(Pmvc01Entity.INV_WEAPON_EXT1, PomkotsMechs.id("protosbunit"), 1, levelTag(1)),
+                new PresetPart(Pmvc01Entity.INV_WEAPON_EXT1, PomkotsMechs.id(series.equals("pmb13") ? "flightunit" : "protosbunit"), 1, levelTag(1)),
                 new PresetPart(Pmvc01Entity.INV_WEAPON_EXT2, PomkotsMechs.id("circuitsoftlock"), 1, levelTag(1)),
                 new PresetPart(Pmvc01Entity.INV_FUEL, PomkotsMechs.id("pellet"), 64, levelTag(1))));
         int[] weaponSlots = {Pmvc01Entity.INV_WEAPON_RIGHT_HAND, Pmvc01Entity.INV_WEAPON_LEFT_HAND,

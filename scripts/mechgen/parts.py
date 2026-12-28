@@ -1,6 +1,6 @@
-"""Turns the PMB09-PMB12 bosses into parts and weapons for the custom mech PMVC01.
+"""Turns the PMB09-PMB13 bosses into parts and weapons for the custom mech PMVC01, and writes the hand weapons of arms.py.
 
-    python3 scripts/mechgen/parts.py [pmb09 pmb10 pmb11 pmb12]
+    python3 scripts/mechgen/parts.py [pmb09 pmb10 pmb11 pmb12 pmb13 pmb13rifle pmb12blade pmb11gatling pmb11cannon pmb10sniper]
 
 The armour of every boss limb is moved onto the matching bone of the PMVC01 skeleton: its joint goes to the joint there
 and it is scaled per axis, since a PMVC01 is much stockier than the bosses. Writes <set><piece>.geo.json,
@@ -10,7 +10,7 @@ import json, sys
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from PIL import Image
-import core, mechs
+import arms, core, mechs
 from core import Face, Model, Prim, about, rot
 from generate import OUT, write_mesh
 
@@ -63,8 +63,21 @@ MAPS = dict(
            (LA, ['left_lower_arm'], (138, 612, 0), (24.75, 40.5, -3.75), (.17, .185, .17)), (HA, ['left_hand', 'left_fingers'], (138, 482, 0), (24.75, 16.5, -3.75), (.17, .17, .17)),
            (SP, ['hips', 'left_skirt', 'left_side_skirt'], (0, 555, 0), (0, 35, -4), (.18, .1, .15)), (SP, ['left_tail'], (50, 600, 50), (9, 40, 4), (.17, .1, .15)),
            (UL, ['left_upper_leg'], (78, 506, 0), (16.5, 36.75, -3.75), (.17, .1, .16)), (LL, ['left_lower_leg'], (78, 104, 0), (16.5, 5.5, -3.75), (.16, .095, .15)),
-           (FT, ['left_foot'], (78, 0, 0), (16.5, 0, -4), (.16, .1, .125))])
-PAINT = dict(pmb09=('gray', 'LM'), pmb10=('green', 'C'), pmb11=('rusty', 'BN'), pmb12=('darkgray', 'A'))      # own colour, painted materials
+           (FT, ['left_foot'], (78, 0, 0), (16.5, 0, -4), (.16, .1, .125))],
+    pmb13=[(HD, ['head'], (0, 690, -5), (0, 68.5, -2), (.2, .17, .19)), (BD, ['body', 'spine'], (0, 565, 0), (0, 43.5, -2), (.2, .2, .16)),
+           (SH, ['left_shoulder'], (92, 640, 0), (17.2, 65.25, -3.75), (.145, .17, .17)), (UA, ['left_upper_arm'], (124, 622, 0), (24.75, 65.25, -3.75), (.21, .281, .21)),
+           (LA, ['left_lower_arm'], (124, 534, 0), (24.75, 40.5, -3.75), (.19, .273, .2)), (HA, ['left_hand'], (124, 446, 0), (24.75, 16.5, -3.75), (.19, .19, .2)),
+           (SP, ['hips', 'left_skirt'], (0, 474, 0), (0, 34.5, -4), (.18, .12, .19)), (UL, ['left_upper_leg'], (66, 474, 0), (16.5, 36.75, -3.75), (.17, .1, .17)),
+           (LL, ['left_lower_leg'], (66, 76, 0), (16.5, 5.5, -3.75), (.17, .088, .17)), (FT, ['left_foot'], (66, 0, 0), (16.5, 0, -4), (.15, .115, .12))])
+# Boss bones that stay bones of a part, so that PMB13 can fold into a jet: piece -> (bone, parent, boss point, point on the mech, scale)
+JOINTS = dict(pmb13=dict(
+    body=[('beak', BD, (0, 668, -52), (0, 64.1, -10.3), (.2, .2, .16)), ('left_pack', BD, (60, 640, 50), (13, 58.5, 6), (.16, .17, .15)),
+          ('left_wing', 'left_pack', (120, 716, 120), (22.5, 71.5, 16.5), (.125, .13, .15)), ('left_nacelle', 'left_pack', (128, 650, 150), (24, 60, 21), (.15, .16, .15)),
+          ('left_fin', 'left_pack', (112, 730, 170), (20.6, 73.4, 23), (.15, .15, .14))],
+    arm=[('left_plate', SH, (92, 668, -20), (18, 70, -7), (.145, .17, .17))],
+    legs=[('tail', SP, (0, 492, 36), (0, 36.7, 1.4), (.16, .11, .15)), ('left_binder', SP, (74, 494, 34), (12, 36.9, 1.1), (.15, .105, .13)),
+          ('left_knee_fin', LL, (100, 266, -10), (22.3, 22.2, -5.5), (.16, .095, .16))]))
+PAINT = dict(pmb09=('gray', 'LM'), pmb10=('green', 'C'), pmb11=('rusty', 'BN'), pmb12=('darkgray', 'A'), pmb13=('red', 'RN'))      # own colour, painted materials
 
 
 def move(P, src, bones, ref, a, b, s, target, twist=(0, 0, 0)):
@@ -83,7 +96,7 @@ def move(P, src, bones, ref, a, b, s, target, twist=(0, 0, 0)):
         n = n / s @ T.T; n /= np.linalg.norm(n, axis=1)[:, None]
         q.planes = np.c_[n, (n * at).sum(1)]
         twins = [o for o in src.prims if o.twin is p]                 # one-sided armour stays on its side
-        P._add(q, 'L' if p.bone.startswith('left_') and not twins else None, any(o.bone == p.bone for o in twins))
+        P._add(q, 'L' if p.bone.startswith('left_') and not twins else None, bool(twins))      # a pair on a centre bone keeps both halves
 
 
 def weapon(P, name, bones):
@@ -95,6 +108,7 @@ def weapon(P, name, bones):
 def weapons(name, P, src):
     """-> {weapon: bone prefix}. Shoulder guns point up at rest, hand guns down."""
     up = lambda v: (v[0], v[1] + FAR / U, v[2])
+    if name == 'pmb13': return []
     if name == 'pmb09':
         w, s = 'pmb09cannon', (.17, .17, .17); a = (91, 772, 104); at = lambda *q: tuple((np.array(q) - a) * s)
         weapon(P, w, [('root', None, (0, 0, 0), (0, 0, 0))] + [q for i, x in ((1, 60), (2, 122)) for q in (
@@ -150,12 +164,25 @@ def dump(path, d): path.write_text(json.dumps(d, separators=(',', ':')) + '\n')
 
 
 def run(name):
-    src = mechs.ALL['pmb12mk2' if name == 'pmb12' else name]()
+    if name in arms.WEAPONS: return run_weapon(name)
+    src = mechs.ALL['pmb13unarmed']() if name == 'pmb13' else mechs.ALL['pmb12mk2' if name == 'pmb12' else name]()
     P = Model(name + 'parts', 1, src.mats, src.seed)
     for piece in PIECES.values():
         for n, par, piv, *r in piece:
             if n not in P.bones: P.bone(n, par, np.array(piv, float) * U, *r)
     for target, bones, a, b, s in MAPS[name]: move(P, src, bones, bones[0], a, b, s, target)
+    joints = {}
+    for piece, rows in JOINTS.get(name, {}).items():
+        for n, par, a, b, s in rows:
+            P.bone(n, par, np.array(b) * U, tuple(src.bones[n].rot)); move(P, src, [n], n, a, b, s, n)
+            joints.setdefault(piece, []).extend(dict.fromkeys((n, core.swap(n))))
+    if name == 'pmb13':           # fairing over the backpack of the frame; the spine of the jet
+        for mat, q in (('R', [(9, 76, 3), (9, 77, 22), (8, 72, 35), (8, 61, 34), (8, 50, 16), (8, 50, 3)]), ('K', [(3.5, 78, 6), (3.5, 79.5, 20), (3, 74, 37), (3, 60, 36.5), (3, 50, 19), (3, 50, 10)]),
+                       ('W', [(6.6, 74, 24), (6.6, 74.5, 28), (6, 70.5, 36), (6, 67, 36), (6, 67, 30)])):
+            P.solid('body_parts', [np.array((k * x, y, z)) * U for x, y, z in q for k in (-1, 1)], mat)
+        # exhaust of the engines, shown by the game while it flies
+        nozzle = np.array((24.3, 31.8, 21.3)); P.bone('left_flame', 'left_nacelle', nozzle * U); joints['body'] += ['left_flame', 'right_flame']
+        P.solid('left_flame', [(nozzle + (r * np.cos(t), y, r * np.sin(t))) * U for y, r in ((0, 3), (-5, 3.7), (-13, 2.4), (-25, .3)) for t in np.arange(8) * np.pi / 4], 'E', panels=False, bevel=0)
     tent = []
     if name == 'pmb12':
         for n, piv in mechs.TENT:
@@ -187,13 +214,33 @@ def run(name):
     for piece, spec_ in PIECES.items():
         names = [n for b in spec_ for n in dict.fromkeys((b[0], core.swap(b[0])))]
         for set_ in ((name, 'pmb12mk2') if name == 'pmb12' else (name,)):
-            count[set_ + piece] = write(set_ + piece, names + (tent if set_ == 'pmb12mk2' and piece == 'body' else []))
+            count[set_ + piece] = write(set_ + piece, names + joints.get(piece, []) + (tent if set_ == 'pmb12mk2' and piece == 'body' else []))
     for w in arsenal:
         for side, suffix in (('right', ''), ('left', '_left')):
             pre = f'{side}_{w}_'
             count[w + suffix] = write(w + suffix, [n for n in P.bones if n.startswith(pre)], FAR / U, lambda n: n[len(pre):])
     print(count)
+    paint(name, colours, own, glow, spec)
 
+
+def run_weapon(name):
+    """The right hand version goes to <name>, its mirror image to <name>_left."""
+    m, unit, own, painted = arms.model(name)
+    geo, mesh, lit, colours, glow, spec = core.build(m, 512, unit, {c: tone(m.mats, own, painted, c) for c in PRESETS})
+    for file, left in ((name, False), (name + '_left', True)):
+        g = json.loads(json.dumps(geo)); g['minecraft:geometry'][0]['description']['identifier'] = 'geometry.' + file; q = mesh
+        if left:
+            for b in g['minecraft:geometry'][0]['bones']:
+                b['pivot'][0] = -b['pivot'][0]
+                for c in b.get('cubes', ()): c['origin'][0] = -c['origin'][0] - c['size'][0]
+            q = {}
+            for n, v in mesh.items():
+                v = np.array(v, float).reshape(-1, 4, 5)[:, ::-1].copy(); v[..., 0] *= -1; q[n] = v.reshape(-1).tolist()
+        dump(OUT / f'geckolib/models/{file}.geo.json', g); write_mesh(OUT / f'meshes/{file}.mesh', q, lit)
+    paint(name, colours, own, glow, spec)
+
+
+def paint(name, colours, own, glow, spec):
     tex = OUT / f'textures/entity/parts/{name}'; tex.mkdir(parents=True, exist_ok=True)
     pal = lambda im, k: im.convert('RGB').quantize(k, dither=Image.Dither.NONE)
     for c, im in colours.items(): im.convert('RGB').save(tex / f'{c}.png', optimize=True); pal(spec, 32).save(tex / f'{c}_s.png', optimize=True)
@@ -202,4 +249,4 @@ def run(name):
 
 
 if __name__ == '__main__':
-    with ProcessPoolExecutor(4) as pool: list(pool.map(run, sys.argv[1:] or MAPS))
+    with ProcessPoolExecutor(4) as pool: list(pool.map(run, sys.argv[1:] or [*MAPS, *arms.WEAPONS]))

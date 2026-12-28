@@ -18,7 +18,7 @@ def write_mesh(path, mesh, lit):
         f.write(struct.pack('>i', len(mesh)))
         for bone, q in mesh.items():
             v = np.array(q, 'f8').reshape(-1, 4, 5); v[..., :3] /= 16
-            n = np.cross(v[:, 1, :3] - v[:, 0, :3], v[:, 2, :3] - v[:, 0, :3]); n /= np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
+            n = np.cross(v[:, 2, :3] - v[:, 0, :3], v[:, 3, :3] - v[:, 1, :3]); n /= np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
             f.write(struct.pack('>H', len(bone)) + bone.encode() + struct.pack('>ii', lit[bone], len(v)))
             f.write(np.c_[v.reshape(len(v), 20), n].astype('>f4').tobytes())
 
@@ -37,4 +37,4 @@ def run(name):
 
 
 if __name__ == '__main__':
-    with ProcessPoolExecutor(5) as pool: list(pool.map(run, sys.argv[1:] or mechs.ALL))
+    with ProcessPoolExecutor(5) as pool: list(pool.map(run, sys.argv[1:] or [n for n in mechs.ALL if n != 'pmb13unarmed']))

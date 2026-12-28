@@ -35,6 +35,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -53,7 +54,7 @@ import java.util.Map;
 import java.util.function.BooleanSupplier;
 
 /**
- * Shared behaviour of the walking PMB09-PMB12 machines: the common animation set (scripts/mechgen/anims.py), movement
+ * Shared behaviour of the walking PMB09-PMB13 machines: the common animation set (scripts/mechgen/anims.py), movement
  * goals, the death sequence and helpers for the attacks. Local offsets are (left, up, forward) in blocks.
  */
 public abstract class HumanoidBossEntity extends BaseBossEntity {
@@ -513,6 +514,7 @@ public abstract class HumanoidBossEntity extends BaseBossEntity {
     @Override
     public void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
+        this.setNoGravity(false);        // saved in the middle of an air attack, which does not go on after loading
         for (int slot = 0; slot < BossArmament.SLOTS; slot++) {
             setWeapon(slot, compound.read(WEAPON_NBT[slot], ItemStack.CODEC).orElse(ItemStack.EMPTY));
         }
@@ -529,11 +531,18 @@ public abstract class HumanoidBossEntity extends BaseBossEntity {
         shell.setNoGravity(true);
         shell.setExplosionScale(explosionScale);
         shell.setStunPoint(4);
-        shell.setPos(local(muzzle.x, muzzle.y, muzzle.z));
+        Vec3 from = muzzleFor(target, muzzle);
+        shell.setPos(local(from.x, from.y, from.z));
         float[] angle = Utils.getShootingAngle(shell, target, true);
         shell.shootFromRotation(shell, angle[0], angle[1], this.getFallFlyingTicks(), getMechData().bulletSpeed, spread);
         this.level().addFreshEntity(shell);
         muzzleFlash(muzzle, 50D);
+    }
+
+    /** A target closer than the muzzle would be shot at backwards: pulls the muzzle in front of it. */
+    Vec3 muzzleFor(LivingEntity target, Vec3 muzzle) {
+        double reach = target.position().subtract(this.position()).dot(Vec3.directionFromRotation(0, this.getYRot()));
+        return new Vec3(muzzle.x, muzzle.y, Mth.clamp(reach - 3, Math.min(0, muzzle.z), muzzle.z));
     }
 
     /** Heavy shell dropping onto a spot from high above. */
@@ -560,7 +569,8 @@ public abstract class HumanoidBossEntity extends BaseBossEntity {
     }
 
     protected void laserPulse(LivingEntity target, Vec3 muzzle, float width, float damage, int explosionScale) {
-        ReusableLaserEmitter.pulse((ServerLevel) this.level(), this, local(muzzle.x, muzzle.y, muzzle.z),
+        Vec3 from = muzzleFor(target, muzzle);
+        ReusableLaserEmitter.pulse((ServerLevel) this.level(), this, local(from.x, from.y, from.z),
                 target.position().add(0, target.getBbHeight() * 0.4, 0), width, 120F, damage, 8, explosionScale);
     }
 

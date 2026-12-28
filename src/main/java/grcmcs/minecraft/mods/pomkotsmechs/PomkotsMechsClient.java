@@ -138,6 +138,9 @@ public class PomkotsMechsClient {
 		EntityRenderers.register(PomkotsMechs.PMB12MK2.get(), (context)->{
 			return new HumanoidBossRenderer<>(context, "pmb12mk2");
 		});
+		EntityRenderers.register(PomkotsMechs.PMB13.get(), (context)->{
+			return new HumanoidBossRenderer<>(context, "pmb13");
+		});
 
 
 		EntityRenderers.register(PomkotsMechs.PMB99.get(), (context)->{

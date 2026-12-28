@@ -19,8 +19,13 @@ public class MashuItem extends BasePartsItem.WeaponArm {
     }
 
     @Override
-    public MashuItemRenderer newRenderer() {
+    public Object newRenderer() {
         return new MashuItemRenderer();
+    }
+
+    /** Blocks from the shoulder to the muzzle of the raised gun. */
+    protected float muzzleDistance() {
+        return 5F;
     }
 
     public void tickWeaponInAction(ActionWeapon.WeaponMechInterface mechInterface, int tick, boolean isOnFire) {
@@ -42,7 +47,7 @@ public class MashuItem extends BasePartsItem.WeaponArm {
                 var offset = mechInterface.getOffset();
 
                 // オフセット位置から大体の銃口の座標を決める（モデル位置からとるとクラサバ同期がめんどい…）
-                var muzzlPos = new Vec3(1.8 * mechInterface.isRight(), 3.0F, 5F);
+                var muzzlPos = new Vec3(1.8 * mechInterface.isRight(), 3.0F, muzzleDistance());
                 muzzlPos = mechInterface.getAimAdjustedMuzzleOffset(muzzlPos,
                         new Vec3(1.8 * mechInterface.isRight(), 3.0F, 0.0F));
                 be.setPos(offset.add(muzzlPos));

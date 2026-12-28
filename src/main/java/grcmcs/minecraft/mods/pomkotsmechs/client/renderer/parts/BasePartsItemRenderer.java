@@ -7,6 +7,7 @@ import com.geckolib.renderer.base.GeoRenderState;
 import com.geckolib.renderer.base.RenderPassInfo;
 import com.mojang.blaze3d.vertex.PoseStack;
 import grcmcs.minecraft.mods.pomkotsmechs.client.geo.Bones;
+import grcmcs.minecraft.mods.pomkotsmechs.client.geo.JetFold;
 import grcmcs.minecraft.mods.pomkotsmechs.client.model.parts.BasePartsItemModel;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.BasePartsItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.CachedBoneFinder;
@@ -107,6 +108,8 @@ public class BasePartsItemRenderer<T extends BasePartsItem> extends GeoItemRende
                 snapshots.ifPresent(snapshots.get("neck").isPresent() ? "neck" : "head_parts", bone ->
                         bone.setTranslation((float) offset.x, (float) offset.y, (float) offset.z));
             }
+
+            JetFold.of(parent).poseHead(snapshots);
 
             super.adjustModelBonesForRender(renderPassInfo, snapshots);
         }

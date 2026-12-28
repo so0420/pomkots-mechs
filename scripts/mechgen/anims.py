@@ -1,4 +1,4 @@
-"""Animations for PMB09-PMB12: key poses in sheet pixels, feet solved by two-bone IK, tentacles by spline curves.
+"""Animations for PMB09-PMB13: key poses in sheet pixels, feet solved by two-bone IK, tentacles by spline curves.
 
 A key is (time, {channel: value}). Channels: y, z (hip shift), hip, spine, body, head, any bone name -> added rotation;
 L../R.. pairs: arm, fore, hand (right values are mirrored), foot = (z, y, pitch, outward); 'bone@p' position, 'bone@s'
@@ -11,6 +11,7 @@ from core import rot, euler, spline, aim_chain
 from mechs import REST, NSEG
 
 FPS = 20
+WING = (-123, 13.4, 12.2)      # turns PMB13's wing from raised to swept back and level
 ALIAS = {'hip': 'hips', 'arm': '_upper_arm', 'fore': '_lower_arm', 'hand': '_hand', 'fingers': '_fingers'}
 SIDE = {'L': 'left', 'R': 'right'}
 CURVES = {
@@ -164,7 +165,7 @@ def bake(rig, fn, length, loop, sounds=()):
 
 # ----------------------------------------------------------------------------------------------- shared movement set
 def common(name, rig):
-    heavy = {'pmb09': 1.0, 'pmb10': .7, 'pmb11': .85, 'pmb12': .55, 'pmb12mk2': .55}[name]
+    heavy = {'pmb09': 1.0, 'pmb10': .7, 'pmb11': .85, 'pmb12': .55, 'pmb12mk2': .55, 'pmb13': .55}[name]
     slim = name.startswith('pmb12'); H = rig.m.bones['hips'].piv[1]; q = H / 500
     T = lambda f, L, loop=None, snd=(): bake(rig, f, L, loop, snd)
     K = lambda keys, L, loop=None, snd=(): bake(rig, sample(keys, rig, L), L, loop, snd)
@@ -223,6 +224,7 @@ def common(name, rig):
     dash = {'y': -low * 1.7, 'z': -14, 'hip': (24, 0, 0), 'spine': (8, 0, 0), 'body': (6, 0, 0), 'head': (-34, 0, 0), 'Lfoot': (-46 * q, 0, 0, 8), 'Rfoot': (74 * q, 14, 26, 6), 'arms': (42, 0, -14), 'fores': (-22, 0, 0)}
     if name == 'pmb09': dash['arms'] = (22, 0, -10)
     if name == 'pmb11': dash.update(left_wing=(0, 26, 0), right_wing=(0, -26, 0), left_wing_tip=(0, 18, 0), right_wing_tip=(0, -18, 0))
+    if name == 'pmb13': dash.update(jet(.3), **{'root': (0, 0, 0), 'root@p': (0, 0, 0), 'head': (-34, 0, 0), 'arms': (42, 0, -14), 'fores': (-22, 0, 0)}); dash.pop('feet')
     A['dash1'] = K([(0, {}), (.18, {'y': -low * 2.4, 'hip': (8, 0, 0)}), (.45, dash)], .45, None, ((.15, 'dash'),))
     def dash2(t):
         d = dict(expand([(0, dash)], rig)[0][1]); b = sn(t, .8); d['y'] += 4 * b; d['body'] = (6 + 1.2 * b, 0, 1.0 * cs(t, .8)); return sway(d, t, .8, .5, back=1.6)
@@ -238,6 +240,7 @@ def common(name, rig):
                    (.32, {'body': (-9, 6, -3)}), (.8, zero(dict(y=0, z=0, hip=0, spine=0, body=0, head=0, Larm=0, Rarm=0, fores=0, Rfoot=0)))], .8, None, ((.05, 'impact2'),))
     kneel = {'y': -H * .40, 'z': 10, 'hip': (12, 0, 0), 'spine': (10, 0, 0), 'body': (14, 0, 4), 'head': (22, 0, 6), 'Lfoot': (-70 * q, 0, 0, 14), 'Rfoot': (104 * q, 14, 52, 8), 'Larm': (-22, 0, 4), 'Rarm': (-12, 0, -2), 'Lfore': (-20, 0, 0), 'Rfore': (-12, 0, 0)}
     if name == 'pmb09': kneel.update(Larm=(-54, 0, -26), Rarm=(-50, 0, -26), Lfore=(-14, 0, 0), Rfore=(-14, 0, 0))   # long gun arms
+    if name == 'pmb13': kneel.update(Rarm=(-34, 0, -14), Rfore=(-28, 0, 0))              # keeps the rifle off the ground
     tl = {'t': 'limp'} if rig.mk2 else {}
     A['down'] = K([(0, {}), (.35, {'y': -low * 2.4, 'body': (-8, 0, 0), 'head': (-10, 0, 0)}), (.8, {'ease': 'hit', **kneel, **tl}), (.95, {'y': -H * .385}), (1.1, {'y': -H * .40})], 1.1, 'hold_on_last_frame', ((.35, 'mech'), (.75, 'stomp')))
     A['up'] = K([(0, {**kneel, **tl}), (.35, {'head': (-6, 0, 0), 'body': (10, 0, 0)}), (1.0, {**zero(kneel), **({'t': 'rest'} if rig.mk2 else {})})], 1.0, None, ((.1, 'mech'), (.8, 'gashon')))
@@ -246,8 +249,16 @@ def common(name, rig):
                    (3.7, {**zero(kneel), 'y': -low, 'body': (-6, 0, 0), 'arms': (-10, 0, -24), 'fores': (-30, 0, 0), **({'t': 'raise'} if rig.mk2 else {})}), (4.2, {'body': (-9, 0, 0), 'head': (-10, 0, 0)}),
                    (4.9, {'y': 0, 'body': (0, 0, 0), 'head': (0, 0, 0), 'arms': (0, 0, 0), 'fores': (0, 0, 0), **({'t': 'rest'} if rig.mk2 else {})})], 4.9, None, ((.9, 'mech'), (1.3, 'gashon'), (2.8, 'mech'), (3.6, 'walk_large')))
     A['death'] = K([(0, {}), (.25, {'ease': 'out', 'y': -low * 1.6, 'z': 20, 'body': (-16, 14, 4), 'head': (14, 0, 0), 'arms': (-20, 0, -44)}), (.7, {'body': (-6, -16, -5), 'arms': (4, 0, -26)}), (1.5, {**kneel, **tl}),
-                    (2.0, {'body': (20, 0, 7), 'head': (34, 0, 8)}), (3.0, {'y': -H * .41, 'body': (30, 0, 9), 'head': (38, 0, 10), 'arms': (-74, 0, -20) if name == 'pmb09' else (-30, 0, 2)})], 3.0, 'hold_on_last_frame', ((.05, 'impact2'), (.7, 'mech'), (1.4, 'stomp')))
+                    (2.0, {'body': (20, 0, 7), 'head': (34, 0, 8)}), (3.0, {'y': -H * .41, 'body': (30, 0, 9), 'head': (38, 0, 10), 'arms': (-74, 0, -20) if name == 'pmb09' else (-30, 0, 2), **({'Rarm': (-50, 0, -14)} if name == 'pmb13' else {})})], 3.0, 'hold_on_last_frame', ((.05, 'impact2'), (.7, 'mech'), (1.4, 'stomp')))
     return A, K, dict(low=low, H=H, q=q, zero=zero, dash=dash, crouch=crouch, sway=sway, T=T)
+
+
+def jet(p):
+    """PMB13 folded into an aircraft (p = 1): lying flat, chest plate up as the nose, wings swept back, engines astern."""
+    d = {'root': (82, 0, 0), 'root@p': (0, 430, 480), 'beak': (-146, 0, 0), 'beak@p': (0, 12, -40), 'head': (-76, 0, 0), 'tail': (-14, 0, 0), 'arms': (12, 0, 8), 'fores': (-146, 0, 0), 'feet': (0, 0, 46)}
+    for side, g in (('left', 1), ('right', -1)):
+        for b, (x, y, z) in dict(wing=WING, nacelle=(-10, 0, 3), binder=(-38, 0, -24), fin=(-12, 0, -10), plate=(-20, 0, -14), knee_fin=(-18, 0, 0)).items(): d[f'{side}_{b}'] = (x, y * g, z * g)
+    return {k: tuple(v * p for v in q) for k, q in d.items()}
 
 
 def kneel_keep(kneel, *skip):
@@ -305,7 +316,7 @@ def attacks(name, A, K, c, rig):
         mk = [(0, {}), (.4, br), (.3, {f'missile_hatch{i}': (0, 0, 0) for i in (1, 2, 3)}), (.55, {f'missile_hatch{i}': (-112, 0, 0) for i in (1, 2, 3)})]
         for i, t in enumerate((.6, .8, 1.0)): mk += [(t - .01, {f'missile_box{i + 1}': (0, 0, 0)}), (t + .05, {'ease': 'out', f'missile_box{i + 1}': (-9, 0, 0)}), (t + .3, {f'missile_box{i + 1}': (0, 0, 0)})]
         A['missile'] = K(sorted(mk + [(1.35, {**br, **{f'missile_hatch{i}': (-112, 0, 0) for i in (1, 2, 3)}}), (1.9, {**back(br), **{f'missile_hatch{i}': (0, 0, 0) for i in (1, 2, 3)}})], key=lambda k: k[0]), 1.9, None, ((.05, 'mech'), (.45, 'gashon'), (.6, 'missile'), (.8, 'missile'), (1.0, 'missile'), (1.6, 'mech')))
-    if name in ('pmb10', 'pmb12', 'pmb12mk2'):
+    if name in ('pmb10', 'pmb12', 'pmb12mk2', 'pmb13'):
         k0 = {'y': -low * 1.4, 'hip': (0, 26, 0), 'body': (6, 10, 0), 'head': (0, -30, 0), 'Rfoot': (80 * q, 60, 40, 0), 'arms': (-20, 0, -44), 'fores': (-50, 0, 0)}
         k1 = {'ease': 'hit', 'y': -low * .6, 'z': -30, 'hip': (-16, -34, 0), 'spine': (4, -6, 0), 'body': (-4, -10, 0), 'head': (12, 42, 0), 'Rfoot': (-250 * q, 230 * q, -46, -30), 'Larm': (-40, 0, -30), 'Rarm': (40, 0, -46), 'Lfoot': (0, 0, 0, 0)}
         A['kick'] = K([(0, {}), (.32, k0), (.48, k1), (.62, {'Rfoot': (-240 * q, 220 * q, -44, -30)}), (.95, {'Rfoot': (-60 * q, 0, 0, 8), 'y': -low * 2.4, 'hip': (6, -10, 0)}), (1.4, back(k0, k1))], 1.4, None, ((.05, 'mech'), (.45, 'impact2'), (.92, 'walk_large')))
@@ -327,6 +338,28 @@ def attacks(name, A, K, c, rig):
         A['vertical'] = K(vk + [(1.5, ct), (2.0, back(ct))], 2.0, None, ((.05, 'mech'), (.45, 'gashon'), (.6, 'missile'), (.8, 'missile'), (1.0, 'missile'), (1.2, 'missile'), (1.7, 'mech')))
         mp = {'y': -low * 3.6, 'z': 10, 'hip': (10, 0, 0), 'body': (8, 0, 0), 'head': (-16, 0, 0), 'arms': (-16, 0, -26), 'fores': (-50, 0, 0), 'left_pod': (-34, 0, -20), 'right_pod': (-34, 0, 20), 'Lfoot': (-30 * q, 0, 0, 40), 'Rfoot': (30 * q, 0, 0, 40)}
         A['mines'] = K([(0, {}), (.55, mp), (.75, {'y': -low * 3.6}), (.82, {'ease': 'out', 'y': -low * 2.8, 'body': (2, 0, 0)}), (1.1, mp), (1.7, back(mp))], 1.7, None, ((.05, 'mech'), (.5, 'gashon'), (.75, 'grenade'), (1.3, 'mech')))
+
+    if name == 'pmb13':
+        rd = {'y': -low * 1.8, 'hip': (3, 8, 0), 'spine': (2, 4, 0), 'body': (2, 8, 0), 'head': (-4, -20, 0), 'Rarm': (-68, 0, 24), 'Rfore': (4, 0, 8), 'Rhand': (0, 0, -8), 'Larm': (-34, 0, 26), 'Lfore': (-62, 0, 22), **stance}
+        sh = [(0, {}), (.45, rd)]
+        for t in (.6, .8, 1.0, 1.2): sh += [(t - .01, {'Rarm': rd['Rarm'], 'body': (2, 8, 0), 'z': 0}), (t + .04, {'ease': 'out', 'Rarm': (-74, 0, 24), 'body': (-1, 11, 0), 'z': 8}), (t + .16, {'Rarm': rd['Rarm'], 'body': (2, 8, 0), 'z': 0})]
+        A['rifle'] = K(sh + [(1.45, rd), (1.9, back(rd))], 1.9, None, ((.05, 'mech'), (.38, 'gashon'), (.6, 'canon'), (.8, 'canon'), (1.0, 'canon'), (1.2, 'canon'), (1.6, 'mech')))
+        sp = {**jet(.3), **rd, 'root': (0, 0, 0), 'root@p': (0, 0, 0)}
+        for k in ('arms', 'fores', 'feet'): sp.pop(k)
+        A['charge_shot'] = K([(0, {}), (.5, sp), (1.2, {**sp, 'y': -low * 2.6, 'body': (5, 9, 0)}), (1.26, {'ease': 'out', 'Rarm': (-88, 0, 24), 'body': (-10, 16, 0), 'z': 34}), (1.7, {'Rarm': rd['Rarm'], 'body': (0, 8, 0), 'z': 0}), (1.8, sp), (2.3, back(sp))], 2.3, None,
+                             ((.05, 'mech'), (.4, 'gashon'), (.5, 'charge'), (1.22, 'laser2'), (1.9, 'mech')))
+        ms = {'y': -low * 2.2, 'hip': (8, 0, 0), 'body': (10, 0, 0), 'head': (-16, 0, 0), 'arms': (14, 0, -34), 'fores': (-30, 0, 0), 'left_binder': (24, 0, -52), 'right_binder': (24, 0, 52), 'left_fin': (0, 0, -24), 'right_fin': (0, 0, 24), **stance}
+        mk = [(0, {}), (.5, ms)]
+        for i in range(5): mk += [(.6 + i * .15, {'z': 0, 'body': (10, 0, 0)}), (.65 + i * .15, {'ease': 'out', 'z': 12, 'body': (7, (3, -3)[i % 2], 0)})]
+        A['missile'] = K(mk + [(1.45, {**ms, 'z': 0}), (1.95, back(ms))], 1.95, None, ((.05, 'mech'), (.45, 'gashon'), (.6, 'missile'), (.9, 'missile'), (1.2, 'missile'), (1.6, 'mech')))
+        # take-off, transformation, two passes, back on its feet
+        j = jet(1); up = {'y': 10, 'hip': (6, 0, 0), 'head': (-10, 0, 0), 'arms': (30, 0, -24), 'fores': (-20, 0, 0), 'Lfoot': (30, 46, 26), 'Rfoot': (64, 24, 34)}
+        keys = [(0, {}), (.42, c['crouch']), (.6, {'ease': 'out', **up, 'spine': (0, 0, 0), 'body': (0, 0, 0), 'z': 0}), (.75, {**up, **{k: v for k, v in jet(.0).items() if k not in ('arms', 'fores', 'feet', 'head')}}),
+                (1.25, {**j, 'y': 0, 'hip': (0, 0, 0)})]
+        for i in range(13): keys.append((1.5 + i * .3, {'body': (0, 0, (3, -3)[i % 2])}))
+        keys += [(5.25, {**j, 'body': (0, 0, 0)}), (5.7, {**jet(0), 'arms': (20, 0, -34), 'fores': (-30, 0, 0), 'hip': (-8, 0, 0), 'Lfoot': (20, 40, 20), 'Rfoot': (50, 20, 26), 'head': (4, 0, 0)}),
+                 (6.0, {'ease': 'hit', **c['crouch'], 'y': -low * 4, 'Lfoot': (-20, 0, 0, 14), 'Rfoot': (20, 0, 0, 14), 'arms': (-20, 0, -40)}), (6.25, {'y': -low * 3.6}), (6.9, back(up, c['crouch'], jet(0)))]
+        A['jet'] = K(keys, 6.9, None, ((.05, 'charge'), (.45, 'jump'), (.5, 'dash'), (.8, 'mech'), (1.15, 'gashon'), (1.2, 'dash'), (3.0, 'dash'), (5.3, 'mech'), (5.65, 'gashon'), (5.95, 'stomp')))
 
     if name.startswith('pmb12'):
         c0 = {'y': -low * 2, 'z': 18, 'hip': (0, 20, 0), 'spine': (0, 14, 0), 'body': (0, 30, 6), 'head': (4, -50, 0), 'Rarm': (-58, 0, -84), 'Rfore': (-36, 0, 0), 'Rhand': (-24, 0, 0), 'Larm': (-30, 0, -10), 'Lfore': (-50, 0, 0), **stance}

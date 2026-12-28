@@ -23,6 +23,24 @@
       "rolls": 1,
       "entries": [
         {
+          "type": "minecraft:item",
+          "name": "pomkotsmechs:blue_print_pmb11gatling"
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "pomkotsmechs:blue_print_pmb11cannon"
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
           "type": "minecraft:loot_table",
           "value": "pomkotsmechs:pomkotscube/factory/red_boss_box"
         }

@@ -27,6 +27,10 @@ final class Pmvc01FlightTrailRenderer {
             "flight_trail_wing_right", "flight_trail_wing_right2",
             "flight_trail_wing_left", "flight_trail_wing_left2"
     };
+    /** Where the ribbons start on a mech folded around the PMB13 torso, from the pivot of its body: wing tips and engines. */
+    private static final Vec3[] JET_POINTS = {
+            new Vec3(-66.6, 5.7, 18.3), new Vec3(-24.3, -34, 24.3), new Vec3(66.6, 5.7, 18.3), new Vec3(24.3, -34, 24.3)
+    };
     private static final double MAX_VIEW_DISTANCE_SQR = 180.0D * 180.0D;
     private static final double MAX_SEGMENT_LENGTH_SQR = 16.0D * 16.0D;
     private static final float LIFETIME_TICKS = 9.0F;
@@ -42,20 +46,20 @@ final class Pmvc01FlightTrailRenderer {
      * key of the (render-thread only) trail map, as in 4.x.
      */
     record Frame(Pmvc01Entity mech, boolean emitting, boolean removed, Vec3 renderedOrigin, float now,
-                 Vec3 camera, double distanceToCameraSqr) {}
+                 Vec3 camera, double distanceToCameraSqr, boolean jet) {}
 
     static final DataTicket<Frame> FRAME = DataTicket.create("pomkotsmechs_pmvc01_flight_trail", Frame.class);
 
     private Pmvc01FlightTrailRenderer() {}
 
-    static Frame captureFrame(Pmvc01Entity mech, float partialTick) {
+    static Frame captureFrame(Pmvc01Entity mech, float partialTick, boolean jet) {
         Vec3 renderedOrigin = new Vec3(
                 Mth.lerp(partialTick, mech.xo, mech.getX()),
                 Mth.lerp(partialTick, mech.yo, mech.getY()),
                 Mth.lerp(partialTick, mech.zo, mech.getZ()));
         Vec3 camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
         return new Frame(mech, mech.isFlightMode() && mech.hasFlightUnit(), mech.isRemoved(), renderedOrigin,
-                mech.level().getGameTime() + partialTick, camera, mech.distanceToSqr(camera));
+                mech.level().getGameTime() + partialTick, camera, mech.distanceToSqr(camera), jet);
     }
 
     static boolean isTrailBone(String name) {
@@ -82,7 +86,15 @@ final class Pmvc01FlightTrailRenderer {
             // can include camera/render translations that vary while turning.
             GeoBone root = bone;
             while (root.parent() != null) root = root.parent();
-            var world = localPosition(renderPassInfo, poseStack.last().pose());
+            PoseStack tipPose = poseStack;
+            GeoBone body = frame.jet() ? renderPassInfo.model().getBone("body").orElse(null) : null;
+            if (body != null) {
+                tipPose = new PoseStack();
+                tipPose.last().set(renderPassInfo.getModelRenderMatrixPose());
+                RenderUtil.transformToBone(tipPose, body);
+                tipPose.translate(JET_POINTS[index].x / 16, JET_POINTS[index].y / 16, JET_POINTS[index].z / 16);
+            }
+            var world = localPosition(renderPassInfo, tipPose.last().pose());
             PoseStack rootPose = new PoseStack();
             rootPose.last().set(renderPassInfo.getModelRenderMatrixPose());
             RenderUtil.transformToBone(rootPose, root);

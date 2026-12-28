@@ -91,7 +91,9 @@ public class BossWeaponLayer<T extends HumanoidBossEntity> extends GeoRenderLaye
             pitch[slot] = shoulderPitch(weapon);
             flipped[slot] = slot == 0 && weapon instanceof TenpouItem;
             List<List<String>> gear = SHOULDER_GEAR.get(boss.getMechName());
-            if (slot >= 2 && gear != null) {
+            if (slot == 0 && "pmb13".equals(boss.getMechName())) {
+                hidden.add("rifle");         // what it holds by itself
+            } else if (slot >= 2 && gear != null) {
                 hidden.addAll(gear.get(slot - 2));
             }
         }

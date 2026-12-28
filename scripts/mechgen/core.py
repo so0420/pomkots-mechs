@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw
 from scipy.spatial import ConvexHull
 
 NORMAL = dict(north=(0, 0, -1), south=(0, 0, 1), west=(1, 0, 0), east=(-1, 0, 0), up=(0, 1, 0), down=(0, -1, 0))
-ARMOUR = ('plate', 'camo', 'crack')
+ARMOUR = ('plate', 'camo', 'crack', 'line')
 
 
 def rot(r):
@@ -456,6 +456,30 @@ def paint(mat, w, h, rng, dist, decal=None):
         edge = (d[..., 1] - d[..., 0]) if k > 1 else np.full((h, w), 9)
         a[edge < 1.0] = shade(base, .42)
         a[(edge >= 1.0) & (edge < 2.0)] *= 1.25
+        frame()
+    elif kind == 'line':       # clean paint with thin stepped panel lines
+        for _ in range(w * h // 420):
+            x, y = int(rng.integers(0, w)), int(rng.integers(0, h))
+            for turn in range(int(rng.integers(2, 4))):
+                l = int(rng.integers(4, 13))
+                if turn % 2: a[y:y + l, x] *= .58; y = min(h - 1, y + l)
+                else: a[y, x:x + l] *= .58; x = min(w - 1, x + l)
+        frame()
+    elif kind == 'digi':       # stone camouflage: blotches in three greys
+        q = noise(rng, w, h, 7) + noise(rng, w, h, 3) * .7
+        a[q > .14] *= 1.34
+        a[q < -.10] *= .60
+        a[q < -.24] *= .62
+        frame()
+    elif kind == 'hex':        # lattice of cubes seen from a corner
+        yy, xx = np.mgrid[0:h, 0:w].astype(float); r = mat.get('cell', 9.); H = r * 3 ** .5 / 2
+        row = np.floor(yy / (1.5 * r)); best = np.full((h, w), 1e9); cu, cv = np.zeros((h, w)), np.zeros((h, w))
+        for dr in (-1, 0, 1):
+            cy = (row + dr) * 1.5 * r; off = ((row + dr) % 2) * H; cx = np.round((xx - off) / (2 * H)) * 2 * H + off
+            d = np.hypot(xx - cx, yy - cy); m = d < best; best[m] = d[m]; cu[m] = (xx - cx)[m]; cv[m] = (yy - cy)[m]
+        edge = np.maximum(np.abs(cu), np.maximum(np.abs(cu * .5 + cv * .866), np.abs(cu * .5 - cv * .866))) > H - .75
+        spoke = ((np.abs(cu) < .6) & (cv > 0)) | ((np.abs(cv * .866 + cu * .5) < .6) & (cu > 0)) | ((np.abs(cv * .866 - cu * .5) < .6) & (cu < 0))
+        a[edge | spoke] = a[edge | spoke] * .45 + hi * .55
         frame()
     elif kind == 'rib':
         for y in range(0, h, 4):

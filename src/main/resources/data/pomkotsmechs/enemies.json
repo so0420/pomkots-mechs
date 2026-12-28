@@ -566,6 +566,25 @@
       "grenade_explosion_scale": 5.0,
       "melee_damage": 90.0
     },
+    "pmb13": {
+      "health": 5120.0,
+      "armor": 18.0,
+      "armor_toughness": 8.0,
+      "speed": 0.8,
+      "max_step_up": 5.0,
+      "knock_back_resistance": 1,
+      "follow_range": 200.0,
+      "base_damage_modifier": 1,
+      "explosion_damage_modifier": 0.3,
+      "bullet_damage": 20.0,
+      "bullet_speed": 5.0,
+      "missile_damage": 18.0,
+      "missile_speed": 1.9,
+      "grenade_damage": 58.0,
+      "grenade_speed": 3.9,
+      "grenade_explosion_scale": 5.0,
+      "melee_damage": 65.0
+    },
     "pmb99": {
       "health": 5120.0,
       "armor": 20.0,

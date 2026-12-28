@@ -22,7 +22,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * GeckoLib only bakes cuboids, which cannot show the slanted and bevelled armour of the PMB09-PMB12 machines. Their
+ * GeckoLib only bakes cuboids, which cannot show the slanted and bevelled armour of the PMB09-PMB13 machines. Their
  * polygons come from assets/pomkotsmechs/meshes/(name).mesh (written by scripts/mechgen) and are put into the bones of
  * the baked GeckoLib model, in place of the one-pixel placeholder cube of each bone. Animation, culling, lighting and
  * render layers stay GeckoLib's.

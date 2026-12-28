@@ -23,8 +23,13 @@ public class KagamiItem extends BasePartsItem.WeaponArm {
     }
 
     @Override
-    public KagamiItemRenderer newRenderer() {
+    public Object newRenderer() {
         return new KagamiItemRenderer();
+    }
+
+    /** Blocks from the shoulder to the muzzle of the raised gun. */
+    protected float muzzleDistance() {
+        return 4F;
     }
 
     public void tickWeaponInAction(ActionWeapon.WeaponMechInterface mechInterface, int tick, boolean isOnFire) {
@@ -45,7 +50,7 @@ public class KagamiItem extends BasePartsItem.WeaponArm {
                 var offset = mechInterface.getOffset();
 
                 // オフセット位置から大体の銃口の座標を決める（モデル位置からとるとクラサバ同期がめんどい…）
-                var muzzlPos = new Vec3(1.6 * mechInterface.isRight(), 5.2, 4F);
+                var muzzlPos = new Vec3(1.6 * mechInterface.isRight(), 5.2, muzzleDistance());
                 muzzlPos = mechInterface.getAimAdjustedMuzzleOffset(muzzlPos,
                         new Vec3(1.6 * mechInterface.isRight(), 5.2, 0.0F));
                 be.setPos(offset.add(muzzlPos));
@@ -65,7 +70,7 @@ public class KagamiItem extends BasePartsItem.WeaponArm {
                         mechInterface.getAttachPoint(),
                         20.0D,
                         mechInterface.getAimAdjustedLocalMuzzleOffset(
-                                new Vec3(1.6 * mechInterface.isRight(), 5.2, 4F),
+                                new Vec3(1.6 * mechInterface.isRight(), 5.2, muzzleDistance()),
                                 new Vec3(1.6 * mechInterface.isRight(), 5.2, 0.0F))
                 );
                 mechInterface.playSoundEffect(PomkotsMechs.SE_GRENADE_EVENT.get());

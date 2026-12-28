@@ -11,6 +11,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.items.parts.weapons.DodoItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.weapons.KintokiItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.weapons.KutaraItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.weapons.MashuItem;
+import grcmcs.minecraft.mods.pomkotsmechs.items.parts.weapons.Pmb10SniperItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.weapons.Pmb12mk2TentacleItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.weapons.ToyaItem;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
@@ -42,7 +43,7 @@ final class BossArmament {
     private static final double FLAME_RANGE = 22;
 
     enum Kind {
-        RIFLE(-1), BEAM(-1), GATLING(70), SHOTGUN(35), FLAME(20), GRENADE(-1), MISSILES(-1), HEAVY_MISSILE(-1),
+        RIFLE(-1), SNIPER(-1), BEAM(-1), GATLING(70), SHOTGUN(35), FLAME(20), GRENADE(-1), MISSILES(-1), HEAVY_MISSILE(-1),
         LASER(-1), TOMAHAWK(60), MELEE(22);
 
         /** Greatest distance at which the boss uses it, -1 for any. */
@@ -79,6 +80,8 @@ final class BossArmament {
             return Kind.FLAME;
         } else if (weapon instanceof KintokiItem) {
             return Kind.TOMAHAWK;
+        } else if (weapon instanceof Pmb10SniperItem) {
+            return Kind.SNIPER;
         }
         return switch (weapon.getWeaponCategory()) {
             case RIFLE -> Kind.RIFLE;
@@ -104,6 +107,12 @@ final class BossArmament {
                 if (every(tick, 12, 36, 4)) {
                     shoot(boss, target, new BulletRifleEntity(PomkotsMechs.BULLET_RIFLE.get(), level, boss, bullet * 0.7F), muzzle, 5, 1);
                     sound(boss, PomkotsMechs.SE_RIFLE.get(), 1);
+                }
+            }
+            case SNIPER -> {
+                if (tick == 18 || tick == 36) {
+                    shoot(boss, target, new BulletRifleEntity(PomkotsMechs.BULLET_RIFLE.get(), level, boss, bullet * 2.5F), muzzle, 7, 0);
+                    sound(boss, PomkotsMechs.SE_GRENADE_EVENT.get(), 1.3F);
                 }
             }
             case BEAM -> {
@@ -175,13 +184,14 @@ final class BossArmament {
         return tick >= from && tick <= to && (tick - from) % step == 0;
     }
 
-    private static void sound(HumanoidBossEntity boss, SoundEvent sound, float pitch) {
+    static void sound(HumanoidBossEntity boss, SoundEvent sound, float pitch) {
         boss.level().playSound(null, boss.getX(), boss.getY() + 8, boss.getZ(), sound, SoundSource.HOSTILE, 3F, pitch);
     }
 
-    private static void shoot(HumanoidBossEntity boss, LivingEntity target, ThrowableProjectile shot, Vec3 muzzle,
+    static void shoot(HumanoidBossEntity boss, LivingEntity target, ThrowableProjectile shot, Vec3 muzzle,
                               float speed, float spread) {
-        shot.setPos(boss.local(muzzle.x, muzzle.y, muzzle.z));
+        Vec3 from = boss.muzzleFor(target, muzzle);
+        shot.setPos(boss.local(from.x, from.y, from.z));
         float[] angle = Utils.getShootingAngle(shot, target, true);
         shot.shootFromRotation(shot, angle[0], angle[1], boss.getFallFlyingTicks(), speed, spread);
         boss.level().addFreshEntity(shot);

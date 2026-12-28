@@ -10,24 +10,24 @@ import net.minecraft.resources.Identifier;
 /** Polygon model of a boss part or weapon. Weapons may differ by side: "(name)" on the right, "(name)_left" on the left. */
 public class BossPartsItemModel<T extends BasePartsItem> extends BasePartsItemModel<T> {
     private final String name;
-    private final BossPartsItem.Series series;
+    private final String textureFolder;
     private final boolean sided;
     private final String animation;
 
     public BossPartsItemModel(BossPartsItem.Series series, String piece) {
-        this(series, series.id + piece, false, "weapon");
+        this(series.textureFolder(), series.id + piece, false, "weapon");
     }
 
-    public BossPartsItemModel(BossPartsItem.Series series, String name, boolean sided, String animation) {
+    public BossPartsItemModel(String textureFolder, String name, boolean sided, String animation) {
         this.name = name;
-        this.series = series;
+        this.textureFolder = textureFolder;
         this.sided = sided;
         this.animation = animation;
     }
 
     @Override
     protected String getTextureFolder() {
-        return series.textureFolder();
+        return textureFolder;
     }
 
     @Override

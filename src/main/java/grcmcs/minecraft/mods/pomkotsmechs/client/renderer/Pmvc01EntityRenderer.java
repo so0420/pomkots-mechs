@@ -11,6 +11,9 @@ import com.geckolib.renderer.layer.GeoRenderLayer;
 import com.geckolib.util.RenderUtil;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import grcmcs.minecraft.mods.pomkotsmechs.client.geo.JetFold;
+import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.flight.FlightMode;
+import grcmcs.minecraft.mods.pomkotsmechs.items.parts.BossPartsItem;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.geo.Bones;
 import grcmcs.minecraft.mods.pomkotsmechs.client.model.PomkotsCustomAnimations;
@@ -60,7 +63,7 @@ public class Pmvc01EntityRenderer extends PomkotsGeoEntityRenderer<Pmvc01Entity,
                                  CachedBoneFinder boneFinder, List<ItemStackRenderState> parts,
                                  boolean shouldRenderCockpit,
                                  @Nullable Consumer<Vec3> seatSink, @Nullable Consumer<Vec3> mainCameraSink,
-                                 RenderUtils.@Nullable BarData hud) {}
+                                 RenderUtils.@Nullable BarData hud, float jetPlane, float jetWings) {}
 
     private static final DataTicket<Pmvc01Visuals> VISUALS = DataTicket.create("pomkotsmechs_pmvc01_visuals", Pmvc01Visuals.class);
 
@@ -86,6 +89,9 @@ public class Pmvc01EntityRenderer extends PomkotsGeoEntityRenderer<Pmvc01Entity,
         Identifier texture = CustomPaintTextures.forColor(Identifier.fromNamespaceAndPath(PomkotsMechs.MODID,
                 "textures/entity/parts/" + color + ".png"), animatable.getTextureColor());
         boolean hasDriver = animatable.getDrivingPassenger() != null;
+        // the PMB13 torso brings its own wings and engines
+        boolean jet = animatable.hasFlightUnit() && animatable.getBodyParts().getItem() instanceof BossPartsItem.Body body
+                && body.isJet();
 
         renderState.addGeckolibData(VISUALS, new Pmvc01Visuals(
                 //@JOKE
@@ -95,14 +101,16 @@ public class Pmvc01EntityRenderer extends PomkotsGeoEntityRenderer<Pmvc01Entity,
                 animatable.getFlightVisualPitchFlip(partialTick),
                 animatable.getFlightTurnBank(partialTick) + animatable.getFlightVisualRoll(partialTick),
                 lerpYaw(partialTick, animatable.yBodyRotO, animatable.yBodyRot) + 180,
-                !animatable.hasFlightUnit(), texture,
+                jet || !animatable.hasFlightUnit(), texture,
                 animatable.getLeftShoulderWeapon().isEmpty(), animatable.getRightShoulderWeapon().isEmpty(),
                 animatable.getBoneFinder(), extractParts(animatable),
                 Utils.shouldRenderCockpit(animatable),
                 hasDriver ? seat -> animatable.setClientSeatRenderPosition(seat, partialTick) : null,
                 hasDriver ? animatable::setMainCameraPosition : null,
-                RenderUtils.captureAdditionalHud2(animatable, 1)));
-        renderState.addGeckolibData(Pmvc01FlightTrailRenderer.FRAME, Pmvc01FlightTrailRenderer.captureFrame(animatable, partialTick));
+                RenderUtils.captureAdditionalHud2(animatable, 1),
+                jet ? animatable.getFlightModeWeight(partialTick, mode -> mode == FlightMode.FLIGHT) : 0,
+                jet ? animatable.getFlightModeWeight(partialTick, mode -> mode != FlightMode.NORMAL) : 0));
+        renderState.addGeckolibData(Pmvc01FlightTrailRenderer.FRAME, Pmvc01FlightTrailRenderer.captureFrame(animatable, partialTick, jet));
     }
 
     @Override
@@ -148,6 +156,8 @@ public class Pmvc01EntityRenderer extends PomkotsGeoEntityRenderer<Pmvc01Entity,
         }
         PomkotsCustomAnimations.apply(getGeoModel(), renderPassInfo, snapshots);
         if (d != null) {
+            d.boneFinder().setJetFold(d.jetPlane(), d.jetWings(), d.flightSuperBoost());
+            JetFold.of(d.boneFinder()).poseMech(snapshots);
             // PORT-NOTE(26.3): parts copy the mech's final bone values (4.x read the mech GeoBones directly).
             BasePartsItemRenderer.captureMechBones(d.boneFinder(), snapshots);
         }

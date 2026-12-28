@@ -229,6 +229,7 @@ public class PomkotsMechs {
 	public static final RegistrySupplier<EntityType<Pmb11Entity>> PMB11 = registerEntityType("pmb11", Pmb11Entity::new, MobCategory.MONSTER, 3F, 16F);
 	public static final RegistrySupplier<EntityType<Pmb12Entity>> PMB12 = registerEntityType("pmb12", Pmb12Entity::new, MobCategory.MONSTER, 3F, 16F);
 	public static final RegistrySupplier<EntityType<Pmb12mk2Entity>> PMB12MK2 = registerEntityType("pmb12mk2", Pmb12mk2Entity::new, MobCategory.MONSTER, 3F, 16F);
+	public static final RegistrySupplier<EntityType<Pmb13Entity>> PMB13 = registerEntityType("pmb13", Pmb13Entity::new, MobCategory.MONSTER, 3F, 16F);
 
 	public static final RegistrySupplier<EntityType<Pmb99Entity>> PMB99 = registerEntityType("pmb99", Pmb99Entity::new, MobCategory.MONSTER, 3F, 16F);
 
@@ -716,7 +717,7 @@ public class PomkotsMechs {
 	public static final RegistrySupplier<Item> RIGEL_ARM = ITEMS.register("rigelarm", () -> new RigelItem.Arm(new Item.Properties().stacksTo(1)));
 	public static final RegistrySupplier<Item> RIGEL_LEGS = ITEMS.register("rigellegs", () -> new RigelItem.Legs(new Item.Properties().stacksTo(1)));
 
-	/** Parts made from the PMB09-PMB12 bosses: head, body, arm and legs of every set, in this order. */
+	/** Parts made from the PMB09-PMB13 bosses: head, body, arm and legs of every set, in this order. */
 	public static final List<RegistrySupplier<Item>> BOSS_PARTS = registerBossParts();
 	/** Their weapons. */
 	public static final List<RegistrySupplier<Item>> BOSS_WEAPONS = List.of(
@@ -724,7 +725,12 @@ public class PomkotsMechs {
 			ITEMS.register("pmb10rifle", () -> new Pmb10RifleItem(new Item.Properties().stacksTo(1))),
 			ITEMS.register("pmb10missile", () -> new Pmb10MissileItem(new Item.Properties().stacksTo(1))),
 			ITEMS.register("pmb11wing", () -> new Pmb11WingItem(new Item.Properties().stacksTo(1))),
-			ITEMS.register("pmb12mk2tentacle", () -> new Pmb12mk2TentacleItem(new Item.Properties().stacksTo(1))));
+			ITEMS.register("pmb12mk2tentacle", () -> new Pmb12mk2TentacleItem(new Item.Properties().stacksTo(1))),
+			ITEMS.register("pmb10sniper", () -> new Pmb10SniperItem(new Item.Properties().stacksTo(1))),
+			ITEMS.register("pmb11gatling", () -> new Pmb11GatlingItem(new Item.Properties().stacksTo(1))),
+			ITEMS.register("pmb11cannon", () -> new Pmb11CannonItem(new Item.Properties().stacksTo(1))),
+			ITEMS.register("pmb12blade", () -> new Pmb12BladeItem(new Item.Properties().stacksTo(1))),
+			ITEMS.register("pmb13rifle", () -> new Pmb13RifleItem(new Item.Properties().stacksTo(1))));
 
 	private static List<RegistrySupplier<Item>> registerBossParts() {
 		List<RegistrySupplier<Item>> parts = new ArrayList<>();
@@ -850,6 +856,7 @@ public class PomkotsMechs {
 	public static final RegistrySupplier<Item> PMB11_SPAWN_EGG = ITEMS.register("pmb11_spawn_egg", () -> new SpawnEggItem(new Item.Properties().stacksTo(64).spawnEgg(PMB11.get())));
 	public static final RegistrySupplier<Item> PMB12_SPAWN_EGG = ITEMS.register("pmb12_spawn_egg", () -> new SpawnEggItem(new Item.Properties().stacksTo(64).spawnEgg(PMB12.get())));
 	public static final RegistrySupplier<Item> PMB12MK2_SPAWN_EGG = ITEMS.register("pmb12mk2_spawn_egg", () -> new SpawnEggItem(new Item.Properties().stacksTo(64).spawnEgg(PMB12MK2.get())));
+	public static final RegistrySupplier<Item> PMB13_SPAWN_EGG = ITEMS.register("pmb13_spawn_egg", () -> new SpawnEggItem(new Item.Properties().stacksTo(64).spawnEgg(PMB13.get())));
 
 	public static final RegistrySupplier<Item> PMS01_SPAWN_EGG = ITEMS.register("pms01_spawn_egg", () -> new SpawnEggItem(new Item.Properties().stacksTo(64).spawnEgg(PMS01.get())));
 	public static final RegistrySupplier<Item> PMS02_SPAWN_EGG = ITEMS.register("pms02_spawn_egg", () -> new SpawnEggItem(new Item.Properties().stacksTo(64).spawnEgg(PMS02.get())));
@@ -925,6 +932,7 @@ public class PomkotsMechs {
 				output.accept(createMechTemplate("Mech PMB11", 0xFFC4C7CC, 0xFF7A523A));
 				output.accept(createMechTemplate("Mech PMB12", 0xFF626A9E, 0xFF2C2B2F));
 				output.accept(createMechTemplate("Mech PMB12MK2", 0xFFBA1418, 0xFF2C2B2F));
+				output.accept(createMechTemplate("Mech PMB13", 0xFFBA1418, 0xFF2C2B2F));
 				output.accept(createMechTemplate("Pmb01Mk2", 0xFF3B3B3B, 0xFFFF0000));
 				output.accept(createMechTemplate("Pmb02", 0xFF3B3B3B, 0xFFFF0000));
 				output.accept(createMechTemplate("Pmb03", 0xFF3B3B3B, 0xFFFF0000));
@@ -938,6 +946,7 @@ public class PomkotsMechs {
 				output.accept(createMechTemplate("Pmb11", 0xFF3B3B3B, 0xFFFF0000));
 				output.accept(createMechTemplate("Pmb12", 0xFF3B3B3B, 0xFFFF0000));
 				output.accept(createMechTemplate("Pmb12Mk2", 0xFF3B3B3B, 0xFFFF0000));
+				output.accept(createMechTemplate("Pmb13", 0xFF3B3B3B, 0xFFFF0000));
 				output.accept(createMechTemplate("Pmb99", 0xFF3B3B3B, 0xFFFF0000));
 				output.accept(createMechTemplate("Pms01", 0xFF3B3B3B, 0xFFFFEF02));
 				output.accept(createMechTemplate("Pms02", 0xFF3B3B3B, 0xFFFFEF02));
@@ -970,6 +979,7 @@ public class PomkotsMechs {
 				output.accept(new ItemStack(PMB11_SPAWN_EGG.get()));
 				output.accept(new ItemStack(PMB12_SPAWN_EGG.get()));
 				output.accept(new ItemStack(PMB12MK2_SPAWN_EGG.get()));
+				output.accept(new ItemStack(PMB13_SPAWN_EGG.get()));
 
 				output.accept(new ItemStack(PMS01_SPAWN_EGG.get()));
 				output.accept(new ItemStack(PMS02_SPAWN_EGG.get()));
@@ -1570,6 +1580,7 @@ public class PomkotsMechs {
 		FabricDefaultAttributeRegistry.register(PMB11.get(), Pmb11Entity.createMobAttributes());
 		FabricDefaultAttributeRegistry.register(PMB12.get(), Pmb12Entity.createMobAttributes());
 		FabricDefaultAttributeRegistry.register(PMB12MK2.get(), Pmb12mk2Entity.createMobAttributes());
+		FabricDefaultAttributeRegistry.register(PMB13.get(), Pmb13Entity.createMobAttributes());
 
 		FabricDefaultAttributeRegistry.register(PMB99.get(), Pmb99Entity.createMobAttributes());
 

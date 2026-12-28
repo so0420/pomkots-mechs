@@ -25,6 +25,11 @@ public class ShakujiItem extends BasePartsItem.WeaponArm {
         return new ShakujiItemRenderer();
     }
 
+    /** Blocks from the shoulder to the muzzle of the raised gun. */
+    protected float muzzleDistance() {
+        return 6.5F;
+    }
+
     public void tickWeaponInAction(ActionWeapon.WeaponMechInterface mechInterface, int tick, boolean isOnFire) {
         var world = mechInterface.getWorld();
 
@@ -43,7 +48,7 @@ public class ShakujiItem extends BasePartsItem.WeaponArm {
                 var offset = mechInterface.getOffset();
 
                 // オフセット位置から大体の銃口の座標を決める（モデル位置からとるとクラサバ同期がめんどい…）
-                var muzzlPos = new Vec3(1.8 * mechInterface.isRight(), 3.0F, 6.5F);
+                var muzzlPos = new Vec3(1.8 * mechInterface.isRight(), 3.0F, muzzleDistance());
                 muzzlPos = mechInterface.getAimAdjustedMuzzleOffset(muzzlPos,
                         new Vec3(1.8 * mechInterface.isRight(), 3.0F, 0.0F));
                 be.setPos(offset.add(muzzlPos));
@@ -61,7 +66,7 @@ public class ShakujiItem extends BasePartsItem.WeaponArm {
                     mechInterface.getAttachPoint(),
                     16.0D,
                     mechInterface.getAimAdjustedLocalMuzzleOffset(
-                            new Vec3(1.8 * mechInterface.isRight(), 3.0F, 6.5F),
+                            new Vec3(1.8 * mechInterface.isRight(), 3.0F, muzzleDistance()),
                             new Vec3(1.8 * mechInterface.isRight(), 3.0F, 0.0F))
                 );
 
