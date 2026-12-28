@@ -2,8 +2,6 @@ package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.goal;
 
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.BaseBossEntity;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -83,9 +81,6 @@ public class BossDashGoal extends BaseBossGoal {
         // 初期ダッシュ方向を設定（ターゲットへの方向）
         Vec3 toTarget = target.position().subtract(mob.position()).normalize();
         dashDirection = new Vec3(toTarget.x, 0, toTarget.z).normalize();
-
-//        // ダッシュ開始時のエフェクト
-//        performDashStartEffects();
 
         mob.triggerAnim("action_controller", "dash");
     }
@@ -249,68 +244,17 @@ public class BossDashGoal extends BaseBossGoal {
         mob.yHeadRot = desiredYaw;
     }
 
-    private void performDashStartEffects() {
-        Level level = mob.level();
-
-        // パーティクルエフェクト
-        if (level instanceof ServerLevel serverLevel) {
-            // 開始時の爆発エフェクト
-            Vec3 pos = mob.position();
-            serverLevel.sendParticles(ParticleTypes.CLOUD,
-                    pos.x, pos.y + 0.5, pos.z, 8, 0.5, 0.3, 0.5, 0.1);
-
-            // 地面の土埃
-            serverLevel.sendParticles(ParticleTypes.POOF,
-                    pos.x, pos.y, pos.z, 5, 0.3, 0.1, 0.3, 0.05);
-        }
-
-        // サウンドエフェクト
-        // level.playSound(null, mob.blockPosition(), SoundEvents.RAVAGER_ROAR,
-        //     SoundSource.HOSTILE, 1.0f, 1.2f);
-    }
-
-    private void performDashEffects() {
-        Level level = mob.level();
-        Vec3 pos = mob.position();
-
-        if (level instanceof ServerLevel serverLevel) {
-            // 移動軌跡のパーティクル
-            serverLevel.sendParticles(ParticleTypes.SWEEP_ATTACK,
-                    pos.x, pos.y + mob.getBbHeight() * 0.5, pos.z, 1, 0.2, 0.2, 0.2, 0.0);
-
-            // 地面との摩擦エフェクト
-            if (mob.onGround()) {
-                serverLevel.sendParticles(ParticleTypes.SMOKE,
-                        pos.x, pos.y + 0.1, pos.z, 2, 0.3, 0.1, 0.3, 0.02);
-            }
-        }
-    }
-
     @Override
     public void stop() {
         hasStarted = false;
         dashTimer = 0;
         dashDirection = null;
 
-        // 停止時のエフェクト
-//        performDashStopEffects();
-
         // 移動の慣性を残す
         Vec3 currentMovement = mob.getDeltaMovement();
         mob.setDeltaMovement(currentMovement.multiply(0.3, 1.0, 0.3));
 
         mob.triggerAnim("action_controller", "stop");
-    }
-
-    private void performDashStopEffects() {
-        Level level = mob.level();
-        Vec3 pos = mob.position();
-
-        if (level instanceof ServerLevel serverLevel) {
-            // 停止時の衝撃エフェクト
-            serverLevel.sendParticles(ParticleTypes.EXPLOSION,
-                    pos.x, pos.y + 0.5, pos.z, 3, 0.5, 0.3, 0.5, 0.0);
-        }
     }
 
     // デバッグ用のゲッター

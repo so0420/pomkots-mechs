@@ -86,11 +86,14 @@ public class RailBindComponent {
         int maxRailsToCheck = Math.min((int) Math.ceil(initialVelocity.length() * 2), (int) MAX_RAILS_PER_TICK);
 
         for (int i = 0; i < maxRailsToCheck; i++) {
-            if (currentRailPos == null || !isValidRailBlock(level, currentRailPos)) {
+            if (currentRailPos == null) {
                 break;
             }
 
             BlockState railState = level.getBlockState(currentRailPos);
+            if (!(railState.getBlock() instanceof BaseRailBlock)) {
+                break;
+            }
             RailShape railShape = getRailShape(railState);
 
             RailPathSegment segment = new RailPathSegment(currentRailPos, railState, railShape);
@@ -430,22 +433,23 @@ public class RailBindComponent {
     private BlockPos findNextRailBlock(Level level, BlockPos currentRail, RailShape railShape, Vec3 direction) {
         List<BlockPos> possiblePositions = getPossibleNextRailPositions(currentRail, railShape, direction);
 
-        return possiblePositions.stream()
-                .filter(pos -> isValidRailBlock(level, pos))
-                .min((pos1, pos2) -> {
-                    Vec3 dir1 = new Vec3(pos1.getX() - currentRail.getX(),
-                            pos1.getY() - currentRail.getY(),
-                            pos1.getZ() - currentRail.getZ());
-                    Vec3 dir2 = new Vec3(pos2.getX() - currentRail.getX(),
-                            pos2.getY() - currentRail.getY(),
-                            pos2.getZ() - currentRail.getZ());
+        BlockPos best = null;
+        double bestDot = 0;
+        for (BlockPos pos : possiblePositions) {
+            if (!isValidRailBlock(level, pos)) {
+                continue;
+            }
 
-                    double dot1 = direction.dot(dir1);
-                    double dot2 = direction.dot(dir2);
-
-                    return Double.compare(dot2, dot1);
-                })
-                .orElse(null);
+            double dot = direction.dot(new Vec3(pos.getX() - currentRail.getX(),
+                    pos.getY() - currentRail.getY(),
+                    pos.getZ() - currentRail.getZ()));
+            // the first candidate wins a tie
+            if (best == null || Double.compare(dot, bestDot) > 0) {
+                best = pos;
+                bestDot = dot;
+            }
+        }
+        return best;
     }
 
     private List<BlockPos> getPossibleNextRailPositions(BlockPos currentRail, RailShape railShape, Vec3 direction) {

@@ -15,6 +15,31 @@ public final class FlightSpeedEffects {
     private static float verticalDodgeBlend;
     private static long lastHudFrameNanos;
     private static final HudPipelines.Vertices VERTICES = new HudPipelines.Vertices();
+    // Everything about a streak that depends on its index only
+    private static final float[] DIR_X = new float[LINE_COUNT];
+    private static final float[] DIR_Y = new float[LINE_COUNT];
+    private static final float[] SPEED = new float[LINE_COUNT];
+    private static final float[] PHASE = new float[LINE_COUNT];
+    private static final float[] LENGTH = new float[LINE_COUNT];
+    private static final float[] STRENGTH = new float[LINE_COUNT];
+    private static final float[] WIDTH = new float[LINE_COUNT];
+    private static final boolean[] LIGHT = new boolean[LINE_COUNT];
+
+    static {
+        for (int i = 0; i < LINE_COUNT; i++) {
+            double angle = (i + hash(i * 19 + 7) * 0.75D) * Math.PI * 2.0D / LINE_COUNT;
+            DIR_X[i] = (float) Math.cos(angle);
+            DIR_Y[i] = (float) Math.sin(angle);
+            // Keep geometry and speed independent of boostBlend: changing a multiplier of
+            // absolute time here caused every streak to jump during acceleration.
+            SPEED[i] = 0.065F + hash(i * 29 + 5) * 0.020F;
+            PHASE[i] = hash(i * 37 + 11);
+            LENGTH[i] = 0.3F + hash(i * 13 + 3) * 0.50F;
+            STRENGTH[i] = 0.55F + hash(i * 43 + 23) * 0.85F;
+            WIDTH[i] = 2.0F + hash(i * 53 + 19) * 2.0F;
+            LIGHT[i] = hash(i * 47 + 21) > 0.48F;
+        }
+    }
 
     private FlightSpeedEffects() {}
 
@@ -52,18 +77,13 @@ public final class FlightSpeedEffects {
         // PORT-NOTE(26.3): Tesselator + RenderSystem state became one GUI element (translucent POSITION_COLOR quads, no cull).
         HudPipelines.Vertices buffer = VERTICES;
         for (int i = 0; i < LINE_COUNT; i++) {
-            // Keep geometry and speed independent of boostBlend: changing a multiplier of
-            // absolute time here caused every streak to jump during acceleration.
-            double angle = (i + hash(i * 19 + 7) * 0.75D) * Math.PI * 2.0D / LINE_COUNT;
-            float dirX = (float) Math.cos(angle);
-            float dirY = (float) Math.sin(angle);
+            float dirX = DIR_X[i];
+            float dirY = DIR_Y[i];
             float edgeX = dirX * width * 0.58F;
             float edgeY = dirY * height * 0.65F;
-            float progress = (time * (0.065F + hash(i * 29 + 5) * 0.020F)
-                    + hash(i * 37 + 11)) % 1.0F;
+            float progress = (time * SPEED[i] + PHASE[i]) % 1.0F;
             float start = 0.12F + progress * 0.84F;
-            float length = 0.3F + hash(i * 13 + 3) * 0.50F;
-            float end = Math.min(1.15F, start + length);
+            float end = Math.min(1.15F, start + LENGTH[i]);
             float x0 = centerX + edgeX * start;
             float y0 = centerY + edgeY * start;
             float x1 = centerX + edgeX * end;
@@ -72,17 +92,16 @@ public final class FlightSpeedEffects {
             // range of indices that leaves one sector empty during normal flight.
             float visibility = (i % 3 == 0 ? boost * 0.85F : 1.0F)
                     * flightBlend * (1.0F - verticalDodgeBlend * 0.82F);
-            float strength = 0.55F + hash(i * 43 + 23) * 0.85F;
             float outerWeight = Mth.square(Mth.clamp((end - 0.08F) / 0.78F, 0.0F, 1.0F));
             int alpha = Mth.clamp((int) ((0.015F + outerWeight * (0.105F + boost * 0.025F))
-                    * visibility * strength * 255.0F), 0, 255);
+                    * visibility * STRENGTH[i] * 255.0F), 0, 255);
             if (alpha == 0) continue;
-            boolean light = hash(i * 47 + 21) > 0.48F;
+            boolean light = LIGHT[i];
             int red = light ? 213 : 52;
             int green = light ? 227 : 74;
             int blue = light ? 235 : 88;
             float widthStart = 0.4F + start * 0.7F;
-            float widthEnd = 1.0F + end * (2.0F + hash(i * 53 + 19) * 2.0F);
+            float widthEnd = 1.0F + end * WIDTH[i];
             float midX = Mth.lerp(0.72F, x0, x1);
             float midY = Mth.lerp(0.72F, y0, y1);
             float midWidth = Mth.lerp(0.72F, widthStart, widthEnd);

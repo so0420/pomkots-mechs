@@ -806,6 +806,29 @@ public abstract class BaseBossEntity extends GenericPomkotsMonsterPercistant imp
         }
     }
 
+    protected void onGroundAction(BossActionController.BossAction action) {
+        if (action.onStartOfAction()) {
+            this.triggerAnim("action_controller", "onground");
+
+            // 着地時のエフェクト処理
+            Level level = this.level();
+            BlockPos landingPos = this.blockPosition();
+
+            // 周囲のエンティティにダメージを与える（例）
+            AABB damageArea = new AABB(landingPos).inflate(10.0);
+            List<LivingEntity> nearbyEntities = level.getEntitiesOfClass(LivingEntity.class, damageArea);
+
+            for (LivingEntity entity : nearbyEntities) {
+                if (!this.isSelf(entity)) {
+                    entity.hurt(this.damageSources().generic(), 30);
+
+                    Vec3 knockback = entity.position().subtract(this.position()).normalize().scale(1.5);
+                    entity.knockback(2, knockback.x, knockback.z, this.damageSources().generic(), 0.0F);
+                }
+            }
+        }
+    }
+
     protected void onStun() {
 
     }

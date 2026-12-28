@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.mob;
 
+import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.MonsterAnimations;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.event.RaidObjectiveEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.GenericPomkotsMonster;
@@ -109,10 +110,10 @@ public class Pms09Entity extends BaseSmallMonsterEntity implements GeoEntity, Ge
             if (isClosed()) {
                 return PlayState.STOP;
             } else if (event.isMoving()) {
-                return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pms.idle"));
+                return event.setAndContinue(MonsterAnimations.PMS_IDLE);
 
             } else {
-                return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pms.idle"));
+                return event.setAndContinue(MonsterAnimations.PMS_IDLE);
 
             }
         }));

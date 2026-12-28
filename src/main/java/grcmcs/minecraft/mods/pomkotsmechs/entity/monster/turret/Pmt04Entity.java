@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.turret;
 
+import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.MonsterAnimations;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.GenericPomkotsMonster;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.turret.goal.ContinuousAttackGoal;
@@ -81,7 +82,7 @@ public class Pmt04Entity extends BaseTurretEntity {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>("basic_move", 0,
-                event -> event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmt04.idle"))));
+                event -> event.setAndContinue(MonsterAnimations.PMT04_IDLE)));
 
         controllers.add(new AnimationController<>("shoot_controller", state -> PlayState.STOP)
                 .triggerableAnim("shoot", RawAnimation.begin().thenPlay("animation.pmt04.attack"))

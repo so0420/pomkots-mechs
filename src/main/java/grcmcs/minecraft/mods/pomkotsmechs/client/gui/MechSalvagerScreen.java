@@ -8,14 +8,12 @@ import grcmcs.minecraft.mods.pomkotsmechs.items.KeycardItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.datapad.PomkotsDatapadItem;
 import io.netty.buffer.Unpooled;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.util.ARGB;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -156,12 +154,13 @@ public class MechSalvagerScreen extends AbstractContainerScreen<MechSalvagerMenu
             int mouseX,
             int mouseY
     ) {
-        renderBgTexture(
+        GuiTextures.renderBgTexture(
                 TEXTURE_MECH_SELECTOR,
                 leftCardOffsetX,
                 leftCardOffsetY,
                 164,
                 170,
+                0.3F,
                 guiGraphics
         );
 
@@ -191,12 +190,13 @@ public class MechSalvagerScreen extends AbstractContainerScreen<MechSalvagerMenu
             );
         }
 
-        renderBgTexture(
+        GuiTextures.renderBgTexture(
                 TEXTURE_PANEL_INV_PLAYER,
                 rightCardOffsetX,
                 leftCardOffsetY,
                 164,
                 94,
+                0.3F,
                 guiGraphics
         );
 
@@ -235,40 +235,5 @@ public class MechSalvagerScreen extends AbstractContainerScreen<MechSalvagerMenu
         b.active = active;
 
         return b;
-    }
-
-    private void renderBgTexture(
-            Identifier texture,
-            int x, int y,
-            int width, int height,
-            GuiGraphicsExtractor guiGraphics) {
-        renderBgTexture(
-                texture,
-                x, y,
-                width, height,
-                0.3F,
-                guiGraphics);
-    }
-
-    private void renderBgTexture(
-            Identifier texture,
-            int x, int y,
-            int width, int height,
-            float alpha,
-            GuiGraphicsExtractor guiGraphics) {
-
-        guiGraphics.blit(
-                RenderPipelines.GUI_TEXTURED,
-                texture,
-                x,
-                y,
-                0,
-                0,
-                width,
-                height,
-                width,
-                height,
-                ARGB.white(alpha) // alpha
-        );
     }
 }

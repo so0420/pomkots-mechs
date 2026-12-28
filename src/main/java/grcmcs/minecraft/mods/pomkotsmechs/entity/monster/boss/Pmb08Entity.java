@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss;
 
+import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.MonsterAnimations;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.particles.ParticleUtil;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.GenericPomkotsMonster;
@@ -441,13 +442,13 @@ public class Pmb08Entity extends BaseBossEntity {
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>("basic_move", 0, event -> {
             if (this.getAiMode() == AI_MODE_INACTIVE && !this.isInactiveStanding()) {
-                return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb03.inactive"));
+                return event.setAndContinue(MonsterAnimations.PMB03_INACTIVE);
 
             } else if (event.isMoving()) {
-                return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb03.idle"));
+                return event.setAndContinue(MonsterAnimations.PMB03_IDLE);
 
             } else {
-                return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb03.idle"));
+                return event.setAndContinue(MonsterAnimations.PMB03_IDLE);
 
             }
         }));
@@ -455,10 +456,10 @@ public class Pmb08Entity extends BaseBossEntity {
 
         controllers.add(new AnimationController<>("rotor", 1, event -> {
             if (this.getAiMode() == AI_MODE_INACTIVE) {
-                return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb03.idle"));
+                return event.setAndContinue(MonsterAnimations.PMB03_IDLE);
 
             } else {
-                return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb03.rotor"));
+                return event.setAndContinue(MonsterAnimations.PMB03_ROTOR);
 
             }
         }).setSoundKeyframeHandler(this::playSounds)

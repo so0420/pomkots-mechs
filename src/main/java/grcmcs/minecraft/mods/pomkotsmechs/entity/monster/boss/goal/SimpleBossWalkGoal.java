@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.goal;
 
+import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.ColumnScan;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.BaseBossEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -151,7 +152,8 @@ public class SimpleBossWalkGoal extends BaseBossGoal {
         double nextZ = currentPos.z + horizontalDir.z;
 
         // 移動可能かチェック
-        if (!canMoveToPosition(nextX, currentPos.y, nextZ)) {
+        double groundY = findGroundY(nextX, currentPos.y, nextZ);
+        if (!canMoveToPosition(nextX, currentPos.y, nextZ, groundY)) {
             // 移動不可 → 重力のみ適用してゴール終了
             applyGravityOnly();
             ticksRemaining = 0;
@@ -159,7 +161,7 @@ public class SimpleBossWalkGoal extends BaseBossGoal {
         }
 
         // Y方向の移動を計算
-        double yVelocity = calculateVerticalMovement(nextX, currentPos.y, nextZ);
+        double yVelocity = calculateVerticalMovement(currentPos.y, groundY);
 
         // 移動ベクトルを設定
         mob.setDeltaMovement(horizontalDir.x, yVelocity, horizontalDir.z);
@@ -194,37 +196,19 @@ public class SimpleBossWalkGoal extends BaseBossGoal {
             }
         };
     }
-    private boolean isStandingInFluid() {
-        var startPos = mob.blockPosition().above();
-        for (int y = startPos.getY() + 5; y >= startPos.getY() - 5; y--) {
-            BlockPos pos = new BlockPos(startPos.getX(), y, startPos.getZ());
-            BlockState state = mob.level().getBlockState(pos);
-
-            if (state.isSolid() && !state.isAir()) {
-                return false;
-            } else if (!state.getFluidState().isEmpty()) {
-                return true;
-            }
-        }
-
-        return false;
-    }
     /**
      * 移動先に行けるかチェック
      * @param x 移動先X座標
      * @param y 現在のY座標（探索開始位置）
      * @param z 移動先Z座標
+     * @param groundY 移動先の足元の地面Y座標（findGroundYの結果）
      * @return true = 移動可能, false = 移動不可
      */
-    private boolean canMoveToPosition(double x, double y, double z) {
+    private boolean canMoveToPosition(double x, double y, double z, double groundY) {
         Level level = mob.level();
 
         // 既に流体内にいるかチェック
         boolean currentlyInFluid = mob.isInWater() || mob.isInLava();
-//        boolean currentlyInFluid = isStandingInFluid();
-
-        // 移動先の足元の地面Y座標を探す
-        double groundY = findGroundY(x, y, z);
 
         if (groundY == Double.MIN_VALUE) {
             // 地面がない = 崖
@@ -274,9 +258,13 @@ public class SimpleBossWalkGoal extends BaseBossGoal {
         int searchDown = 30;
 
         int startYInt = Mth.floor(startY);
+        int bottom = startYInt - searchDown;
+        int blockX = Mth.floor(x);
+        int blockZ = Mth.floor(z);
 
-        for (int y = startYInt + searchUp; y >= startYInt - searchDown; y--) {
-            BlockPos pos = new BlockPos(Mth.floor(x), y, Mth.floor(z));
+        for (int y = ColumnScan.firstNonAir(level, blockX, blockZ, startYInt + searchUp, bottom); y >= bottom;
+                y = ColumnScan.firstNonAir(level, blockX, blockZ, y - 1, bottom)) {
+            BlockPos pos = new BlockPos(blockX, y, blockZ);
             BlockState state = level.getBlockState(pos);
 
             // 流体はスキップ
@@ -318,14 +306,13 @@ public class SimpleBossWalkGoal extends BaseBossGoal {
 
         int checkHeight = Mth.ceil(height) + 1;
 
-        for (int y = 0; y < checkHeight; y++) {
-            BlockPos pos = new BlockPos(
-                    Mth.floor(x),
-                    Mth.floor(groundY) + y,
-                    Mth.floor(z)
-            );
+        int blockX = Mth.floor(x);
+        int blockZ = Mth.floor(z);
+        int bottom = Mth.floor(groundY);
 
-            BlockState state = level.getBlockState(pos);
+        for (int y = ColumnScan.firstNonAir(level, blockX, blockZ, bottom + checkHeight - 1, bottom); y >= bottom;
+                y = ColumnScan.firstNonAir(level, blockX, blockZ, y - 1, bottom)) {
+            BlockState state = level.getBlockState(new BlockPos(blockX, y, blockZ));
 
             // 固体ブロックがあったら頭上が詰まっている
             if (state.isSolid() && !state.isAir()) {
@@ -339,9 +326,7 @@ public class SimpleBossWalkGoal extends BaseBossGoal {
     /**
      * Y方向の移動量を計算
      */
-    private double calculateVerticalMovement(double nextX, double currentY, double nextZ) {
-        double groundY = findGroundY(nextX, currentY, nextZ);
-
+    private double calculateVerticalMovement(double currentY, double groundY) {
         if (groundY == Double.MIN_VALUE) {
             // 地面がない = 落下
             return applyGravity();

@@ -4,8 +4,12 @@ import grcmcs.minecraft.mods.pomkotsmechs.port.NbtBridge;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
+import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 public sealed interface RadarTarget permits RadarTarget.EntityTarget, RadarTarget.CoordTarget {
@@ -37,6 +41,17 @@ public sealed interface RadarTarget permits RadarTarget.EntityTarget, RadarTarge
                     label, Identifier.parse(level));
             default -> throw new IllegalArgumentException("Unknown target type: " + type);
         };
+    }
+
+    /** Every entry of the list stored under key, in a new mutable list. Does not keep or change root (may be a live tag). */
+    static List<RadarTarget> readList(@Nullable CompoundTag root, String key) {
+        List<RadarTarget> result = new ArrayList<>();
+        if (root == null) return result;
+
+        for (Tag tag : root.getListOrEmpty(key)) {
+            result.add(fromNbt((CompoundTag) tag));
+        }
+        return result;
     }
 
     static CompoundTag toNbt(RadarTarget target) {

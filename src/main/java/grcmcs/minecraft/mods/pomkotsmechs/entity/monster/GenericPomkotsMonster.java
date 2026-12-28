@@ -16,6 +16,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -570,11 +571,10 @@ public abstract class GenericPomkotsMonster extends Monster implements grcmcs.mi
                 .expandTowards(forward.scale(reach))
                 .inflate(width * 0.2, height * 0.1, width * 0.2);
 
-        // --- ブロック占有率を調査 ---
-        double filledCount = 0;
-        double totalCount = 0;
+        // --- STEPUPでは超えられない高さのブロックがあるか調査 ---
         double maxStep = this.maxUpStep(); // 通常は0.6～1.0程度
-        double highestSolid = Double.NEGATIVE_INFINITY;
+        double feetY = this.getY();
+        boolean blocked = false;
 
         for (BlockPos pos : BlockPos.betweenClosed(
                 BlockPos.containing(forwardBox.minX, forwardBox.minY, forwardBox.minZ),
@@ -586,27 +586,13 @@ public abstract class GenericPomkotsMonster extends Monster implements grcmcs.mi
             VoxelShape shape = state.getCollisionShape(level(), pos);
             if (shape.isEmpty()) continue;
 
-            totalCount++;
-            filledCount++;
-
-            // --- もっとも高い衝突面を記録 ---
-            AABB blockBox = shape.bounds();
-            double topY = pos.getY() + blockBox.maxY;
-            if (topY > highestSolid) {
-                highestSolid = topY;
+            if ((pos.getY() + shape.max(Direction.Axis.Y)) - feetY > maxStep + 0.2) {
+                blocked = true;
+                break;
             }
         }
 
-        double fillRatio = (totalCount == 0) ? 0.0 : (filledCount / totalCount);
-
-        // --- STEPUPでは超えられない高さか判定 ---
-        double feetY = this.getY();
-        double stepHeight = highestSolid - feetY;
-
-        boolean tooHigh = stepHeight > maxStep + 0.2;
-        boolean tooDense = fillRatio > 0.70; // 前方空間の35%以上がブロック
-
-        if (tooHigh && tooDense) {
+        if (blocked) {
             if (!breakingMode) {
                 breakingMode = true;
                 triggerExplosion(forwardBox);

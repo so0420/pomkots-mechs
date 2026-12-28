@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.goal;
 
+import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.ColumnScan;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.BaseBossEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -39,6 +40,16 @@ public class BossAerialDiveGoal2 extends BaseBossGoal {
     // 定数
     private static final double DIVE_START_DISTANCE = 5.0;  // この距離で降下開始
     private static final int LAND_SEARCH_RANGE = 50;        // 陸地探索範囲
+    private static final double[] LAND_SEARCH_COS = new double[12]; // 30度刻み
+    private static final double[] LAND_SEARCH_SIN = new double[12];
+
+    static {
+        for (int i = 0; i < 12; i++) {
+            double rad = Math.toRadians(i * 30);
+            LAND_SEARCH_COS[i] = Math.cos(rad);
+            LAND_SEARCH_SIN[i] = Math.sin(rad);
+        }
+    }
 
     public BossAerialDiveGoal2(BaseBossEntity mob,
                                double heightDifferenceThreshold,
@@ -321,29 +332,18 @@ public class BossAerialDiveGoal2 extends BaseBossGoal {
      * 最寄りの陸地を探す
      */
     private Vec3 findNearestLand() {
-        Level level = mob.level();
         Vec3 currentPos = mob.position();
-
-        BlockPos startPos = mob.blockPosition();
 
         // 螺旋状に探索
         for (int radius = 1; radius <= LAND_SEARCH_RANGE; radius += 5) {
-            for (int angle = 0; angle < 360; angle += 30) {
-                double rad = Math.toRadians(angle);
-                int x = (int) (currentPos.x + Math.cos(rad) * radius);
-                int z = (int) (currentPos.z + Math.sin(rad) * radius);
+            for (int i = 0; i < 12; i++) {
+                int x = (int) (currentPos.x + LAND_SEARCH_COS[i] * radius);
+                int z = (int) (currentPos.z + LAND_SEARCH_SIN[i] * radius);
 
-                // この位置の地面を探す
+                // この位置の地面を探す（流体でない固体ブロックなら陸地）
                 BlockPos pos = findSurfaceBlockPos(x, currentPos.y, z);
 
-                if (pos == null) {
-                    continue;
-                }
-
-                BlockState state = level.getBlockState(pos);
-
-                // 流体でない固体ブロックなら陸地
-                if (state.isSolid() && state.getFluidState().isEmpty()) {
+                if (pos != null) {
                     return new Vec3(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
                 }
             }
@@ -361,9 +361,13 @@ public class BossAerialDiveGoal2 extends BaseBossGoal {
         int searchUp = 10;
         int searchDown = 50;
         int startYInt = Mth.floor(startY);
+        int bottom = startYInt - searchDown;
+        int blockX = Mth.floor(x);
+        int blockZ = Mth.floor(z);
 
-        for (int y = startYInt + searchUp; y >= startYInt - searchDown; y--) {
-            BlockPos pos = new BlockPos(Mth.floor(x), y, Mth.floor(z));
+        for (int y = ColumnScan.firstNonAir(level, blockX, blockZ, startYInt + searchUp, bottom); y >= bottom;
+                y = ColumnScan.firstNonAir(level, blockX, blockZ, y - 1, bottom)) {
+            BlockPos pos = new BlockPos(blockX, y, blockZ);
             BlockState state = level.getBlockState(pos);
 
             if (state.isSolid() && !state.isAir()) {
@@ -388,9 +392,13 @@ public class BossAerialDiveGoal2 extends BaseBossGoal {
         int searchUp = 20;
         int searchDown = 20;
         int startYInt = Mth.floor(startY);
+        int bottom = startYInt - searchDown;
+        int blockX = Mth.floor(x);
+        int blockZ = Mth.floor(z);
 
-        for (int y = startYInt + searchUp; y >= startYInt - searchDown; y--) {
-            BlockPos pos = new BlockPos(Mth.floor(x), y, Mth.floor(z));
+        for (int y = ColumnScan.firstNonAir(level, blockX, blockZ, startYInt + searchUp, bottom); y >= bottom;
+                y = ColumnScan.firstNonAir(level, blockX, blockZ, y - 1, bottom)) {
+            BlockPos pos = new BlockPos(blockX, y, blockZ);
             BlockState state = level.getBlockState(pos);
 
             if (!state.getFluidState().isEmpty()) {

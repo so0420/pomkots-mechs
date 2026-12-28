@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.mob.tiny;
 
+import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.MonsterAnimations;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.GenericPomkotsMonster;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.mob.tiny.goal.MeleeAttackGoal2;
@@ -121,10 +122,10 @@ public class Pmss02Entity extends BaseTinyMonsterEntity implements GeoEntity, Ge
             if (isClosed()) {
                 return PlayState.STOP;
             } else if (event.isMoving()) {
-                return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pms.walk"));
+                return event.setAndContinue(MonsterAnimations.PMS_WALK);
 
             } else {
-                return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pms.idle"));
+                return event.setAndContinue(MonsterAnimations.PMS_IDLE);
 
             }
         }).setSoundKeyframeHandler(this::playSounds));

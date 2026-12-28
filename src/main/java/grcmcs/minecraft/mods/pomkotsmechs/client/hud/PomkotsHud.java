@@ -26,20 +26,14 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.*;
 import org.joml.Matrix3x2fStack;
-import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
-import org.joml.Vector4f;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.Map;
 
@@ -55,7 +49,6 @@ public class PomkotsHud {
     }
 
     private static final Identifier CROSSHAIR_TEXTURE = PomkotsMechs.id("textures/crosshair/crosshair0.png");
-    private static final Identifier TARGET_LOCK_TEXTURE = PomkotsMechs.id("textures/crosshair/crosshair2.png");
     private static final Identifier TARGET_LOCK_HARD_TEXTURE = PomkotsMechs.id("textures/crosshair/custom/target_hard.png");
     private static final Identifier TARGET_LOCK_SOFT_TEXTURE = PomkotsMechs.id("textures/crosshair/custom/target_soft.png");
     private static final Identifier TARGET_LOCK_SOFT_TEXTURE2 = PomkotsMechs.id("textures/crosshair/custom/target_icon.png");
@@ -63,8 +56,6 @@ public class PomkotsHud {
     private static final Identifier REPAIR_KIT_ICON = PomkotsMechs.id("textures/crosshair/custom/repair_icon.png");
 
     protected Minecraft mc = Minecraft.getInstance();
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(PomkotsMechs.MODID);
 
     private float curHealth = 0;
     private float prevHealth = 0;
@@ -119,11 +110,7 @@ public class PomkotsHud {
                 } else if (mech instanceof Pmvt01Entity tr) {
                     renderTurretHud(tr, guiGraphics, tickDelta);
                 } else {
-                    if (mech.isMainMode()) {
-                        renderHudBattle(mech, guiGraphics, tickDelta);
-                    } else {
-                        renderHudNormal(mech, guiGraphics, tickDelta);
-                    }
+                    renderHud(mech, guiGraphics, tickDelta);
                 }
 
                 prevTick = pl.tickCount;
@@ -321,14 +308,7 @@ public class PomkotsHud {
         return action.currentCoolTime;
     }
 
-    private void renderHudNormal(PomkotsVehicleBase protobot, GuiGraphicsExtractor guiGraphics, float tickDelta) {
-        renderCrossHair(guiGraphics, tickDelta);
-        renderHealthBar(protobot, guiGraphics, tickDelta);
-        renderEnergyBar(protobot, guiGraphics, tickDelta);
-        renderCooldowns(protobot, guiGraphics, tickDelta);
-    }
-
-    private void renderHudBattle(PomkotsVehicleBase protobot, GuiGraphicsExtractor guiGraphics, float tickDelta) {
+    private void renderHud(PomkotsVehicleBase protobot, GuiGraphicsExtractor guiGraphics, float tickDelta) {
         renderCrossHair(guiGraphics, tickDelta);
         renderHealthBar(protobot, guiGraphics, tickDelta);
         renderEnergyBar(protobot, guiGraphics, tickDelta);
@@ -569,16 +549,6 @@ public class PomkotsHud {
         } else {
             return DIST_COLOR_GREEN;
         }
-    }
-
-    private static HitResult pickClosest(Vec3 eyePos, BlockHitResult blockHit, EntityHitResult entityHit) {
-        double blockDist  = blockHit  != null && blockHit.getType()  != HitResult.Type.MISS
-                ? eyePos.distanceToSqr(blockHit.getLocation())  : Double.MAX_VALUE;
-        double entityDist = entityHit != null && entityHit.getType() != HitResult.Type.MISS
-                ? eyePos.distanceToSqr(entityHit.getLocation()) : Double.MAX_VALUE;
-
-        if (blockDist <= entityDist) return blockHit;
-        return entityHit;
     }
 
     protected void renderTurretHud(Pmvt01Entity mech, GuiGraphicsExtractor guiGraphics, float tickDelta) {
@@ -873,93 +843,5 @@ public class PomkotsHud {
                     false
             );
         }
-    }
-
-    private void renderHealthBar(LivingEntity entity, GuiGraphicsExtractor guiGraphics, float tickDelta) {
-        Minecraft client = Minecraft.getInstance();
-        Vec3 cameraPos = client.gameRenderer.mainCamera().position();
-        double distance = entity.distanceToSqr(cameraPos);
-
-        // 遠すぎる場合はヘルスバーを描画しない
-        if (distance > 64 * 64) {
-            return;
-        }
-
-        // モンスターの位置を取得
-        double x = entity.xOld + (entity.getX() - entity.xOld) * tickDelta;
-        double y = entity.yOld + (entity.getY() - entity.yOld) * tickDelta + entity.getBbHeight() + 0.5;
-        double z = entity.zOld + (entity.getZ() - entity.zOld) * tickDelta;
-
-        // カメラ方向へのオフセット
-        Vec3 projectedPos = new Vec3(x, y, z).subtract(cameraPos);
-
-        // 画面上の2D座標に変換
-        Vector4f pos = new Vector4f((float) projectedPos.x, (float) projectedPos.y, (float) projectedPos.z, 1.0F);
-        // PORT-NOTE(26.3): GameRenderer.getProjectionMatrix(float) is gone; this unused debug path now uses the camera's
-        // view-rotation-projection matrix (1.20.1 applied the projection only).
-        pos = client.gameRenderer.mainCamera().getViewRotationProjectionMatrix(new Matrix4f()).transform(pos);
-
-        // ヘルスバーの描画位置を決定
-        int screenX = (int)((client.getWindow().getGuiScaledWidth() / 2) + (pos.x() / pos.w() * client.getWindow().getGuiScaledWidth() / 2));
-        int screenY = (int)((client.getWindow().getGuiScaledHeight() / 2) - (pos.y() / pos.w() * client.getWindow().getGuiScaledHeight() / 2));
-
-        // ヘルスバーの大きさと色を設定
-        int barWidth = 40;
-        int barHeight = 6;
-        int maxHealth = (int) entity.getMaxHealth();
-        int currentHealth = (int) entity.getHealth();
-        int healthBarWidth = (int) ((currentHealth / (float) maxHealth) * barWidth);
-
-        // 背景の描画（グレー）
-        guiGraphics.fill(screenX - barWidth / 2, screenY, screenX + barWidth / 2, screenY + barHeight, 0x66000000);
-
-        // ヘルスバーの描画（緑）
-        guiGraphics.fill(screenX - barWidth / 2, screenY, screenX - barWidth / 2 + healthBarWidth, screenY + barHeight, 0xFF00FF00);
-
-
-        LOGGER.info("" + screenX + ":" + screenY);
-    }
-
-    private void renderHealthBar(Monster monster, Camera camera, GuiGraphicsExtractor guiGraphics, float tickDelta) {
-        Vec3 entityPos = getEntityRenderPosition(monster, tickDelta); // モンスターの位置を取得
-        Vec3 cameraPos = camera.position(); // カメラの位置を取得
-
-        double x = entityPos.x - cameraPos.x;
-        double y = entityPos.y - cameraPos.y + monster.getBbHeight() + 0.5; // モンスターの頭の上
-        double z = entityPos.z - cameraPos.z;
-
-        // エンティティの位置をスクリーン座標に変換
-        int screenX = (int) (mc.getWindow().getGuiScaledWidth() / 2.0 + x * 100);
-        int screenY = (int) (mc.getWindow().getGuiScaledHeight() / 2.0 - y * 100 - z * 50);
-
-        // 体力バーの描画
-        float health = monster.getHealth();
-        float maxHealth = monster.getMaxHealth();
-        float healthPercentage = health / maxHealth;
-
-        int barWidth = 50;
-        int barHeight = 5;
-
-        // 赤い背景の描画
-
-
-        fill(guiGraphics, screenX - barWidth / 2, screenY, screenX + barWidth / 2, screenY + barHeight, 0xFFFF0000);
-
-        // 緑の体力部分の描画
-        fill(guiGraphics, screenX - barWidth / 2, screenY, screenX - barWidth / 2 + (int)(barWidth * healthPercentage), screenY + barHeight, 0xFF00FF00);
-    }
-
-    private Vec3 getEntityRenderPosition(LivingEntity entity, float tickDelta) {
-        double x = entity.xOld + (entity.getX() - entity.xOld) * tickDelta;
-        double y = entity.yOld + (entity.getY() - entity.yOld) * tickDelta;
-        double z = entity.zOld + (entity.getZ() - entity.zOld) * tickDelta;
-        return new Vec3(x, y, z);
-    }
-
-    private void fill(GuiGraphicsExtractor guiGraphics, int x1, int y1, int x2, int y2, int color) {
-        // ヘルスバーの矩形を描画するためのコード
-        guiGraphics.fill(x1, y1, x2, y2, color);
-        LOGGER.info("" + x1 + ":" + y1+ ":" + x2+ ":" + y2);
-
     }
 }

@@ -35,7 +35,7 @@ public class MechCapsuleItem extends Item {
         Component base = super.getName(stack);
 
 
-        CompoundTag root = ItemNbt.getOrNull(stack);
+        CompoundTag root = ItemNbt.view(stack);
 
         if (root == null || !root.contains(PomkotsMechs.nbtName("MechPreset"))) {
             return base;

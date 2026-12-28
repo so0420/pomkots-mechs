@@ -13,6 +13,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.client.particles.ParticleUtil;
 import grcmcs.minecraft.mods.pomkotsmechs.client.sound.PomkotsSoundManager;
 import grcmcs.minecraft.mods.pomkotsmechs.client.sound.SoundConfig;
 import grcmcs.minecraft.mods.pomkotsmechs.config.BattleBalance;
+import grcmcs.minecraft.mods.pomkotsmechs.config.datapack.PomkotsDataPack;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.misc.BlockPlacementPreviewEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.misc.ElevatorEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.Pmb99Entity;
@@ -184,12 +185,6 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
     private MechAutoController mechAutoController = null;
     private MechStatus modifiedMechStatus = new MechStatus();
 
-    // Temporary diagnostics for the intermittent player-controlled movement hitch.
-    // Ten ticks matches the reported hitch cadence without flooding the log every tick.
-    private static final boolean MOVEMENT_DIAGNOSTICS = true;
-    private static final int MOVEMENT_DIAGNOSTIC_INTERVAL_TICKS = 10;
-    private Vec3 previousMovementDiagnosticPosition;
-
     private BlockPlacementPreviewEntity blockPreviewEntity = null;
 
     public static AttributeSupplier.Builder createMobAttributes() {
@@ -298,10 +293,6 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
 
         if (this.firstTick) {
             firstTickEvent();
-        }
-
-        if (this.getVehicle() instanceof ElevatorEntity elv) {
-
         }
 
         // オートパイロット関連
@@ -456,8 +447,6 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
         }
 
         handleElectricStun();
-        // Diagnostic hook for the intermittent movement hitch. Enable only while investigating.
-        // logMovementDiagnostics();
     }
 
     private boolean hasFlightCollision() {
@@ -470,52 +459,6 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
         BlockHitResult hit = level().clip(new ClipContext(
                 start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
         return hit.getType() != HitResult.Type.MISS;
-    }
-
-    private void logMovementDiagnostics() {
-        if (!MOVEMENT_DIAGNOSTICS
-                || this.tickCount % MOVEMENT_DIAGNOSTIC_INTERVAL_TICKS != 0
-                || !(this.getDrivingPassenger() instanceof Player player)) {
-            return;
-        }
-
-        Vec3 position = this.position();
-        Vec3 sampledMovement = this.previousMovementDiagnosticPosition == null
-                ? Vec3.ZERO
-                : position.subtract(this.previousMovementDiagnosticPosition);
-        this.previousMovementDiagnosticPosition = position;
-
-        DriverInput input = this.getDriverInput();
-        String inputBits = input == null
-                ? "null"
-                : "0x" + Integer.toHexString(input.getStatus() & 0xffff);
-        Vec3 velocity = this.getDeltaMovement();
-
-        PomkotsMechs.LOGGER.info(
-                "[PMVC01 Movement] side={}, entityId={}, tick={}, player={}, xxa={}, zza={}, input={}, speed={}, "
-                        + "pos=({}, {}, {}), sampleDelta=({}, {}, {}), velocity=({}, {}, {}), "
-                        + "onGround={}, noGravity={}, hovering={}, boost={}, superBoost={}, localControl={}",
-                this.level().isClientSide() ? "CLIENT" : "SERVER",
-                this.getId(),
-                this.tickCount,
-                player.getScoreboardName(),
-                diagnosticRound(PilotMoveInput.strafe(player)), // FIX(26.3): effective pilot input (see PilotMoveInput)
-                diagnosticRound(PilotMoveInput.forward(player)),
-                inputBits,
-                diagnosticRound(this.getSpeed()),
-                diagnosticRound(position.x), diagnosticRound(position.y), diagnosticRound(position.z),
-                diagnosticRound(sampledMovement.x), diagnosticRound(sampledMovement.y), diagnosticRound(sampledMovement.z),
-                diagnosticRound(velocity.x), diagnosticRound(velocity.y), diagnosticRound(velocity.z),
-                this.onGround(),
-                this.isNoGravity(),
-                this.isHovering(),
-                this.actionController.isBoost(),
-                this.isSuperBoost(),
-                this.isLocalInstanceAuthoritative());
-    }
-
-    private static double diagnosticRound(double value) {
-        return Math.rint(value * 1000.0D) / 1000.0D;
     }
 
     /**
@@ -673,11 +616,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             return;
         }
         int reducedAmount = Math.max(1, (int)Math.round(amount * GROUND_PARTICLE_DENSITY));
-        int reducedHeavyAmount = Math.max(
-                1,
-                (int)Math.round(Math.min(amount, 3) * GROUND_PARTICLE_DENSITY));
         int particleAmount = Math.max(1, (reducedAmount + densityDivisor - 1) / densityDivisor);
-        int heavyAmount = Math.max(1, (reducedHeavyAmount + densityDivisor - 1) / densityDivisor);
         var offset = this.position();
 
         var pos1 = new Vec3(1, 0F, 0);
@@ -691,25 +630,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
         for (int i = 0; i < particleAmount; i++) {
             double dx = (random.nextDouble() - 0.5);
             double dz = (random.nextDouble() - 0.5);
-            double vy = random.nextDouble() * height + 1;
-
-            // if (i < heavyAmount) {
-            //     this.level().addParticle(
-            //             PomkotsMechs.MECH_DUST_HEAVY.get(),
-            //             pos1.x + dx,
-            //             pos1.y,
-            //             pos1.z + dz,
-            //             0, vy, 0
-            //     );
-
-            //     this.level().addParticle(
-            //             PomkotsMechs.MECH_DUST_HEAVY.get(),
-            //             pos2.x + dx,
-            //             pos2.y,
-            //             pos2.z + dz,
-            //             0, vy, 0
-            //     );
-            // }
+            random.nextDouble(); // unused, but keeps the random sequence
 
             if (smoke) {
                 double sy = random.nextDouble() * 0.2 + 0.1;
@@ -1500,6 +1421,10 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
     }
 
     protected Vec3 getTargetPos(boolean useDeviation) {
+        return getTargetPos(useDeviation, new CameraTarget());
+    }
+
+    private Vec3 getTargetPos(boolean useDeviation, CameraTarget cameraTarget) {
         Vec3 targetPos;
         //仮
         Entity lockTarget = this.lockTargets.getLockTargetHard();
@@ -1520,7 +1445,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                 targetPos = lockTarget.getBoundingBox().getCenter();
             }
         } else {
-            targetPos = getCameraTargetPosition(this.getDrivingPassenger());
+            targetPos = cameraTarget.get(this);
             targetPos = new Vec3(targetPos.x, targetPos.y, targetPos.z);
         }
 
@@ -1713,18 +1638,38 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
         }
     }
 
+    /**
+     * The point the pilot's camera looks at, ray cast (200-300 blocks) on first use only. Lets the four weapon slots
+     * share one ray; valid only while the mech, the pilot and the world do not change, so never keep it beyond one call.
+     */
+    public static final class CameraTarget {
+        private Vec3 position;
+
+        private Vec3 get(Pmvc01Entity mech) {
+            if (position == null) {
+                position = mech.getCameraTargetPosition(mech.getDrivingPassenger());
+            }
+            return position;
+        }
+    }
+
     public float getWeaponAimPitch(int weaponSlot) {
+        return getWeaponAimPitch(weaponSlot, new CameraTarget());
+    }
+
+    public float getWeaponAimPitch(int weaponSlot, CameraTarget cameraTarget) {
         Vec3 target = getWeaponStackForSlot(weaponSlot).getItem() instanceof KutaraItem
-                ? getCameraTargetPosition(this.getDrivingPassenger())
-                : getTargetPos(false);
+                ? cameraTarget.get(this)
+                : getTargetPos(false, cameraTarget);
         Vec3 direction = target.subtract(getShootingOffset());
         double horizontal = Math.sqrt(direction.x * direction.x + direction.z * direction.z);
         return Mth.clamp((float) -Math.toDegrees(Math.atan2(direction.y, horizontal)), -60.0F, 60.0F);
     }
 
     private void syncWeaponAimPitchForAllSlots() {
+        CameraTarget cameraTarget = new CameraTarget();
         for (int slot = INV_WEAPON_RIGHT_HAND; slot <= INV_WEAPON_LEFT_SHOULDER; slot++) {
-            setSyncedWeaponAimPitch(slot, getWeaponAimPitch(slot));
+            setSyncedWeaponAimPitch(slot, getWeaponAimPitch(slot, cameraTarget));
         }
     }
 
@@ -1741,9 +1686,9 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
     }
 
     /** Local pilots get zero-latency aim; remote players and NPCs use synced aim. */
-    public float getVisualWeaponAimPitch(int weaponSlot) {
+    public float getVisualWeaponAimPitch(int weaponSlot, CameraTarget cameraTarget) {
         if (isClientSide() && getDrivingPassenger() instanceof LocalPlayer) {
-            return getWeaponAimPitch(weaponSlot);
+            return getWeaponAimPitch(weaponSlot, cameraTarget);
         }
         int index = Mth.clamp(weaponSlot - INV_WEAPON_RIGHT_HAND, 0, 3);
         float partialTick = isClientSide() ? Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false) : 1.0F;
@@ -2489,6 +2434,67 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
      * モーション/サウンド関係の処理
      ******************************************************************************************/
 
+    // Shared by all mechs: a RawAnimation is a mutable builder, so never call then*() on these.
+    // The suffix is the way the clip ends: PLAY = as authored, HOLD = keeps its last frame, LOOP = repeats.
+    private static final RawAnimation ANIM_BACKFLY_HOLD = RawAnimation.begin().thenPlayAndHold("animation.pmv01.backfly");
+    private static final RawAnimation ANIM_BINDRAIL_HOLD = RawAnimation.begin().thenPlayAndHold("animation.pmv01.bindrail");
+    private static final RawAnimation ANIM_BOOSTER_DASH_FRONT_PLAY = RawAnimation.begin().thenPlay("animation.pmv01.booster_dash_front");
+    private static final RawAnimation ANIM_BOOSTER_DASH_LEFT_PLAY = RawAnimation.begin().thenPlay("animation.pmv01.booster_dash_left");
+    private static final RawAnimation ANIM_BOOSTER_DASH_RIGHT_PLAY = RawAnimation.begin().thenPlay("animation.pmv01.booster_dash_right");
+    private static final RawAnimation ANIM_BOOSTER_QUICK_LEFT_PLAY = RawAnimation.begin().thenPlay("animation.pmv01.booster_quick_left");
+    private static final RawAnimation ANIM_BOOSTER_QUICK_PLAY = RawAnimation.begin().thenPlay("animation.pmv01.booster_quick");
+    private static final RawAnimation ANIM_BOOSTER_QUICK_RIGHT_PLAY = RawAnimation.begin().thenPlay("animation.pmv01.booster_quick_right");
+    private static final RawAnimation ANIM_BOOSTER_SUPER_PLAY = RawAnimation.begin().thenPlay("animation.pmv01.booster_super");
+    private static final RawAnimation ANIM_BOOSTER_VERTICAL_PLAY = RawAnimation.begin().thenPlay("animation.pmv01.booster_vertical");
+    private static final RawAnimation ANIM_DASH_LOOP = RawAnimation.begin().thenLoop("animation.pmv01.dash");
+    private static final RawAnimation ANIM_DEACTIVATE_HOLD = RawAnimation.begin().thenPlayAndHold("animation.pmv01.deactivate");
+    private static final RawAnimation ANIM_EVASION_BACK_PLAY = RawAnimation.begin().thenPlay("animation.pmv01.evasion_back");
+    private static final RawAnimation ANIM_EVASION_FRONT_PLAY = RawAnimation.begin().thenPlay("animation.pmv01.evasion_front");
+    private static final RawAnimation ANIM_EVASION_LEFT_PLAY = RawAnimation.begin().thenPlay("animation.pmv01.evasion_left");
+    private static final RawAnimation ANIM_EVASION_PLAY = RawAnimation.begin().thenPlay("animation.pmv01.evasion");
+    private static final RawAnimation ANIM_EVASION_RIGHT_PLAY = RawAnimation.begin().thenPlay("animation.pmv01.evasion_right");
+    private static final RawAnimation ANIM_FLIGHT_ACCELERATE_HOLD = RawAnimation.begin().thenPlayAndHold("animation.pmv01.flight_accelerate");
+    private static final RawAnimation ANIM_FLIGHT_CRUISE_LOOP = RawAnimation.begin().thenLoop("animation.pmv01.flight_cruise");
+    private static final RawAnimation ANIM_FLIGHT_DODGE_DOWN_HOLD = RawAnimation.begin().thenPlayAndHold("animation.pmv01.flight_dodge_down");
+    private static final RawAnimation ANIM_FLIGHT_DODGE_UP_HOLD = RawAnimation.begin().thenPlayAndHold("animation.pmv01.flight_dodge_up");
+    private static final RawAnimation ANIM_FLIGHT_GERWALK_DODGE_DOWN_PLAY = RawAnimation.begin().thenPlay("animation.pmv01.flight_gerwalk_dodge_down");
+    private static final RawAnimation ANIM_FLIGHT_GERWALK_DODGE_UP_PLAY = RawAnimation.begin().thenPlay("animation.pmv01.flight_gerwalk_dodge_up");
+    private static final RawAnimation ANIM_FLIGHT_GERWALK_IDLE_LOOP = RawAnimation.begin().thenLoop("animation.pmv01.flight_gerwalk_idle");
+    private static final RawAnimation ANIM_FLIGHT_GERWALK_MOVE_LOOP = RawAnimation.begin().thenLoop("animation.pmv01.flight_gerwalk_move");
+    private static final RawAnimation ANIM_FLIGHT_ROLL_LEFT_HOLD = RawAnimation.begin().thenPlayAndHold("animation.pmv01.flight_roll_left");
+    private static final RawAnimation ANIM_FLIGHT_ROLL_RIGHT_HOLD = RawAnimation.begin().thenPlayAndHold("animation.pmv01.flight_roll_right");
+    private static final RawAnimation ANIM_FLIGHT_TRANSFORM_FLIGHT_TO_GERWALK_HOLD = RawAnimation.begin().thenPlayAndHold("animation.pmv01.flight_transform_flight_to_gerwalk");
+    private static final RawAnimation ANIM_FLIGHT_TRANSFORM_FLIGHT_TO_NORMAL_HOLD = RawAnimation.begin().thenPlayAndHold("animation.pmv01.flight_transform_flight_to_normal");
+    private static final RawAnimation ANIM_FLIGHT_TRANSFORM_GERWALK_TO_FLIGHT_HOLD = RawAnimation.begin().thenPlayAndHold("animation.pmv01.flight_transform_gerwalk_to_flight");
+    private static final RawAnimation ANIM_FLIGHT_TRANSFORM_GERWALK_TO_NORMAL_HOLD = RawAnimation.begin().thenPlayAndHold("animation.pmv01.flight_transform_gerwalk_to_normal");
+    private static final RawAnimation ANIM_FLIGHT_TRANSFORM_NORMAL_TO_FLIGHT_HOLD = RawAnimation.begin().thenPlayAndHold("animation.pmv01.flight_transform_normal_to_flight");
+    private static final RawAnimation ANIM_FLYLEGS_HOLD = RawAnimation.begin().thenPlayAndHold("animation.pmv01.flylegs");
+    private static final RawAnimation ANIM_FORWARD_HOLD = RawAnimation.begin().thenPlayAndHold("animation.pmv01.forward");
+    private static final RawAnimation ANIM_FRONTFLY_HOLD = RawAnimation.begin().thenPlayAndHold("animation.pmv01.frontfly");
+    private static final RawAnimation ANIM_IDLE_DEACTIVE_HOLD = RawAnimation.begin().thenPlayAndHold("animation.pmv01.idle_deactive");
+    private static final RawAnimation ANIM_IDLE_HOLD = RawAnimation.begin().thenPlayAndHold("animation.pmv01.idle");
+    private static final RawAnimation ANIM_INACTIVATE_PLAY = RawAnimation.begin().thenPlay("animation.pmv01.inactivate");
+    private static final RawAnimation ANIM_JUMP_HOLD = RawAnimation.begin().thenPlayAndHold("animation.pmv01.jump");
+    private static final RawAnimation ANIM_LEFTFLY_HOLD = RawAnimation.begin().thenPlayAndHold("animation.pmv01.leftfly");
+    private static final RawAnimation ANIM_LEFT_HOLD = RawAnimation.begin().thenPlayAndHold("animation.pmv01.left");
+    private static final RawAnimation ANIM_NOP_HOLD = RawAnimation.begin().thenPlayAndHold("animation.pmv01.nop");
+    private static final RawAnimation ANIM_ONGROUND_PLAY = RawAnimation.begin().thenPlay("animation.pmv01.onground");
+    private static final RawAnimation ANIM_RIGHTFLY_HOLD = RawAnimation.begin().thenPlayAndHold("animation.pmv01.rightfly");
+    private static final RawAnimation ANIM_RIGHT_HOLD = RawAnimation.begin().thenPlayAndHold("animation.pmv01.right");
+    private static final RawAnimation ANIM_SUPER_BOOST_PLAY = RawAnimation.begin().thenPlay("animation.pmv01.super_boost");
+    private static final RawAnimation ANIM_WALK_LOOP = RawAnimation.begin().thenLoop("animation.pmv01.walk");
+    private static final RawAnimation ANIM_W_ARM_WEAPON_SWAP_LEFT_PLAY = RawAnimation.begin().thenPlay("animation.pmv01.w_arm_weapon_swap_left");
+    private static final RawAnimation ANIM_W_ARM_WEAPON_SWAP_RIGHT_PLAY = RawAnimation.begin().thenPlay("animation.pmv01.w_arm_weapon_swap_right");
+    private static final RawAnimation ANIM_W_BUILD_PLACE_PLAY = RawAnimation.begin().thenPlay("animation.pmv01.w_build_place");
+    private static final RawAnimation ANIM_W_RELOAD_LEFT_HAND_PLAY = RawAnimation.begin().thenPlay("animation.pmv01.w_reload_left_hand");
+    private static final RawAnimation ANIM_W_RELOAD_LEFT_SHOULDER_PLAY = RawAnimation.begin().thenPlay("animation.pmv01.w_reload_left_shoulder");
+    private static final RawAnimation ANIM_W_RELOAD_RIGHT_HAND_PLAY = RawAnimation.begin().thenPlay("animation.pmv01.w_reload_right_hand");
+    private static final RawAnimation ANIM_W_RELOAD_RIGHT_SHOULDER_PLAY = RawAnimation.begin().thenPlay("animation.pmv01.w_reload_right_shoulder");
+    private static final RawAnimation ANIM_Z_GATTAI = RawAnimation.begin()
+            .thenPlay("animation.pmv01.z_gattai_01").thenLoop("animation.pmv01.z_gattai_02");
+    private static final RawAnimation ANIM_Z_GATTAI_03_HOLD = RawAnimation.begin().thenPlayAndHold("animation.pmv01.z_gattai_03");
+    private static final String ONGROUND_CLIP = "animation.pmv01.onground";
+
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new PomkotsAnimationController<PomkotsVehicleBase>("controller", 3, event -> {
@@ -2500,13 +2506,12 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                     PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
                 return event.setAndContinue(
-                        RawAnimation.begin().thenPlay("animation." + getMechName() + ".z_gattai_01")
-                                .thenLoop("animation." + getMechName() + ".z_gattai_02")
+                        ANIM_Z_GATTAI
                 );
             } else if (this.getVehicle() instanceof Pmb99Entity) {
                 PomkotsAnimationController.forceAnimationReset(event.controller());
                 return event.setAndContinue(
-                        RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".z_gattai_03")
+                        ANIM_Z_GATTAI_03_HOLD
                 );
             }
 
@@ -2517,28 +2522,28 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                 if (this.actionController.getAction(ACT_DEACTIVATE).isOnStart()) {
                     PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
-                return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".deactivate"));
+                return event.setAndContinue(ANIM_DEACTIVATE_HOLD);
             } else if (this.actionController.getAction(ACT_INACTIVATE).isInAction()) {
                 if (this.actionController.getAction(ACT_INACTIVATE).isOnStart()) {
                     PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
-                return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".inactivate"));
+                return event.setAndContinue(ANIM_INACTIVATE_PLAY);
             }
 
             if (this.isBroken() && prevBroken) {
-                return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".idle_deactive"));
+                return event.setAndContinue(ANIM_IDLE_DEACTIVE_HOLD);
             }
 
             if (this.isLocked() && prevLocked) {
-                return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".idle_deactive"));
+                return event.setAndContinue(ANIM_IDLE_DEACTIVE_HOLD);
             }
 
             if (!this.canWork(false)) {
-                return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".idle_deactive"));
+                return event.setAndContinue(ANIM_IDLE_DEACTIVE_HOLD);
             }
 
             if (this.getDrivingPassenger() == null) {
-                return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".idle"));
+                return event.setAndContinue(ANIM_IDLE_HOLD);
             }
 
             PlayState res = controllAnimationWeapons(event);
@@ -2572,31 +2577,31 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             DriverInput driverInput = this.getDriverInput();
 
             if (this.isSuperBoost() || isFlightSuperBoost()) {
-                return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".booster_super"));
+                return event.setAndContinue(ANIM_BOOSTER_SUPER_PLAY);
 
             } else if (this.actionController.getAction(ACT_EVASION).isInAction()) {
                 if (this.actionController.getAction(ACT_EVASION).isOnStart()) {
                     PomkotsAnimationController.forceAnimationReset(event.controller());
 
                     if (this.sidewayIntention > 0) {
-                        return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".booster_dash_left"));
+                        return event.setAndContinue(ANIM_BOOSTER_DASH_LEFT_PLAY);
                     } else if (sidewayIntention < 0) {
-                        return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".booster_dash_right"));
+                        return event.setAndContinue(ANIM_BOOSTER_DASH_RIGHT_PLAY);
                     } else {
                         return PlayState.CONTINUE;
                     }
                 }
                 return PlayState.CONTINUE;
             } else if (driverInput != null && driverInput.isJumpPressed() && this.isInAirInternal() && !this.getBooster().isEmpty()) {
-                return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".booster_vertical"));
+                return event.setAndContinue(ANIM_BOOSTER_VERTICAL_PLAY);
 
             } else if (this.isBoost()) {
                 if (this.forwardIntention > 0) {
-                    return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".booster_dash_front"));
+                    return event.setAndContinue(ANIM_BOOSTER_DASH_FRONT_PLAY);
                 } else if (this.sidewayIntention > 0) {
-                    return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".booster_dash_left"));
+                    return event.setAndContinue(ANIM_BOOSTER_DASH_LEFT_PLAY);
                 } else if (sidewayIntention < 0) {
-                    return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".booster_dash_right"));
+                    return event.setAndContinue(ANIM_BOOSTER_DASH_RIGHT_PLAY);
                 } else {
                     return PlayState.CONTINUE;
                 }
@@ -2623,11 +2628,11 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                     PomkotsAnimationController.forceAnimationReset(event.controller());
 
                     if (forwardIntention > 0) {
-                        return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".booster_quick"));
+                        return event.setAndContinue(ANIM_BOOSTER_QUICK_PLAY);
                     } else if (this.sidewayIntention > 0) {
-                        return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".booster_quick_left"));
+                        return event.setAndContinue(ANIM_BOOSTER_QUICK_LEFT_PLAY);
                     } else if (sidewayIntention < 0) {
-                        return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".booster_quick_right"));
+                        return event.setAndContinue(ANIM_BOOSTER_QUICK_RIGHT_PLAY);
                     } else {
                         return PlayState.CONTINUE;
                     }
@@ -2646,8 +2651,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             if (isGerwalkMode() && evasion.isInAction()
                     && this.entityData.get(FLIGHT_EVASION_DIRECTION) == 0) {
                 if (evasion.isOnStart()) PomkotsAnimationController.forceAnimationReset(event.controller());
-                return event.setAndContinue(RawAnimation.begin()
-                        .thenPlay("animation." + getMechName() + ".evasion"));
+                return event.setAndContinue(ANIM_EVASION_PLAY);
             }
             return PlayState.STOP;
         }));
@@ -2660,58 +2664,56 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             if (getFlightTransitionTick() == 1) PomkotsAnimationController.forceAnimationReset(event.controller());
             FlightMode from = getFlightTransitionFrom();
             FlightMode to = getFlightTransitionTo();
-            String animation = null;
+            RawAnimation animation = null;
             if (from == FlightMode.NORMAL && to == FlightMode.FLIGHT) {
-                animation = "animation.pmv01.flight_transform_normal_to_flight";
+                animation = ANIM_FLIGHT_TRANSFORM_NORMAL_TO_FLIGHT_HOLD;
             } else if (from == FlightMode.FLIGHT && to == FlightMode.NORMAL) {
-                animation = "animation.pmv01.flight_transform_flight_to_normal";
+                animation = ANIM_FLIGHT_TRANSFORM_FLIGHT_TO_NORMAL_HOLD;
             } else if (from == FlightMode.FLIGHT && to == FlightMode.GERWALK) {
-                animation = "animation.pmv01.flight_transform_flight_to_gerwalk";
+                animation = ANIM_FLIGHT_TRANSFORM_FLIGHT_TO_GERWALK_HOLD;
             } else if (from == FlightMode.GERWALK && to == FlightMode.FLIGHT) {
-                animation = "animation.pmv01.flight_transform_gerwalk_to_flight";
+                animation = ANIM_FLIGHT_TRANSFORM_GERWALK_TO_FLIGHT_HOLD;
             } else if (from == FlightMode.GERWALK && to == FlightMode.NORMAL) {
-                animation = "animation.pmv01.flight_transform_gerwalk_to_normal";
+                animation = ANIM_FLIGHT_TRANSFORM_GERWALK_TO_NORMAL_HOLD;
             }
             if (animation != null) {
-                return event.setAndContinue(RawAnimation.begin().thenPlayAndHold(animation));
+                return event.setAndContinue(animation);
             }
         }
 
         if (isFlightMode()) {
             if (this.actionController.getAction(ACT_EVASION).isInAction()) {
                 int direction = this.entityData.get(FLIGHT_EVASION_DIRECTION);
-                String dodgeAnimation = switch (direction) {
-                    case -1 -> "animation.pmv01.flight_roll_left";
-                    case 1 -> "animation.pmv01.flight_roll_right";
-                    case 2 -> "animation.pmv01.flight_dodge_up";
-                    case -2 -> "animation.pmv01.flight_dodge_down";
-                    case 3 -> "animation.pmv01.flight_accelerate";
+                RawAnimation dodgeAnimation = switch (direction) {
+                    case -1 -> ANIM_FLIGHT_ROLL_LEFT_HOLD;
+                    case 1 -> ANIM_FLIGHT_ROLL_RIGHT_HOLD;
+                    case 2 -> ANIM_FLIGHT_DODGE_UP_HOLD;
+                    case -2 -> ANIM_FLIGHT_DODGE_DOWN_HOLD;
+                    case 3 -> ANIM_FLIGHT_ACCELERATE_HOLD;
                     default -> null;
                 };
                 if (dodgeAnimation != null) {
-                    return event.setAndContinue(RawAnimation.begin().thenPlayAndHold(dodgeAnimation));
+                    return event.setAndContinue(dodgeAnimation);
                 }
             }
-            return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmv01.flight_cruise"));
+            return event.setAndContinue(ANIM_FLIGHT_CRUISE_LOOP);
         }
 
         if (isGerwalkMode()) {
             if (this.actionController.getAction(ACT_EVASION).isInAction()) {
                 int direction = this.entityData.get(FLIGHT_EVASION_DIRECTION);
                 if (direction == 2) {
-                    return event.setAndContinue(RawAnimation.begin()
-                            .thenPlay("animation.pmv01.flight_gerwalk_dodge_up"));
+                    return event.setAndContinue(ANIM_FLIGHT_GERWALK_DODGE_UP_PLAY);
                 } else if (direction == -2) {
-                    return event.setAndContinue(RawAnimation.begin()
-                            .thenPlay("animation.pmv01.flight_gerwalk_dodge_down"));
+                    return event.setAndContinue(ANIM_FLIGHT_GERWALK_DODGE_DOWN_PLAY);
                 }
             }
             DriverInput input = getDriverInput();
             boolean moving = input != null && (input.isForwardPressed() || input.isBackPressed()
                     || input.isLeftPressed() || input.isRightPressed());
-            return event.setAndContinue(RawAnimation.begin().thenLoop(moving
-                    ? "animation.pmv01.flight_gerwalk_move"
-                    : "animation.pmv01.flight_gerwalk_idle"));
+            return event.setAndContinue(moving
+                    ? ANIM_FLIGHT_GERWALK_MOVE_LOOP
+                    : ANIM_FLIGHT_GERWALK_IDLE_LOOP);
         }
         return null;
     }
@@ -2746,26 +2748,26 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
         if (this.actionController.getAction(ACT_SUPER_BOOST).isInAction()) {
             if (this.actionController.getAction(ACT_SUPER_BOOST).isOnStart()) {
                 PomkotsAnimationController.forceAnimationReset(event.controller());
-                return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".super_boost"));
+                return event.setAndContinue(ANIM_SUPER_BOOST_PLAY);
             }
             return PlayState.CONTINUE;
         } else if (this.actionController.getAction(ACT_WALL_JUMP).isInAction()) {
             if (this.actionController.getAction(ACT_WALL_JUMP).isOnStart()) {
                 PomkotsAnimationController.forceAnimationReset(event.controller());
             }
-            return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".jump"));
+            return event.setAndContinue(ANIM_JUMP_HOLD);
 
         } else if (this.actionController.getAction(ACT_JUMP).isInAction()) {
             if (this.actionController.getAction(ACT_JUMP).isOnStart()) {
                 PomkotsAnimationController.forceAnimationReset(event.controller());
             }
-            return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".jump"));
+            return event.setAndContinue(ANIM_JUMP_HOLD);
 
         } else if (this.actionController.getAction(ACT_BIND_RAIL).isInAction()) {
             if (this.actionController.getAction(ACT_BIND_RAIL).isOnStart()) {
                 PomkotsAnimationController.forceAnimationReset(event.controller());
             }
-            return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".bindrail"));
+            return event.setAndContinue(ANIM_BINDRAIL_HOLD);
         }
 
         if (event.isMoving()) {
@@ -2780,36 +2782,36 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             if (this.actionController.getAction(ACT_EVASION).isInAction()) {
                 if (this.noHorizontalBoost()) {
                     if (this.sidewayIntention > 0) {
-                        return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".evasion_left"));
+                        return event.setAndContinue(ANIM_EVASION_LEFT_PLAY);
 
                     } else if (sidewayIntention < 0) {
-                        return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".evasion_right"));
+                        return event.setAndContinue(ANIM_EVASION_RIGHT_PLAY);
 
                     } else if (forwardIntention < 0) {
-                        return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".evasion_back"));
+                        return event.setAndContinue(ANIM_EVASION_BACK_PLAY);
 
                     } else {
-                        return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".evasion_front"));
+                        return event.setAndContinue(ANIM_EVASION_FRONT_PLAY);
 
                     }
                 }
-                return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".evasion"));
+                return event.setAndContinue(ANIM_EVASION_PLAY);
             } else if (this.actionController.isBoost() || this.isSuperBoost()) {
-                return event.setAndContinue(RawAnimation.begin().thenLoop("animation." + getMechName() + ".dash"));
+                return event.setAndContinue(ANIM_DASH_LOOP);
             } else {
                 if (this.isBoundToRail()) {
-                    return event.setAndContinue(RawAnimation.begin().thenLoop("animation." + getMechName() + ".dash"));
+                    return event.setAndContinue(ANIM_DASH_LOOP);
                 } else if (this.isInAirInternal()) {
-                    return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".idle"));
+                    return event.setAndContinue(ANIM_IDLE_HOLD);
                 } else {
-                    return event.setAndContinue(RawAnimation.begin().thenLoop("animation." + getMechName() + ".walk"));
+                    return event.setAndContinue(ANIM_WALK_LOOP);
                 }
             }
         } else {
             if (this.isBoundToRail()) {
-                return event.setAndContinue(RawAnimation.begin().thenLoop("animation." + getMechName() + ".dash"));
+                return event.setAndContinue(ANIM_DASH_LOOP);
             } else {
-                return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".idle"));
+                return event.setAndContinue(ANIM_IDLE_HOLD);
             }
         }
     }
@@ -2817,24 +2819,23 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
     @Override
     protected PlayState controllAnimationFlyingMotion(AnimationTest<PomkotsVehicleBase> event) {
         if (isFlightMode()) {
-            return event.setAndContinue(RawAnimation.begin()
-                    .thenPlayAndHold("animation." + getMechName() + ".nop"));
+            return event.setAndContinue(ANIM_NOP_HOLD);
         }
         var anim = event.controller().getCurrentAnimationPoint();
 
-        if (anim != null && anim.animation() != null && ("animation." + getMechName() + ".onground").equals(anim.animation().name()) && !event.controller().hasAnimationFinished()) {
+        if (anim != null && anim.animation() != null && ONGROUND_CLIP.equals(anim.animation().name()) && !event.controller().hasAnimationFinished()) {
             return PlayState.CONTINUE;
         } else if (justLanded(event.animatable())) {
             PomkotsAnimationController.forceAnimationReset(event.controller());
-            return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".onground"));
+            return event.setAndContinue(ANIM_ONGROUND_PLAY);
         }
 
         if (event.animatable().onGround() || this.isBoundToRail() || this.actionController.getAction(ACT_WALL_JUMP).isInAction()) {
-            return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".nop"));
+            return event.setAndContinue(ANIM_NOP_HOLD);
         } else if (event.isMoving() && !event.animatable().isBoost() && inAirTicks < 5 && this.getDeltaMovement().y <= 0) {
-            return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".nop"));
+            return event.setAndContinue(ANIM_NOP_HOLD);
         } else {
-            return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".flylegs"));
+            return event.setAndContinue(ANIM_FLYLEGS_HOLD);
         }
     }
 
@@ -2849,38 +2850,37 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
     @Override
     protected PlayState controllAnimationRotation(AnimationTest<PomkotsVehicleBase> event) {
         if (isFlightMode()) {
-            return event.setAndContinue(RawAnimation.begin()
-                    .thenPlayAndHold("animation." + getMechName() + ".nop"));
+            return event.setAndContinue(ANIM_NOP_HOLD);
         }
         if (event.isMoving()) {
             if (this.isInAirInternal() && !this.actionController.isBoost() && !this.actionController.getAction(ACT_EVASION).isInAction()) {
                 if (this.forwardIntention > 0) {
-                    return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".frontfly"));
+                    return event.setAndContinue(ANIM_FRONTFLY_HOLD);
                 } else if (forwardIntention < 0) {
-                    return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".backfly"));
+                    return event.setAndContinue(ANIM_BACKFLY_HOLD);
                 } else if (this.sidewayIntention < 0) {
-                    return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".rightfly"));
+                    return event.setAndContinue(ANIM_RIGHTFLY_HOLD);
                 } else if (sidewayIntention > 0) {
-                    return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".leftfly"));
+                    return event.setAndContinue(ANIM_LEFTFLY_HOLD);
                 } else {
-                    return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".nop"));
+                    return event.setAndContinue(ANIM_NOP_HOLD);
                 }
             } else if (this.actionController.getAction(ACT_EVASION).isInAction() && this.noHorizontalBoost()){
-                return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".nop"));
+                return event.setAndContinue(ANIM_NOP_HOLD);
             } else {
                 if (this.sidewayIntention < 0) {
-                    return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".right"));
+                    return event.setAndContinue(ANIM_RIGHT_HOLD);
                 } else if (sidewayIntention > 0) {
-                    return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".left"));
+                    return event.setAndContinue(ANIM_LEFT_HOLD);
                 } else {
-                    return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".forward"));
+                    return event.setAndContinue(ANIM_FORWARD_HOLD);
                 }
             }
         } else {
             if (!this.actionController.isInActionAll()) {
                 PomkotsAnimationController.forceAnimationReset(event.controller());
             }
-            return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".nop"));
+            return event.setAndContinue(ANIM_NOP_HOLD);
         }
     }
 
@@ -2932,8 +2932,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
     protected void addExtraAnimationController(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new PomkotsAnimationController<Pmvc01Entity>("right_hand", 0, event -> {
             if (isArmWeaponSwapInProgress(true)) {
-                return event.setAndContinue(RawAnimation.begin().thenPlayAndHold(
-                        "animation." + getMechName() + ".nop"));
+                return event.setAndContinue(ANIM_NOP_HOLD);
             }
             if (this.isBuildMode()) {
                 var act = this.actionController.getAction(ACT_PLACE_BLOCK);
@@ -2942,7 +2941,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                         PomkotsAnimationController.forceAnimationReset(event.controller());
                     }
 
-                    return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".w_build_place"));
+                    return event.setAndContinue(ANIM_W_BUILD_PLACE_PLAY);
                 }
                 return PlayState.STOP;
             }
@@ -2952,12 +2951,12 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                 if (relAct.isOnStart()) {
                     PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
-                return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".w_reload_right_hand"));
+                return event.setAndContinue(ANIM_W_RELOAD_RIGHT_HAND_PLAY);
             }
 
             var act = (ActionWeapon)this.actionController.getAction(ACT_RIGHT_HAND);
             if (suppressMechWeaponMotionInFlight(act)) {
-                return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".nop"));
+                return event.setAndContinue(ANIM_NOP_HOLD);
             }
             if (act.isInAction()) {
                 if (act.isOnStart()) {
@@ -2970,7 +2969,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                     return event.setAndContinue(RawAnimation.begin().thenPlayAndHold(act.getMotion().getAnimationName(act, "right")));
                 }
 
-                return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".nop"));
+                return event.setAndContinue(ANIM_NOP_HOLD);
             }
         }).setSoundKeyframeHandler(soundKeyframeEvent -> {
             this.registerAnimationSoundHandlers(soundKeyframeEvent);
@@ -2978,20 +2977,19 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
 
         controllers.add(new PomkotsAnimationController<Pmvc01Entity>("left_hand", 0, event -> {
             if (isArmWeaponSwapInProgress(false)) {
-                return event.setAndContinue(RawAnimation.begin().thenPlayAndHold(
-                        "animation." + getMechName() + ".nop"));
+                return event.setAndContinue(ANIM_NOP_HOLD);
             }
             var relAct = this.actionController.getAction(ACT_RELOAD_LEFT_HAND);
             if (relAct.isInAction()) {
                 if (relAct.isOnStart()) {
                     PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
-                return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".w_reload_left_hand"));
+                return event.setAndContinue(ANIM_W_RELOAD_LEFT_HAND_PLAY);
             }
 
             var act = (ActionWeapon)this.actionController.getAction(ACT_LEFT_HAND);
             if (suppressMechWeaponMotionInFlight(act)) {
-                return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".nop"));
+                return event.setAndContinue(ANIM_NOP_HOLD);
             }
             if (act.isInAction()) {
                 if (act.isOnStart()) {
@@ -3004,7 +3002,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                     return event.setAndContinue(RawAnimation.begin().thenPlayAndHold(act.getMotion().getAnimationName(act, "left")));
                 }
 
-                return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".nop"));
+                return event.setAndContinue(ANIM_NOP_HOLD);
             }
         }).setSoundKeyframeHandler(soundKeyframeEvent -> {
             this.registerAnimationSoundHandlers(soundKeyframeEvent);
@@ -3014,20 +3012,19 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             var swapAct = this.actionController.getAction(ACT_SWAP_RIGHT_ARM_WEAPON);
             if (isArmWeaponSwapInProgress(true)) {
                 if (swapAct.isOnStart()) PomkotsAnimationController.forceAnimationReset(event.controller());
-                return event.setAndContinue(RawAnimation.begin().thenPlay(
-                        "animation." + getMechName() + ".w_arm_weapon_swap_right"));
+                return event.setAndContinue(ANIM_W_ARM_WEAPON_SWAP_RIGHT_PLAY);
             }
             var relAct = this.actionController.getAction(ACT_RELOAD_RIGHT_SHOULDER);
             if (relAct.isInAction()) {
                 if (relAct.isOnStart()) {
                     PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
-                return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".w_reload_right_shoulder"));
+                return event.setAndContinue(ANIM_W_RELOAD_RIGHT_SHOULDER_PLAY);
             }
 
             var act = (ActionWeapon)this.actionController.getAction(ACT_RIGHT_SHOULDER);
             if (suppressMechWeaponMotionInFlight(act)) {
-                return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".nop"));
+                return event.setAndContinue(ANIM_NOP_HOLD);
             }
             if (act.isInAction()) {
                 if (act.isOnStart()) {
@@ -3040,7 +3037,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                     return event.setAndContinue(RawAnimation.begin().thenPlayAndHold(act.getMotion().getAnimationName(act, "right")));
                 }
 
-                return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".nop"));
+                return event.setAndContinue(ANIM_NOP_HOLD);
             }
         }).setSoundKeyframeHandler(soundKeyframeEvent -> {
             this.registerAnimationSoundHandlers(soundKeyframeEvent);
@@ -3050,20 +3047,19 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             var swapAct = this.actionController.getAction(ACT_SWAP_LEFT_ARM_WEAPON);
             if (isArmWeaponSwapInProgress(false)) {
                 if (swapAct.isOnStart()) PomkotsAnimationController.forceAnimationReset(event.controller());
-                return event.setAndContinue(RawAnimation.begin().thenPlay(
-                        "animation." + getMechName() + ".w_arm_weapon_swap_left"));
+                return event.setAndContinue(ANIM_W_ARM_WEAPON_SWAP_LEFT_PLAY);
             }
             var relAct = this.actionController.getAction(ACT_RELOAD_LEFT_SHOULDER);
             if (relAct.isInAction()) {
                 if (relAct.isOnStart()) {
                     PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
-                return event.setAndContinue(RawAnimation.begin().thenPlay("animation." + getMechName() + ".w_reload_left_shoulder"));
+                return event.setAndContinue(ANIM_W_RELOAD_LEFT_SHOULDER_PLAY);
             }
 
             var act = (ActionWeapon)this.actionController.getAction(ACT_LEFT_SHOULDER);
             if (suppressMechWeaponMotionInFlight(act)) {
-                return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".nop"));
+                return event.setAndContinue(ANIM_NOP_HOLD);
             }
             if (act.isInAction()) {
                 if (act.isOnStart()) {
@@ -3075,7 +3071,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                 if (act.getMotion().getType() == Motion.MotionType.TOGGLE && act.isToggleOnStart()) {
                     return event.setAndContinue(RawAnimation.begin().thenPlayAndHold(act.getMotion().getAnimationName(act, "left")));
                 }
-                return event.setAndContinue(RawAnimation.begin().thenPlayAndHold("animation." + getMechName() + ".nop"));
+                return event.setAndContinue(ANIM_NOP_HOLD);
             }
         }).setSoundKeyframeHandler(soundKeyframeEvent -> {
             this.registerAnimationSoundHandlers(soundKeyframeEvent);
@@ -4443,22 +4439,23 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
         }
 
         if (stack.getItem() instanceof BasePartsItem partsItem) {
-            param.durability += partsItem.getDurability(stack);
+            PomkotsDataPack.LevelData levelData = partsItem.getLevelData(stack);
+            param.durability += levelData.durability;
             param.weight += partsItem.getWeight(stack);
 
-            if (partsItem instanceof BasePartsItem.Legs legs) {
-                param.maxWeight += legs.getMaxWeight(stack);
-                param.speed += legs.getSpeedModifier(stack);
-                param.jump += legs.getJumpModifier(stack);
-            } else if (partsItem instanceof BasePartsItem.Generator g) {
-                param.maxEnergy += g.getMaxEnergy(stack);
-                param.energyChargePerTick += g.getEnergyChargePerTick(stack);
-                param.workSecPerFuel += g.getWorkSecPerFuel(stack);
-            } else if (partsItem instanceof BasePartsItem.Booster b) {
-                param.speedModifierEvasion += b.getSpeedModifierEvasion(stack);
-                param.speedModifierVertical += b.getSpeedModifierVertical(stack);
-                param.energyConsumeEvasion += b.getEnergyConsumeEvasion(stack);
-                param.energyConsumeVertical += b.getEnergyConsumeVertical(stack);
+            if (partsItem instanceof BasePartsItem.Legs) {
+                param.maxWeight += levelData.maxWeight;
+                param.speed += levelData.speedModifier;
+                param.jump += levelData.jumpModifier;
+            } else if (partsItem instanceof BasePartsItem.Generator) {
+                param.maxEnergy += levelData.maxEnergy;
+                param.energyChargePerTick += levelData.energyChargePerTick;
+                param.workSecPerFuel += levelData.workSecPerFuel;
+            } else if (partsItem instanceof BasePartsItem.Booster) {
+                param.speedModifierEvasion += levelData.speedModifierEvasion;
+                param.speedModifierVertical += levelData.speedModifierVertical;
+                param.energyConsumeEvasion += levelData.energyConsumeEvasion;
+                param.energyConsumeVertical += levelData.energyConsumeVertical;
             }
         }
     }

@@ -6,6 +6,8 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.entity.EntitySpawnReason;
+import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.ColumnScan;
+import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.MonsterAnimations;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.event.RaidControllerEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.event.RaidObjectiveEntity;
@@ -30,14 +32,12 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import com.geckolib.animatable.GeoEntity;
 import com.geckolib.animatable.GeoAnimatable;
 import com.geckolib.animatable.instance.AnimatableInstanceCache;
 import com.geckolib.animatable.manager.AnimatableManager;
 import com.geckolib.animation.AnimationController;
-import com.geckolib.animation.RawAnimation;
 
 import com.geckolib.util.GeckoLibUtil;
 
@@ -80,9 +80,9 @@ public class Pmc01Entity extends GenericPomkotsMonsterPercistant implements GeoE
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>("basic_move", 0, event -> {
             if (event.isMoving()) {
-                return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmc01.flying"));
+                return event.setAndContinue(MonsterAnimations.PMC01_FLYING);
             } else {
-                return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmc01.idle"));
+                return event.setAndContinue(MonsterAnimations.PMC01_IDLE);
             }
         }));
     }
@@ -247,17 +247,11 @@ public class Pmc01Entity extends GenericPomkotsMonsterPercistant implements GeoE
 
     public static boolean isBelowGroundNotWater(Level level, BlockPos startPos) {
         // 下方向にスキャン
-        for (int y = startPos.getY(); y >= level.getMinY(); y--) {
-            BlockPos checkPos = new BlockPos(startPos.getX(), y, startPos.getZ());
-            BlockState state = level.getBlockState(checkPos);
-
-            if (!state.isAir()) {
-                // 最初にぶつかったブロックが水じゃなければtrue
-                return !state.getFluidState().is(FluidTags.WATER);
-            }
-        }
-        // 全部空気 or ワールド下限まで何もなかった
-        return false;
+        int y = ColumnScan.firstNonAir(level, startPos.getX(), startPos.getZ(), startPos.getY(), level.getMinY());
+        // 最初にぶつかったブロックが水じゃなければtrue
+        // 全部空気 or ワールド下限まで何もなかったらfalse
+        return y >= level.getMinY()
+                && !level.getBlockState(startPos.atY(y)).getFluidState().is(FluidTags.WATER);
     }
 
     protected Entity container = null;

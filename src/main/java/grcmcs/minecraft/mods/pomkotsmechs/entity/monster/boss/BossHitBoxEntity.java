@@ -23,7 +23,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -113,7 +112,6 @@ public class BossHitBoxEntity extends LivingEntity {
                     projectile -> !projectile.isRemoved() // 削除されていないエンティティのみ
             );
 
-            List<PomkotsThrowableProjectile> hitProjectiles = new ArrayList<>();
             for (PomkotsThrowableProjectile projectile : projectiles) {
                 if (isRelatedShooter(projectile)) {
                     continue;

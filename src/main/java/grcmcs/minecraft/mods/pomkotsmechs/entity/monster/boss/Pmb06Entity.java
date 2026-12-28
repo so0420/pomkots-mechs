@@ -3,13 +3,13 @@ package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.MonsterAnimations;
 import grcmcs.minecraft.mods.pomkotsmechs.geo.PomkotsAnimationController;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.particles.ParticleUtil;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.GenericPomkotsMonster;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.goal.*;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.mob.BaseSmallMonsterEntity;
-import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.ExplosionEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom.BulletGrenadeEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom.BulletMachineEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom.MissileGenericEnemyEntity;
@@ -17,8 +17,6 @@ import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom.MissileGeneri
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom.ReusableLaserEmitter;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom.ReusableLaserEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
@@ -28,13 +26,8 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import com.geckolib.animatable.manager.AnimatableManager;
 import com.geckolib.animation.AnimationController;
@@ -167,15 +160,6 @@ public class Pmb06Entity extends BaseBossEntity {
 
             if (this.getTarget() != null) {
                 this.setTargetEntityID(this.getTarget().getId());
-            }
-
-            if (this.isMoving() && Utils.isBlockDestructionAllowed(this)) {
-//                AABB bossBoundingBox = this.getBoundingBox().inflate(10, 0, 10);
-//                this.handleCollisionWithBlocks(bossBoundingBox);
-//                this.handleCollisionWithLivingEntities(bossBoundingBox);
-
-//                var b = getFrontDestroyAABB(this);
-//                destroyBlocksInBox((ServerLevel) level(), b);
             }
         }
 
@@ -559,124 +543,6 @@ public class Pmb06Entity extends BaseBossEntity {
         }
         activeLaser = null;
     }
-    private Vec3 laserStart;
-    private Vec3 laserEnd;
-    private Vec3 laserDirection;
-    private Vec3 laserHitBlockPos;
-    private double currentLaserLength = 0;
-    private double LASER_WIDTH = 3;
-    private double LASER_MAX_RANGE = 200;
-
-    private void fireLaser(Vec3 startPos, Vec3 targetPos, float damage, int explosionScale) {
-        laserStart = startPos;
-        laserDirection = targetPos.subtract(laserStart).normalize();
-
-        calculateLaserEnd();
-
-        damageEntitiesInLaserPath(damage);
-
-        if (laserHitBlockPos != Vec3.ZERO) {
-            if (explosionScale > 5) {
-                ExplosionEntity e = new ExplosionEntity(PomkotsMechs.EXPLOSION.get(), this.level(), explosionScale);
-                e.setPos(laserHitBlockPos);
-                this.level().addFreshEntity(e);
-
-            } else if (explosionScale > 0) {
-                var pos = laserHitBlockPos;
-                Utils.explode(this,  pos.x, pos.y, pos.z, explosionScale, false, Level.ExplosionInteraction.BLOCK, this.level());
-
-            }
-        }
-    }
-
-    private void calculateLaserEnd() {
-        // レイキャストで障害物を検出
-        Vec3 start = laserStart;
-        Vec3 end = start.add(laserDirection.scale(LASER_MAX_RANGE));
-
-
-        // より正確な衝突検出が必要な場合は、Minecraft のレイトレースを使用
-        var hitResult = this.level().clip(new ClipContext(
-                start, end,
-                ClipContext.Block.COLLIDER,
-                ClipContext.Fluid.NONE,
-                this
-        ));
-
-        if (hitResult.getType() != HitResult.Type.MISS) {
-            currentLaserLength = start.distanceTo(hitResult.getLocation());
-            laserHitBlockPos = hitResult.getLocation();
-            laserEnd = hitResult.getLocation();
-        } else {
-            currentLaserLength = LASER_MAX_RANGE;
-            laserHitBlockPos = Vec3.ZERO;
-            laserEnd = end;
-        }
-    }
-
-    private void damageEntitiesInLaserPath(float damage) {
-        // レーザーパス上のエンティティを検索
-        Vec3 start = laserStart;
-        Vec3 end = start.add(laserDirection.scale(currentLaserLength));
-
-        // レーザー周辺のAABBを作成
-        AABB searchBox = new AABB(start, end).inflate(LASER_WIDTH);
-
-        List<LivingEntity> entities = this.level().getEntitiesOfClass(
-                LivingEntity.class,
-                searchBox,
-                entity -> entity != this && this.canAttack(entity)
-        );
-
-        for (LivingEntity entity : entities) {
-            // エンティティがレーザーライン上にいるかチェック
-            if (!this.isSelf(entity) && isEntityInLaserPath(entity)) {
-                // ダメージを与える
-                entity.hurt(this.damageSources().mobAttack(this), damage);
-            }
-        }
-    }
-
-    private boolean isEntityInLaserPath(LivingEntity entity) {
-        Vec3 entityPos = entity.position().add(0, entity.getBbHeight() * 0.5, 0);
-
-        // 点と直線の距離を計算
-        Vec3 toEntity = entityPos.subtract(laserStart);
-        double projectionLength = toEntity.dot(laserDirection);
-
-        // レーザーの範囲内にいるかチェック
-        if (projectionLength < 0 || projectionLength > currentLaserLength) {
-            return false;
-        }
-
-        Vec3 closestPoint = laserStart.add(laserDirection.scale(projectionLength));
-        double distance = entityPos.distanceTo(closestPoint);
-
-        return distance <= LASER_WIDTH + entity.getBbWidth() * 0.5;
-    }
-
-    private void onGroundAction(BossActionController.BossAction action) {
-        if (action.onStartOfAction()) {
-            this.triggerAnim("action_controller", "onground");
-
-            // 着地時のエフェクト処理
-            Level level = this.level();
-            BlockPos landingPos = this.blockPosition();
-
-            // 周囲のエンティティにダメージを与える（例）
-            AABB damageArea = new AABB(landingPos).inflate(10.0);
-            List<LivingEntity> nearbyEntities = level.getEntitiesOfClass(LivingEntity.class, damageArea);
-
-            for (LivingEntity entity : nearbyEntities) {
-                if (!this.isSelf(entity)) {
-                    entity.hurt(this.damageSources().generic(), 30);
-
-                    Vec3 knockback = entity.position().subtract(this.position()).normalize().scale(1.5);
-                    entity.knockback(2, knockback.x, knockback.z, this.damageSources().generic(), 0.0F);
-                }
-            }
-        }
-    }
 
     @Override
     protected void onStun() {
@@ -720,25 +586,25 @@ public class Pmb06Entity extends BaseBossEntity {
     private final AnimationController<Pmb06Entity> base = new PomkotsAnimationController<Pmb06Entity>("basic_move", 0, event -> {
         if (!trigger.isPlayingTriggeredAnimation()) {
             if (this.getAiMode() == AI_MODE_INACTIVE && !this.isInactiveStanding()) {
-                return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb03.inactive"));
+                return event.setAndContinue(MonsterAnimations.PMB03_INACTIVE);
             } else if (event.isMoving()) {
                 if (!this.isNoGravity()) {
                     var dir = getDominantMoveDirection();
                     if (dir == MoveDirection.LEFT) {
-                        return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb03.walk_right"));
+                        return event.setAndContinue(MonsterAnimations.PMB03_WALK_RIGHT);
                     } else if (dir == MoveDirection.RIGHT) {
-                        return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb03.walk_left"));
+                        return event.setAndContinue(MonsterAnimations.PMB03_WALK_LEFT);
                     } else {
-                        return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb03.walk"));
+                        return event.setAndContinue(MonsterAnimations.PMB03_WALK);
                     }
                 } else {
-                    return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb03.fly"));
+                    return event.setAndContinue(MonsterAnimations.PMB03_FLY);
                 }
             } else {
                 if (!this.isNoGravity()) {
-                    return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb03.idle"));
+                    return event.setAndContinue(MonsterAnimations.PMB03_IDLE);
                 } else {
-                    return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb03.fly"));
+                    return event.setAndContinue(MonsterAnimations.PMB03_FLY);
                 }
 
             }
@@ -813,115 +679,4 @@ public class Pmb06Entity extends BaseBossEntity {
     }
 
 
-    protected boolean isMoving() {
-        var vel = this.getDeltaMovement();
-        return Mth.abs((float)vel.x) > 0 || Mth.abs((float)vel.z) > 0 || Mth.abs((float)vel.y) > 0;
-    }
-
-    public static AABB getFrontDestroyAABB(Entity e) {
-        Direction dir = e.getDirection();
-        double w = e.getBbWidth() + 10;
-        double h = e.getBbHeight();
-
-        double half = w / 2.0;
-        Vec3 pos = e.position();
-
-        switch (dir) {
-            case NORTH: // -Z
-                return new AABB(
-                        pos.x - half, pos.y, pos.z - 2.0,
-                        pos.x + half, pos.y + h, pos.z - 0.1
-                );
-
-            case SOUTH: // +Z
-                return new AABB(
-                        pos.x - half, pos.y, pos.z + 0.1,
-                        pos.x + half, pos.y + h, pos.z + 2.0
-                );
-
-            case WEST: // -X
-                return new AABB(
-                        pos.x - 2.0, pos.y, pos.z - half,
-                        pos.x - 0.1, pos.y + h, pos.z + half
-                );
-
-            case EAST: // +X
-                return new AABB(
-                        pos.x + 0.1, pos.y, pos.z - half,
-                        pos.x + 2.0, pos.y + h, pos.z + half
-                );
-        }
-
-        // 上下は使わないが一応
-        return new AABB(pos, pos);
-    }
-
-    public static void destroyBlocksInBox(ServerLevel level, AABB aabb) {
-        BlockPos.betweenClosedStream(aabb).forEach(pos -> {
-            if (!level.isEmptyBlock(pos)) {
-                Utils.destroyBlock(level, pos, false);
-            }
-        });
-    }
-
-    protected void handleCollisionWithBlocks(AABB bossBoundingBox) {
-        // ロボットのAABBを取得
-        bossBoundingBox.setMaxY(bossBoundingBox.minY + 13);
-        bossBoundingBox.setMinY(bossBoundingBox.minY + 3);
-        breakBlocksInAABB(bossBoundingBox);
-    }
-
-    protected void breakBlocksInAABB(AABB aabb) {
-        // 範囲の座標を計算
-        int minX = Mth.floor(aabb.minX);
-        int maxX = Mth.floor(aabb.maxX);
-        int minZ = Mth.floor(aabb.minZ);
-        int maxZ = Mth.floor(aabb.maxZ);
-        int minY = Mth.floor(aabb.minY);
-        int maxY = Mth.floor(aabb.maxY);
-
-        // 範囲内のブロックをループ処理
-        for (int x = minX; x <= maxX; x++) {
-            for (int z = minZ; z <= maxZ; z++) {
-                for (int y = minY; y <= maxY; y++) {
-                    BlockPos pos = new BlockPos(x, y, z);
-                    BlockState blockState = level().getBlockState(pos);
-
-                    // ブロックが破壊可能か確認
-                    if (!blockState.isAir()) {
-                        Utils.destroyBlock(level(), pos, false);
-                    }
-                }
-            }
-        }
-    }
-
-    protected void handleCollisionWithLivingEntities(AABB bossBoundingBox) {
-        // ボスのAABB（現在の位置からの範囲）
-        bossBoundingBox = bossBoundingBox.setMaxY(this.getBoundingBox().minY + 3);
-
-        List<LivingEntity> ents = this.level().getEntitiesOfClass(
-                LivingEntity.class, // Projectileエンティティのクラス
-                bossBoundingBox.inflate(1.0D), // 判定範囲を少し拡大
-                entity -> !(entity instanceof LivingEntity) // 削除されていないエンティティのみ
-        );
-
-
-        for (LivingEntity ent : ents) {
-            if (bossBoundingBox.intersects(ent.getBoundingBox())) {
-                if (this.isSelf(ent)) {
-                    continue;
-                }
-
-                var kbVel = ent.position().vectorTo(this.position()).normalize();
-                DamageSource ds;
-                ds = this.damageSources().generic();
-
-                ent.knockback(4, kbVel.x, kbVel.z, this.damageSources().generic(), 0.0F);
-                ent.hurt(ds, 20);
-            }
-        }
-    }
 }
-
-

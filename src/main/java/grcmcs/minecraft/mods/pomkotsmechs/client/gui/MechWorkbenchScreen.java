@@ -396,41 +396,6 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
         guiGraphics.fill(x + 16, y, x + 17, y + 16, borderColor);
     }
 
-    private void renderBgTexture(
-            Identifier texture,
-            int x, int y,
-            int width, int height,
-            GuiGraphicsExtractor guiGraphics) {
-        renderBgTexture(
-                texture,
-                x, y,
-                width, height,
-                0.5F,
-                guiGraphics);
-    }
-
-    private void renderBgTexture(
-            Identifier texture,
-            int x, int y,
-            int width, int height,
-            float alpha,
-            GuiGraphicsExtractor guiGraphics) {
-
-        guiGraphics.blit(
-                RenderPipelines.GUI_TEXTURED,
-                texture,
-                x,
-                y,
-                0,
-                0,
-                width,
-                height,
-                width,
-                height,
-                ARGB.white(alpha) // alpha
-        );
-    }
-
     // =========================================================
     // Render
     // =========================================================
@@ -654,7 +619,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
 
             renderSlotFrame(guiGraphics, x, y, locked);
             if (!slot.hasItem()) {
-                renderBgTexture(EQUIP_SLOT_ICONS[i], x, y, 16, 16, 0.7F, guiGraphics);
+                GuiTextures.renderBgTexture(EQUIP_SLOT_ICONS[i], x, y, 16, 16, 0.7F, guiGraphics);
             }
             if (!carried.isEmpty() && slot.mayPlace(carried)) {
                 renderSlotHighlight(guiGraphics, x, y);

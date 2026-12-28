@@ -14,6 +14,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -109,14 +110,16 @@ public final class CustomPaintTextures {
         int width = template.width();
         NativeImage image = new NativeImage(width, template.height(), false);
 
-        for (int i = 0; i < pixels.length; i++) {
-            int pixel = pixels[i];
+        for (int y = 0, i = 0; y < template.height(); y++) {
+            for (int x = 0; x < width; x++, i++) {
+                int pixel = pixels[i];
 
-            if (paint[i]) {
-                pixel = (pixel & 0xFF000000) | (red[(pixel >> 16) & 0xFF] << 16) | (green[(pixel >> 8) & 0xFF] << 8) | blue[pixel & 0xFF];
+                if (paint[i]) {
+                    pixel = (pixel & 0xFF000000) | (red[(pixel >> 16) & 0xFF] << 16) | (green[(pixel >> 8) & 0xFF] << 8) | blue[pixel & 0xFF];
+                }
+
+                image.setPixel(x, y, pixel);
             }
-
-            image.setPixel(i % width, i / width, pixel);
         }
 
         Identifier id = PomkotsMechs.id("custom_paint/" + String.format(Locale.ROOT, "%06x", rgb) + "/" + white.getNamespace() + "/" + white.getPath());
@@ -152,26 +155,7 @@ public final class CustomPaintTextures {
                 pixels = image.getPixels();
             }
 
-            // lowest and highest value of every channel across the presets
-            int[] low = pixels.clone();
-            int[] high = pixels.clone();
-            int compared = 0;
-
-            for (String preset : presetsToCompare()) {
-                try (NativeImage image = read(resources, white.withPath(folder + preset + ".png"))) {
-                    if (image == null || image.getWidth() != width || image.getHeight() != height) {
-                        continue;
-                    }
-
-                    int[] other = image.getPixels();
-
-                    for (int i = 0; i < other.length; i++) {
-                        low[i] = perChannel(low[i], other[i], true);
-                        high[i] = perChannel(high[i], other[i], false);
-                    }
-                    compared++;
-                }
-            }
+            List<int[]> presets = readPresets(resources, white, folder, width, height);
 
             boolean[] paint = new boolean[pixels.length];
             int[] histogram = new int[256];
@@ -183,8 +167,7 @@ public final class CustomPaintTextures {
                 if ((pixel >>> 24) == 0) {
                     continue;
                 }
-                // without other presets to compare with, the whole texture takes the colour
-                if (compared == 0 || spread(low[i], high[i]) > PAINT_THRESHOLD) {
+                if (isPaint(pixel, presets, i)) {
                     paint[i] = true;
                     histogram[Math.max((pixel >> 16) & 0xFF, Math.max((pixel >> 8) & 0xFF, pixel & 0xFF))]++;
                     painted++;
@@ -210,6 +193,44 @@ public final class CustomPaintTextures {
         }
     }
 
+    /** Pixels of one preset; null when the file is missing or has another size than the white preset. */
+    private record PresetRead(int @Nullable [] pixels, @Nullable Exception failure) {}
+
+    /**
+     * The presets to compare that exist in the size of the white one. Decoding is nearly all of the work, so the files
+     * are decoded in parallel. This thread decodes too, instead of only waiting for a pool that may be busy.
+     */
+    private static List<int[]> readPresets(ResourceManager resources, Identifier white, String folder, int width, int height) throws IOException {
+        PresetRead[] reads = presetsToCompare().parallelStream()
+                .map(preset -> readPreset(resources, white.withPath(folder + preset + ".png"), width, height))
+                .toArray(PresetRead[]::new);
+        List<int[]> presets = new ArrayList<>(reads.length);
+
+        for (PresetRead read : reads) {
+            if (read.failure() instanceof IOException e) {
+                throw e;
+            }
+            if (read.failure() instanceof RuntimeException e) {
+                throw e;
+            }
+            if (read.pixels() != null) {
+                presets.add(read.pixels());
+            }
+        }
+
+        return presets;
+    }
+
+    private static PresetRead readPreset(ResourceManager resources, Identifier texture, int width, int height) {
+        try (NativeImage image = read(resources, texture)) {
+            boolean usable = image != null && image.getWidth() == width && image.getHeight() == height;
+            return new PresetRead(usable ? image.getPixels() : null, null);
+        }
+        catch (IOException | RuntimeException e) {
+            return new PresetRead(null, e);
+        }
+    }
+
     /** Presets whose only difference to each other is the paint. "rusty" also weathers the bare metal. */
     private static List<String> presetsToCompare() {
         return BasePartsItemModel.BASE_COLORS.stream()
@@ -227,6 +248,29 @@ public final class CustomPaintTextures {
         try (InputStream in = resource.get().open()) {
             return NativeImage.read(in);
         }
+    }
+
+    /** Whether the lowest and highest value of any channel across the presets differ by more than the threshold. */
+    private static boolean isPaint(int white, List<int[]> presets, int index) {
+        int low = white;
+        int high = white;
+
+        for (int[] preset : presets) {
+            int other = preset[index];
+
+            if (other == white) {
+                continue;
+            }
+            low = perChannel(low, other, true);
+            high = perChannel(high, other, false);
+            // more presets can only widen the range
+            if (spread(low, high) > PAINT_THRESHOLD) {
+                return true;
+            }
+        }
+
+        // without other presets to compare with, the whole texture takes the colour
+        return presets.isEmpty();
     }
 
     private static int perChannel(int a, int b, boolean lowest) {

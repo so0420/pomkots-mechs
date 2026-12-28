@@ -448,14 +448,14 @@ public class ActionWeapon extends Action {
             vec = vec.yRot((float) Math.toRadians((-1.0) * this.getYRot()));
             BlockPos pos = new BlockPos(curBP.getX() + (int) vec.x, curBP.getY() + (int) vec.y, +curBP.getZ() + (int) vec.z);
 
+            BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
             for (int y = 0; y < height; y++) {
                 for (int x = -radius; x <= radius; x++) {
                     for (int z = -radius; z <= radius; z++) {
-                        BlockPos blockPos = pos.offset(x, y, z);
-                        BlockState state = owner.level().getBlockState(blockPos);
-                        if (!state.isAir()) {
-                            if (x * x + z * z <= radius * radius) {
-                                Utils.destroyBlock(owner.level(), blockPos, PomkotsMechs.CONFIG.dropItemsWhenDestroyBlock);
+                        if (x * x + z * z <= radius * radius) {
+                            BlockState state = owner.level().getBlockState(cursor.setWithOffset(pos, x, y, z));
+                            if (!state.isAir()) {
+                                Utils.destroyBlock(owner.level(), cursor.immutable(), PomkotsMechs.CONFIG.dropItemsWhenDestroyBlock);
                             }
                         }
                     }
@@ -464,29 +464,7 @@ public class ActionWeapon extends Action {
         }
 
         public void breakBlockSphere(int radius, Vec3 offset) {
-            // 半径の2乗を計算（球体判定に利用）
-            int radiusSquared = radius * radius;
-
-            BlockPos curBP = owner.blockPosition();
-            Vec3 vec = offset;
-            vec = vec.yRot((float) Math.toRadians((-1.0) * this.getYRot()));
-            BlockPos pos = new BlockPos(curBP.getX() + (int) vec.x, curBP.getY() + (int) vec.y, +curBP.getZ() + (int) vec.z);
-
-            // 範囲を指定してループ処理
-            for (int x = -radius; x <= radius; x++) {
-                for (int y = -radius; y <= radius; y++) {
-                    for (int z = -radius; z <= radius; z++) {
-                        if (x * x + y * y + z * z <= radiusSquared) {
-                            BlockPos targetPos = pos.offset(x, y, z);
-                            BlockState state = owner.level().getBlockState(targetPos);
-                            // ブロックが空でない場合に破壊
-                            if (!state.isAir()) {
-                                Utils.destroyBlock(owner.level(), targetPos, PomkotsMechs.CONFIG.dropItemsWhenDestroyBlock);
-                            }
-                        }
-                    }
-                }
-            }
+            Utils.destroyBlockSphere(radius, offset, owner.blockPosition(), this.getYRot(), owner.level());
         }
     }
 

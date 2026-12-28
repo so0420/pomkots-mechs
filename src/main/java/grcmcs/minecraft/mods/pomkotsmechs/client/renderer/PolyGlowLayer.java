@@ -20,7 +20,8 @@ public class PolyGlowLayer<T extends GeoAnimatable, O, R extends GeoRenderState>
     public void submitRenderTask(RenderPassInfo<R> pass, SubmitNodeCollector renderTasks) {
         BakedGeoModel model = pass.model();
         RenderType type = pass.willRender() && !model.isMissingno() ? getRenderType(pass.renderState()) : null;
-        if (type == null) {
+        // getRenderType stays first: it also prepares the glow and base textures
+        if (type == null || !PolyMeshModels.hasGlow(model)) {
             return;
         }
         int light = getBrightness(pass.renderState());

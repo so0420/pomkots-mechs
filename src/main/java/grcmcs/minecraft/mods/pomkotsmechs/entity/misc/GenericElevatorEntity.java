@@ -45,6 +45,8 @@ import java.util.function.Consumer;
 
 /** A reusable two-endpoint elevator controlled by GenericElevatorControllerBlockEntity. */
 public class GenericElevatorEntity extends LivingEntity implements GeoEntity, PomkotsNoCulling {
+    /** Lets the global collision query skip its elevator search. Entities can be constructed on any thread. */
+    private static volatile boolean everCreated;
     private static Consumer<GenericElevatorEntity> clientTickHandler = elevator -> { };
     private static final float WIDTH = 6.5F;
     private static final float HEIGHT = 0.5F;
@@ -77,8 +79,14 @@ public class GenericElevatorEntity extends LivingEntity implements GeoEntity, Po
 
     public GenericElevatorEntity(EntityType<? extends LivingEntity> type, Level level) {
         super(type, level);
+        everCreated = true;
         setNoGravity(true);
         setPermanentlyInvulnerable(true);
+    }
+
+    /** @return whether any elevator of this kind can exist in this session, in any level */
+    public static boolean wasEverCreated() {
+        return everCreated;
     }
 
     public static AttributeSupplier.Builder createAttributes() {

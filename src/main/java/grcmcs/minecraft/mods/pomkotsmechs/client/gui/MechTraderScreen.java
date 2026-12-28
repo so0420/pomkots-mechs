@@ -7,7 +7,6 @@ import grcmcs.minecraft.mods.pomkotsmechs.items.coin.AbstractPomCoinItem;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -16,7 +15,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.util.ARGB;
 
 public class MechTraderScreen extends AbstractContainerScreen<MechTraderMenu> {
 
@@ -158,7 +156,7 @@ public class MechTraderScreen extends AbstractContainerScreen<MechTraderMenu> {
 
     private void renderPlayerInventoryPanel(
             GuiGraphicsExtractor guiGraphics) {
-        renderBgTexture(TEXTURE_PANEL_INV_PLAYER, playerInvX, playerInvY, playerInvWidth, playerInvHeight, guiGraphics);
+        GuiTextures.renderBgTexture(TEXTURE_PANEL_INV_PLAYER, playerInvX, playerInvY, playerInvWidth, playerInvHeight, 0.5F, guiGraphics);
         guiGraphics.text(
                 font,
                 "Player Inventory",
@@ -174,7 +172,7 @@ public class MechTraderScreen extends AbstractContainerScreen<MechTraderMenu> {
             int mouseX,
             int mouseY) {
 
-        renderBgTexture(TEXTURE_OFFERS_PANEL, offersOffsetX, offersOffsetY, OFFER_WIDTH, OFFER_HEIGHT, guiGraphics);
+        GuiTextures.renderBgTexture(TEXTURE_OFFERS_PANEL, offersOffsetX, offersOffsetY, OFFER_WIDTH, OFFER_HEIGHT, 0.5F, guiGraphics);
 
         for (MechTraderEntity.TraderCategory category
                 : MechTraderEntity.TraderCategory.values()) {
@@ -255,9 +253,9 @@ public class MechTraderScreen extends AbstractContainerScreen<MechTraderMenu> {
         boolean selected = selectedOfferSlot == offerSlot;
 
         if (selected) {
-            renderBgTexture(TEXTURE_CARD_SELECTED, x, y, CARD_WIDTH, CARD_HEIGHT, gg);
+            GuiTextures.renderBgTexture(TEXTURE_CARD_SELECTED, x, y, CARD_WIDTH, CARD_HEIGHT, 0.5F, gg);
         } else {
-            renderBgTexture(TEXTURE_CARD, x, y, CARD_WIDTH, CARD_HEIGHT, gg);
+            GuiTextures.renderBgTexture(TEXTURE_CARD, x, y, CARD_WIDTH, CARD_HEIGHT, 0.5F, gg);
         }
 
         drawCenteredStringNoShadow(
@@ -342,41 +340,6 @@ public class MechTraderScreen extends AbstractContainerScreen<MechTraderMenu> {
                         menu.containerId,
                         selectedOfferSlot
                 );
-    }
-
-    private void renderBgTexture(
-            Identifier texture,
-            int x, int y,
-            int width, int height,
-            GuiGraphicsExtractor guiGraphics) {
-        renderBgTexture(
-                texture,
-                x, y,
-                width, height,
-                0.5F,
-                guiGraphics);
-    }
-
-    private void renderBgTexture(
-            Identifier texture,
-            int x, int y,
-            int width, int height,
-            float alpha,
-            GuiGraphicsExtractor guiGraphics) {
-
-        guiGraphics.blit(
-                RenderPipelines.GUI_TEXTURED,
-                texture,
-                x,
-                y,
-                0,
-                0,
-                width,
-                height,
-                width,
-                height,
-                ARGB.white(alpha) // alpha
-        );
     }
 
     @Override

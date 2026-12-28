@@ -449,6 +449,11 @@ public final class ClientScanManager {
     // =========================================================
 
     public static boolean isEntityHighlighted(int entityId) {
+        // Asked several times per entity and frame, and almost always without any scan running.
+        if (ENTITY_HIGHLIGHT_END.isEmpty()) {
+            return false;
+        }
+
         Minecraft minecraft = Minecraft.getInstance();
 
         if (minecraft.level == null) {

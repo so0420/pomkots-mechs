@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss;
 
+import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.MonsterAnimations;
 import grcmcs.minecraft.mods.pomkotsmechs.geo.PomkotsAnimationController;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.particles.ParticleUtil;
@@ -489,7 +490,8 @@ public class Pmb01mk2Entity extends BaseBossEntity {
         }
     }
 
-    private void onGroundAction(BossActionController.BossAction action) {
+    @Override
+    protected void onGroundAction(BossActionController.BossAction action) {
         if (action.onStartOfAction()) {
             this.triggerAnim("action_controller", "onground");
 
@@ -574,25 +576,25 @@ public class Pmb01mk2Entity extends BaseBossEntity {
     private final AnimationController<Pmb01mk2Entity> base = new PomkotsAnimationController<Pmb01mk2Entity>("basic_move", 0, event -> {
         if (!trigger.isPlayingTriggeredAnimation()) {
             if (this.getAiMode() == AI_MODE_INACTIVE && !this.isInactiveStanding()) {
-                return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb01.inactive"));
+                return event.setAndContinue(MonsterAnimations.PMB01_INACTIVE);
             } else if (event.isMoving()) {
                 if (!this.isNoGravity()) {
                     var dir = getDominantMoveDirection();
                     if (dir == MoveDirection.LEFT) {
-                        return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb01.walk_right"));
+                        return event.setAndContinue(MonsterAnimations.PMB01_WALK_RIGHT);
                     } else if (dir == MoveDirection.RIGHT) {
-                        return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb01.walk_left"));
+                        return event.setAndContinue(MonsterAnimations.PMB01_WALK_LEFT);
                     } else {
-                        return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb01.walk"));
+                        return event.setAndContinue(MonsterAnimations.PMB01_WALK);
                     }
                 } else {
-                    return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb01.fly"));
+                    return event.setAndContinue(MonsterAnimations.PMB01_FLY);
                 }
             } else {
                 if (!this.isNoGravity()) {
-                    return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb01.idle"));
+                    return event.setAndContinue(MonsterAnimations.PMB01_IDLE);
                 } else {
-                    return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb01.fly"));
+                    return event.setAndContinue(MonsterAnimations.PMB01_FLY);
                 }
 
             }

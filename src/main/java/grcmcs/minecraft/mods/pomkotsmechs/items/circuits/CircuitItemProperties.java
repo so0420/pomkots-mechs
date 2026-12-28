@@ -56,7 +56,7 @@ public final class CircuitItemProperties {
     }
 
     private static String readPrefix(ItemStack stack) {
-        CompoundTag root = ItemNbt.getOrNull(stack);
+        CompoundTag root = ItemNbt.view(stack);
         if (root == null) {
             return "";
         }

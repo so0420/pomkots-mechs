@@ -16,7 +16,7 @@ public class FlavorTextItem extends Item {
     public Component getName(ItemStack stack) {
         Component base = super.getName(stack);
 
-        CompoundTag tag = ItemNbt.getOrNull(stack);
+        CompoundTag tag = ItemNbt.view(stack);
         if (tag != null && tag.contains(PomkotsMechs.nbtName("FlavorTextNo"))) {
             String no = tag.getStringOr(PomkotsMechs.nbtName("FlavorTextNo"), "");
             return base.copy().append(": " + no);

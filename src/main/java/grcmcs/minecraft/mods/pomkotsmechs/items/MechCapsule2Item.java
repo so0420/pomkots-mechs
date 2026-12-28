@@ -217,7 +217,8 @@ public class MechCapsule2Item extends Item {
     }
 
     public static boolean hasStoredMech(ItemStack stack) {
-        CompoundTag root = ItemNbt.getOrNull(stack);
+        // called per rendered frame, and the tag holds the whole saved mech
+        CompoundTag root = ItemNbt.view(stack);
 
         return root != null
                 && root.getCompound(

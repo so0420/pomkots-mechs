@@ -7,6 +7,7 @@ import com.geckolib.animation.object.PlayState;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.particles.ParticleUtil;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.GenericPomkotsMonster;
+import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.MonsterAnimations;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.goal.BossAerialDiveGoal2;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.goal.BossDashAttackDrillGoal;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.goal.BossDashGoal;
@@ -104,7 +105,7 @@ public abstract class HumanoidBossEntity extends BaseBossEntity {
                     PomkotsAnimationController.forceAnimationReset(event.controller());
                     return PlayState.STOP;
                 }
-                return event.setAndContinue(RawAnimation.begin().thenLoop(id(movementAnimation(event.isMoving()))));
+                return event.setAndContinue(movementAnimation(event.isMoving()));
             }).setSoundKeyframeHandler(this::playSounds);
 
     protected HumanoidBossEntity(EntityType<? extends GenericPomkotsMonster> entityType, Level world) {
@@ -648,20 +649,20 @@ public abstract class HumanoidBossEntity extends BaseBossEntity {
 
     // Animation ====================================================================================================
 
-    private String movementAnimation(boolean moving) {
+    private RawAnimation movementAnimation(boolean moving) {
         if (this.getAiMode() == AI_MODE_INACTIVE && !this.isInactiveStanding()) {
-            return "inactive";
+            return MonsterAnimations.PMB_INACTIVE;
         }
         if (this.isNoGravity()) {
-            return "fly";
+            return MonsterAnimations.PMB_FLY;
         }
         if (!moving) {
-            return "idle";
+            return MonsterAnimations.PMB_IDLE;
         }
         return switch (getDominantMoveDirection()) {
-            case LEFT -> "walk_left";
-            case RIGHT -> "walk_right";
-            default -> "walk";
+            case LEFT -> MonsterAnimations.PMB_WALK_LEFT;
+            case RIGHT -> MonsterAnimations.PMB_WALK_RIGHT;
+            default -> MonsterAnimations.PMB_WALK;
         };
     }
 

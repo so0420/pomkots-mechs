@@ -1,18 +1,17 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss;
 
+import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.MonsterAnimations;
 import grcmcs.minecraft.mods.pomkotsmechs.geo.PomkotsAnimationController;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.GenericPomkotsMonster;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.goal.BossAerialDiveGoal2;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.goal.SimpleBossAttackGoal;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.goal.SimpleBossWalkGoal;
-import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.ExplosionEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom.BulletGrenadeEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom.MissileGenericEnemyEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom.ReusableLaserEmitter;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom.ReusableLaserEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -20,10 +19,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import com.geckolib.animatable.manager.AnimatableManager;
 import com.geckolib.animation.AnimationController;
@@ -189,101 +186,6 @@ public class Pmb05Entity extends BaseBossEntity {
         }
         activeLaser = null;
     }
-    private Vec3 laserStart;
-    private Vec3 laserEnd;
-    private Vec3 laserDirection;
-    private Vec3 laserHitBlockPos;
-    private double currentLaserLength = 0;
-    private double LASER_WIDTH = 3;
-    private double LASER_MAX_RANGE = 200;
-
-    private void fireLaser(Vec3 startPos, Vec3 targetPos, float damage, int explosionScale) {
-        laserStart = startPos;
-        laserDirection = targetPos.subtract(laserStart).normalize();
-
-        calculateLaserEnd();
-
-        damageEntitiesInLaserPath(damage);
-
-        if (laserHitBlockPos != Vec3.ZERO) {
-            if (explosionScale > 5) {
-                ExplosionEntity e = new ExplosionEntity(PomkotsMechs.EXPLOSION.get(), this.level(), explosionScale);
-                e.setPos(laserHitBlockPos);
-                this.level().addFreshEntity(e);
-
-            } else if (explosionScale > 0) {
-                var pos = laserHitBlockPos;
-                Utils.explode(this,  pos.x, pos.y, pos.z, explosionScale, false, Level.ExplosionInteraction.BLOCK, this.level());
-
-            }
-        }
-    }
-
-    private void calculateLaserEnd() {
-        // レイキャストで障害物を検出
-        Vec3 start = laserStart;
-        Vec3 end = start.add(laserDirection.scale(LASER_MAX_RANGE));
-
-
-        // より正確な衝突検出が必要な場合は、Minecraft のレイトレースを使用
-        var hitResult = this.level().clip(new ClipContext(
-                start, end,
-                net.minecraft.world.level.ClipContext.Block.COLLIDER,
-                net.minecraft.world.level.ClipContext.Fluid.NONE,
-                this
-        ));
-
-        if (hitResult.getType() != HitResult.Type.MISS) {
-            currentLaserLength = start.distanceTo(hitResult.getLocation());
-            laserHitBlockPos = hitResult.getLocation();
-            laserEnd = hitResult.getLocation();
-        } else {
-            currentLaserLength = LASER_MAX_RANGE;
-            laserHitBlockPos = Vec3.ZERO;
-            laserEnd = end;
-        }
-    }
-
-    private void damageEntitiesInLaserPath(float damage) {
-        // レーザーパス上のエンティティを検索
-        Vec3 start = laserStart;
-        Vec3 end = start.add(laserDirection.scale(currentLaserLength));
-
-        // レーザー周辺のAABBを作成
-        AABB searchBox = new AABB(start, end).inflate(LASER_WIDTH);
-
-        List<LivingEntity> entities = this.level().getEntitiesOfClass(
-                LivingEntity.class,
-                searchBox,
-                entity -> entity != this && this.canAttack(entity)
-        );
-
-        for (LivingEntity entity : entities) {
-            // エンティティがレーザーライン上にいるかチェック
-            if (!this.isSelf(entity) && isEntityInLaserPath(entity)) {
-                // ダメージを与える
-                entity.hurt(this.damageSources().mobAttack(this), damage);
-            }
-        }
-    }
-
-    private boolean isEntityInLaserPath(LivingEntity entity) {
-        Vec3 entityPos = entity.position().add(0, entity.getBbHeight() * 0.5, 0);
-
-        // 点と直線の距離を計算
-        Vec3 toEntity = entityPos.subtract(laserStart);
-        double projectionLength = toEntity.dot(laserDirection);
-
-        // レーザーの範囲内にいるかチェック
-        if (projectionLength < 0 || projectionLength > currentLaserLength) {
-            return false;
-        }
-
-        Vec3 closestPoint = laserStart.add(laserDirection.scale(projectionLength));
-        double distance = entityPos.distanceTo(closestPoint);
-
-        return distance <= LASER_WIDTH + entity.getBbWidth() * 0.5;
-    }
 
     private void stompAction(BossActionController.BossAction action) {
         var target = this.getTarget();
@@ -389,29 +291,6 @@ public class Pmb05Entity extends BaseBossEntity {
         }
     }
 
-    private void onGroundAction(BossActionController.BossAction action) {
-        if (action.onStartOfAction()) {
-            this.triggerAnim("action_controller", "onground");
-
-            // 着地時のエフェクト処理
-            Level level = this.level();
-            BlockPos landingPos = this.blockPosition();
-
-            // 周囲のエンティティにダメージを与える（例）
-            AABB damageArea = new AABB(landingPos).inflate(10.0);
-            List<LivingEntity> nearbyEntities = level.getEntitiesOfClass(LivingEntity.class, damageArea);
-
-            for (LivingEntity entity : nearbyEntities) {
-                if (!this.isSelf(entity)) {
-                    entity.hurt(this.damageSources().generic(), 30);
-
-                    Vec3 knockback = entity.position().subtract(this.position()).normalize().scale(1.5);
-                    entity.knockback(2, knockback.x, knockback.z, this.damageSources().generic(), 0.0F);
-                }
-            }
-        }
-    }
-
     @Override
     protected void onStun() {
         this.triggerAnim("action_controller", "on_stun");
@@ -453,25 +332,25 @@ public class Pmb05Entity extends BaseBossEntity {
     private final AnimationController<Pmb05Entity> base = new PomkotsAnimationController<Pmb05Entity>("basic_move", 0, event -> {
         if (!trigger.isPlayingTriggeredAnimation()) {
             if (this.getAiMode() == AI_MODE_INACTIVE && !this.isInactiveStanding()) {
-                return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb03.inactive"));
+                return event.setAndContinue(MonsterAnimations.PMB03_INACTIVE);
             } else if (event.isMoving()) {
                 if (!this.isNoGravity()) {
                     var dir = getDominantMoveDirection();
                     if (dir == MoveDirection.LEFT) {
-                        return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb03.walk_right"));
+                        return event.setAndContinue(MonsterAnimations.PMB03_WALK_RIGHT);
                     } else if (dir == MoveDirection.RIGHT) {
-                        return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb03.walk_left"));
+                        return event.setAndContinue(MonsterAnimations.PMB03_WALK_LEFT);
                     } else {
-                        return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb03.walk"));
+                        return event.setAndContinue(MonsterAnimations.PMB03_WALK);
                     }
                 } else {
-                    return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb03.fly"));
+                    return event.setAndContinue(MonsterAnimations.PMB03_FLY);
                 }
             } else {
                 if (!this.isNoGravity()) {
-                    return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb03.idle"));
+                    return event.setAndContinue(MonsterAnimations.PMB03_IDLE);
                 } else {
-                    return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb03.fly"));
+                    return event.setAndContinue(MonsterAnimations.PMB03_FLY);
                 }
 
             }

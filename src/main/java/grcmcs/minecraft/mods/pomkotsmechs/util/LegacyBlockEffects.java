@@ -52,12 +52,16 @@ public final class LegacyBlockEffects {
         }
 
         boolean inWaterRainOrBubble = entity.isInWaterOrRain() || entity.getInBlockState().is(Blocks.BUBBLE_COLUMN);
-        if (level.getBlockStatesIfLoaded(entity.getBoundingBox().deflate(1.0E-6))
+        int fireTicks = entity.getRemainingFireTicks();
+        boolean resetFire = fireTicks <= 0 && fireTicks != -fireImmuneTicks.getAsInt();
+        boolean extinguished = wasOnFire && inWaterRainOrBubble;
+        // Reading every block of the box is the expensive part and normally (not burning) has nothing to change
+        if ((resetFire || extinguished) && level.getBlockStatesIfLoaded(entity.getBoundingBox().deflate(1.0E-6))
                 .noneMatch(state -> state.is(BlockTags.FIRE) || state.is(Blocks.LAVA))) {
-            if (entity.getRemainingFireTicks() <= 0) {
+            if (resetFire) {
                 entity.setRemainingFireTicks(-fireImmuneTicks.getAsInt());
             }
-            if (wasOnFire && inWaterRainOrBubble) {
+            if (extinguished) {
                 extinguishSound.run();
             }
         }

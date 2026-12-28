@@ -13,7 +13,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.StringTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
@@ -123,7 +122,7 @@ public class PomkotsDatapadItem extends Item {
             ItemStack datapad
     ) {
         CompoundTag root =
-                ItemNbt.getOrNull(datapad);
+                ItemNbt.view(datapad);
 
         if (root == null
                 || root.getCompound(TAG_KEY_CARDS).isEmpty()) {
@@ -257,13 +256,7 @@ public class PomkotsDatapadItem extends Item {
     }
 
     public static List<RadarTarget> getTargets(ItemStack stack) {
-        ListTag list = ItemNbt.get(stack).getListOrEmpty(TAG_RADAR_TARGETS);
-        List<RadarTarget> result = new ArrayList<>();
-
-        for (Tag tag : list) {
-            result.add(RadarTarget.fromNbt((CompoundTag) tag));
-        }
-        return result;
+        return RadarTarget.readList(ItemNbt.view(stack), TAG_RADAR_TARGETS);
     }
 
     public static void setTargets(ItemStack stack, List<RadarTarget> targets) {
@@ -273,7 +266,8 @@ public class PomkotsDatapadItem extends Item {
     }
 
     public static int getSelectedIndex(ItemStack stack) {
-        return ItemNbt.get(stack).getIntOr(TAG_RADAR_SELECTED_INDEX, 0);
+        CompoundTag root = ItemNbt.view(stack);
+        return root == null ? 0 : root.getIntOr(TAG_RADAR_SELECTED_INDEX, 0);
     }
 
     public static void setSelectedIndex(ItemStack stack, int index) {
@@ -374,7 +368,7 @@ public class PomkotsDatapadItem extends Item {
                 new ArrayList<>();
 
         CompoundTag root =
-                ItemNbt.getOrNull(datapad);
+                ItemNbt.view(datapad);
 
         if (root == null
                 || root.getCompound(TAG_ARENA).isEmpty()) {
@@ -557,7 +551,7 @@ public class PomkotsDatapadItem extends Item {
             String arenaId
     ) {
         CompoundTag root =
-                ItemNbt.getOrNull(datapad);
+                ItemNbt.view(datapad);
 
         if (root == null
                 || root.getCompound(TAG_ARENA).isEmpty()) {
@@ -592,7 +586,7 @@ public class PomkotsDatapadItem extends Item {
                 new ArrayList<>();
 
         CompoundTag root =
-                ItemNbt.getOrNull(datapad);
+                ItemNbt.view(datapad);
 
         if (root == null
                 || root.getCompound(TAG_ARENA).isEmpty()) {
@@ -674,7 +668,7 @@ public class PomkotsDatapadItem extends Item {
             ItemStack datapad
     ) {
         CompoundTag root =
-                ItemNbt.getOrNull(datapad);
+                ItemNbt.view(datapad);
 
         if (root == null
                 || root.getCompound(TAG_ARENA).isEmpty()) {

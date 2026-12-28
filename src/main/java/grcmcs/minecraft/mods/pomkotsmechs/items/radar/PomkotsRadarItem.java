@@ -7,7 +7,6 @@ import grcmcs.minecraft.mods.pomkotsmechs.port.ItemNbt;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,7 +19,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -73,13 +71,7 @@ public class PomkotsRadarItem extends Item {
     }
 
     public static List<RadarTarget> getTargets(ItemStack stack) {
-        ListTag list = ItemNbt.get(stack).getListOrEmpty(NBT_TARGETS);
-        List<RadarTarget> result = new ArrayList<>();
-
-        for (Tag tag : list) {
-            result.add(RadarTarget.fromNbt((CompoundTag) tag));
-        }
-        return result;
+        return RadarTarget.readList(ItemNbt.view(stack), NBT_TARGETS);
     }
 
     public static void setTargets(ItemStack stack, List<RadarTarget> targets) {
@@ -89,7 +81,8 @@ public class PomkotsRadarItem extends Item {
     }
 
     public static int getSelectedIndex(ItemStack stack) {
-        return ItemNbt.get(stack).getIntOr(NBT_SELECTED_IDX, 0);
+        CompoundTag root = ItemNbt.view(stack);
+        return root == null ? 0 : root.getIntOr(NBT_SELECTED_IDX, 0);
     }
 
     public static void setSelectedIndex(ItemStack stack, int index) {

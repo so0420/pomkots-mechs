@@ -1,17 +1,16 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.gui.pilot;
 
+import grcmcs.minecraft.mods.pomkotsmechs.client.gui.GuiTextures;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.gui.ImageButton;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.npc.trader.MechTraderEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.npc.trader.TraderInventory;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.util.ARGB;
 
 public class PilotScreen extends AbstractContainerScreen<PilotMenu> {
     private static final Identifier TEXTURE_BUTTON = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/button_normal.png");
@@ -134,7 +133,7 @@ public class PilotScreen extends AbstractContainerScreen<PilotMenu> {
             int mouseX,
             int mouseY) {
 
-        renderBgTexture(TEXTURE_PANEL_INV_MOB, offersOffsetX, offersOffsetY, OFFER_WIDTH, OFFER_HEIGHT, guiGraphics);
+        GuiTextures.renderBgTexture(TEXTURE_PANEL_INV_MOB, offersOffsetX, offersOffsetY, OFFER_WIDTH, OFFER_HEIGHT, 0.5F, guiGraphics);
         guiGraphics.text(
                 font,
                 "Mob Equipments",
@@ -173,59 +172,25 @@ public class PilotScreen extends AbstractContainerScreen<PilotMenu> {
                 0xFFFFFFFF
         );
 
-        renderBgTexture(
+        GuiTextures.renderBgTexture(
                 TEXTURE_ITEM_CONTAINER,
                 x,
                 y,
                 16,
                 16,
+                0.5F,
                 guiGraphics);
     }
 
     private void renderPlayerInventoryPanel(
             GuiGraphicsExtractor guiGraphics) {
-        renderBgTexture(TEXTURE_PANEL_INV_PLAYER, playerInvX, playerInvY, playerInvWidth, playerInvHeight, guiGraphics);
+        GuiTextures.renderBgTexture(TEXTURE_PANEL_INV_PLAYER, playerInvX, playerInvY, playerInvWidth, playerInvHeight, 0.5F, guiGraphics);
         guiGraphics.text(
                 font,
                 "Player Inventory",
                 playerInvX + 18,
                 playerInvY + 4,
                 0xFFFFFFFF
-        );
-    }
-
-    private void renderBgTexture(
-            Identifier texture,
-            int x, int y,
-            int width, int height,
-            GuiGraphicsExtractor guiGraphics) {
-        renderBgTexture(
-                texture,
-                x, y,
-                width, height,
-                0.5F,
-                guiGraphics);
-    }
-
-    private void renderBgTexture(
-            Identifier texture,
-            int x, int y,
-            int width, int height,
-            float alpha,
-            GuiGraphicsExtractor guiGraphics) {
-
-        guiGraphics.blit(
-                RenderPipelines.GUI_TEXTURED,
-                texture,
-                x,
-                y,
-                0,
-                0,
-                width,
-                height,
-                width,
-                height,
-                ARGB.white(alpha) // alpha
         );
     }
 

@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss;
 
+import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.MonsterAnimations;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.GenericPomkotsMonster;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.goal.OrbitalFlyGoal;
@@ -599,13 +600,13 @@ public class Pmb02Entity extends BaseBossEntity {
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>("basic_move", 0, event -> {
             if (this.getAiMode() == AI_MODE_INACTIVE && !this.isInactiveStanding()) {
-                return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb02.inactive"));
+                return event.setAndContinue(MonsterAnimations.PMB02_INACTIVE);
 
             } else if (event.isMoving()) {
-                return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb02.idle"));
+                return event.setAndContinue(MonsterAnimations.PMB02_IDLE);
 
             } else {
-                return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb02.idle"));
+                return event.setAndContinue(MonsterAnimations.PMB02_IDLE);
 
             }
         }));

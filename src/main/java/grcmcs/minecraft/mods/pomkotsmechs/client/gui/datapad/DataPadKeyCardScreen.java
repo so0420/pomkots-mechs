@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.gui.datapad;
 
+import grcmcs.minecraft.mods.pomkotsmechs.client.gui.GuiTextures;
 import grcmcs.minecraft.mods.pomkotsmechs.platform.Platform;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.gui.ImageButton;
@@ -7,13 +8,11 @@ import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
 import grcmcs.minecraft.mods.pomkotsmechs.items.KeycardItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.datapad.PomkotsDatapadItem;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.util.ARGB;
 
 public class DataPadKeyCardScreen
         extends AbstractContainerScreen<DataPadKeyCardMenu> {
@@ -91,12 +90,13 @@ public class DataPadKeyCardScreen
             int mouseX,
             int mouseY
     ) {
-        renderBgTexture(
+        GuiTextures.renderBgTexture(
                 TEXTURE_ITEM_CONTAINER_KEYCARD,
                 leftCardOffsetX,
                 leftCardOffsetY,
                 164,
                 170,
+                0.5F,
                 guiGraphics
         );
 
@@ -128,12 +128,13 @@ public class DataPadKeyCardScreen
             }
         }
 
-        renderBgTexture(
+        GuiTextures.renderBgTexture(
                 TEXTURE_PANEL_INV_PLAYER,
                 rightCardOffsetX,
                 leftCardOffsetY,
                 164,
                 94,
+                0.5F,
                 guiGraphics
         );
 
@@ -152,40 +153,5 @@ public class DataPadKeyCardScreen
             int mouseX,
             int mouseY
     ) {
-    }
-
-    private void renderBgTexture(
-            Identifier texture,
-            int x, int y,
-            int width, int height,
-            GuiGraphicsExtractor guiGraphics) {
-        renderBgTexture(
-                texture,
-                x, y,
-                width, height,
-                0.5F,
-                guiGraphics);
-    }
-
-    private void renderBgTexture(
-            Identifier texture,
-            int x, int y,
-            int width, int height,
-            float alpha,
-            GuiGraphicsExtractor guiGraphics) {
-
-        guiGraphics.blit(
-                RenderPipelines.GUI_TEXTURED,
-                texture,
-                x,
-                y,
-                0,
-                0,
-                width,
-                height,
-                width,
-                height,
-                ARGB.white(alpha) // alpha
-        );
     }
 }

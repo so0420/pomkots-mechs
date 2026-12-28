@@ -56,6 +56,8 @@ public class MechAutoController {
     private static final double GUARD_ENGAGEMENT_RANGE = 150.0D;
     private static final double GUARD_FOLLOW_EVASION_MIN_DISTANCE = 100.0D;
     private static final int LOS_CHECK_INTERVAL_TICKS = 4;
+    /** Covers the longest movement look-ahead (8 blocks) with one block scan. */
+    private static final int ROUTE_SCAN_STEPS = 11;
     private static final int LOS_RECOVERY_TRIGGER_TICKS = 24;
     private static final int LOS_RECOVERED_STABLE_TICKS = 8;
     private static final int LOS_RECOVERY_REEVALUATE_MIN_TICKS = 20;
@@ -1172,7 +1174,7 @@ public class MechAutoController {
         // A ceiling switches recovery to horizontal edge-seeking. A lower
         // target never causes a jump; lateral movement opens a downward angle.
         boolean canClimb = signedHeightDifference > 8.0D
-                && !ceilingBlocked && hasVerticalClearance(mech.position());
+                && !ceilingBlocked;
         input.setJumpPressed(updateRecoveryVerticalBoost(canClimb));
         return true;
     }
@@ -1262,17 +1264,27 @@ public class MechAutoController {
         int steps = Math.max(1, (int) Math.ceil(delta.horizontalDistance() / 0.75D));
         double stepHeight = mech.onGround() ? mech.maxUpStep() : 0.0D;
         double raised = 0.0D;
+        BodyCollisionScan scan = null;
+        int scannedUntil = 0;
         for (int i = 1; i <= steps; i++) {
             double fraction = i / (double) steps;
             AABB candidate = box.move(delta.x * fraction, raised, delta.z * fraction);
-            if (!mech.level().noCollision(mech, candidate)) {
+            if (i > scannedUntil) {
+                // Neighbouring steps overlap almost completely, so read the blocks of a whole stretch once.
+                scannedUntil = Math.min(steps, i + ROUTE_SCAN_STEPS - 1);
+                double lastFraction = scannedUntil / (double) steps;
+                scan = new BodyCollisionScan(mech, candidate.minmax(
+                        box.move(delta.x * lastFraction, raised, delta.z * lastFraction)));
+            }
+            if (!scan.noCollision(candidate)) {
                 // Match the entity's physical step allowance instead of treating
                 // the lip around an elevator as an impassable wall.
                 if (raised > 0.0D || stepHeight <= 0.0D
-                        || !mech.level().noCollision(mech, box.expandTowards(0, stepHeight, 0))
-                        || !mech.level().noCollision(mech,
+                        || !BodyCollisionScan.noCollision(mech, box.expandTowards(0, stepHeight, 0))
+                        || !BodyCollisionScan.noCollision(mech,
                         box.move(delta.x * fraction, stepHeight, delta.z * fraction))) return false;
                 raised = stepHeight;
+                scannedUntil = i; // the remaining steps run at the new height
             }
         }
         return true;
@@ -1282,7 +1294,7 @@ public class MechAutoController {
         Vec3 horizontalOffset = new Vec3(position.x - mech.getX(), 0.0D, position.z - mech.getZ());
         AABB box = mech.getBoundingBox().move(horizontalOffset);
         double probeHeight = Math.max(8.0D, mech.getBbHeight() * 1.5D);
-        return mech.level().noCollision(mech,
+        return BodyCollisionScan.noCollision(mech,
                 box.deflate(0.01D).expandTowards(0.0D, probeHeight, 0.0D));
     }
 
@@ -1307,14 +1319,15 @@ public class MechAutoController {
         requested = requested.normalize();
         double lookAhead = Mth.clamp(mech.getDeltaMovement().horizontalDistance() * 4 + 2, 2, 8);
         boolean blocked = !isShortRoutePassable(mech.position().add(requested.scale(lookAhead)));
-        boolean detourPassable = localDetourDirection != null
-                && isShortRoutePassable(mech.position().add(localDetourDirection.scale(lookAhead)));
-        if (!blocked && (!detourPassable || mech.tickCount >= localDetourUntilTick)) {
+        if (!blocked && (localDetourDirection == null || mech.tickCount >= localDetourUntilTick
+                || !isShortRoutePassable(mech.position().add(localDetourDirection.scale(lookAhead))))) {
             localDetourDirection = null;
             localDetourUntilTick = 0;
             nextLocalDetourTick = mech.tickCount;
             return;
         }
+        // Nothing below moves the mech, so a detour that passed the probe once this tick does not need it again.
+        boolean detourProbed = !blocked;
         // Hold the chosen side in world space even when the combat target moves.
         if (mech.tickCount >= nextLocalDetourTick) {
             nextLocalDetourTick = mech.tickCount + 20 + random.nextInt(21);
@@ -1328,6 +1341,7 @@ public class MechAutoController {
                 }
             }
             localDetourDirection = selected;
+            detourProbed = true;
             // Re-evaluation must not continually postpone returning to the
             // requested direction. Otherwise a backward detour can last forever.
             if (mech.tickCount >= localDetourUntilTick) {
@@ -1337,8 +1351,8 @@ public class MechAutoController {
         }
         clearHorizontalMovement(input);
         input.setEvasionPressed(false);
-        if (localDetourDirection != null
-                && isShortRoutePassable(mech.position().add(localDetourDirection.scale(lookAhead)))) {
+        if (localDetourDirection != null && (detourProbed
+                || isShortRoutePassable(mech.position().add(localDetourDirection.scale(lookAhead))))) {
             Vec3 local = localDetourDirection.yRot((float) Math.toRadians(pilot.getYRot()));
             pilot.xxa = (float) local.x;
             pilot.zza = (float) local.z;

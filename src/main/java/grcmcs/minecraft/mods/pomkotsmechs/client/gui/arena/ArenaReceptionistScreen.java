@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.gui.arena;
 
+import grcmcs.minecraft.mods.pomkotsmechs.client.gui.GuiTextures;
 import grcmcs.minecraft.mods.pomkotsmechs.platform.NetworkManager;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.gui.ImageButton;
@@ -11,7 +12,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -566,14 +566,15 @@ public class ArenaReceptionistScreen
     private void renderProfileTabBackground(GuiGraphicsExtractor graphics) {
         int x = rankingOffsetX + 10;
         int y = rankingOffsetY + 10;
-        renderBgTexture(
+        GuiTextures.renderBgTexture(
                 TEXTURE_ITEM_CONTAINER,
                 x + 10,
                 y + 105,
                 16,
                 16,
+                0.5F,
                 graphics);
-        renderBgTexture(TEXTURE_PANEL_INV_PLAYER, playerInvX, playerInvY, playerInvWidth, playerInvHeight, graphics);
+        GuiTextures.renderBgTexture(TEXTURE_PANEL_INV_PLAYER, playerInvX, playerInvY, playerInvWidth, playerInvHeight, 0.5F, graphics);
     }
 
     private void renderPlayerInventoryPanel(
@@ -678,16 +679,17 @@ public class ArenaReceptionistScreen
                         );
 
         if (selected) {
-            renderBgTexture(
+            GuiTextures.renderBgTexture(
                     TEXTURE_CARD_SELECTED,
                     x - 2,
                     y - 2,
                     CARD_WIDTH + 4,
                     CARD_HEIGHT + 4,
+                    0.5F,
                     graphics
             );
         } else {
-            renderBgTexture(TEXTURE_CARD, x, y, CARD_WIDTH, CARD_HEIGHT, graphics);
+            GuiTextures.renderBgTexture(TEXTURE_CARD, x, y, CARD_WIDTH, CARD_HEIGHT, 0.5F, graphics);
         }
 
         graphics.fill(
@@ -859,21 +861,23 @@ public class ArenaReceptionistScreen
                         + (int)(progress
                         * movable);
 
-        renderBgTexture(
+        GuiTextures.renderBgTexture(
                 TEXTURE_SCROLL_BAR_BG,
                 barX,
                 barY,
                 2,
                 barHeight,
+                0.5F,
                 graphics
         );
 
-        renderBgTexture(
+        GuiTextures.renderBgTexture(
                 TEXTURE_SCROLL_BAR,
                 barX,
                 thumbY,
                 4,
                 thumbHeight,
+                0.5F,
                 graphics
         );
     }
@@ -1070,40 +1074,4 @@ public class ArenaReceptionistScreen
             int mouseY
     ) {
     }
-
-    private void renderBgTexture(
-            Identifier texture,
-            int x, int y,
-            int width, int height,
-            GuiGraphicsExtractor guiGraphics) {
-        renderBgTexture(
-                texture,
-                x, y,
-                width, height,
-                0.5F,
-                guiGraphics);
-    }
-
-    private void renderBgTexture(
-            Identifier texture,
-            int x, int y,
-            int width, int height,
-            float alpha,
-            GuiGraphicsExtractor guiGraphics) {
-
-        guiGraphics.blit(
-                RenderPipelines.GUI_TEXTURED,
-                texture,
-                x,
-                y,
-                0,
-                0,
-                width,
-                height,
-                width,
-                height,
-                ARGB.white(alpha) // alpha
-        );
-    }
-
 }

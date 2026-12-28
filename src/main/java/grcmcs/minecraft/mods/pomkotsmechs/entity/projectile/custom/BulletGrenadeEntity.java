@@ -111,24 +111,6 @@ public class BulletGrenadeEntity extends PomkotsCustomThrowableProjectile implem
         }
     }
 
-    private void addParticles(Vec3 offset) {
-        Level world = level();
-        for (int i = 0; i < 5; i++) {
-            int rad = Math.abs(i - 3);
-
-            for (int j = 0; j < 5 - rad; j++) {
-                for (int k = 0; k < 5 - rad; k++) {
-                    world.addParticle(
-                            ParticleTypes.EXPLOSION,
-                            offset.x - (k - (3 - rad/2)) * 2,
-                            offset.y - (i - 3) * 2,
-                            offset.z - (j - (3 - rad/2)) * 2,
-                            0,0,0);
-                }
-            }
-        }
-    }
-
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         defineLinearPredictionData(builder);

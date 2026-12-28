@@ -40,7 +40,7 @@ public final class PomkotsItemTintSources {
 
         @Override
         public int calculate(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity owner) {
-            CompoundTag tag = ItemNbt.getOrNull(stack);
+            CompoundTag tag = ItemNbt.view(stack);
             if (tag == null) return 0xFFFFFFFF;
 
             if (layer == 0 && tag.contains(PomkotsMechs.nbtName("PrimaryColor"))) return ARGB.opaque(tag.getIntOr(PomkotsMechs.nbtName("PrimaryColor"), 0));

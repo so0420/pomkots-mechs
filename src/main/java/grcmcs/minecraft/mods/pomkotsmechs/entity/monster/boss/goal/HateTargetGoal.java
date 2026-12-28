@@ -4,13 +4,12 @@ package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.goal;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.event.RaidObjectiveEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.BaseBossEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.Pmb99Entity;
+import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.mob.goal.RaidTargetGoal;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.Team;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -225,17 +224,15 @@ public class HateTargetGoal extends Goal {
             }
         }
 
-        if (mob.isInRaid()) {
-            raidTarget = findRaidTarget();
-            if (highestHate < 300 && raidTarget != null) {
+        if (highestHate < 300 && mob.isInRaid()) {
+            LivingEntity raidTarget = findRaidTarget();
+            if (raidTarget != null) {
                 return raidTarget;
             }
         }
 
         return bestTarget;
     }
-
-    private LivingEntity raidTarget = null;
 
     private LivingEntity findRaidTarget() {
         if (!(mob.level() instanceof ServerLevel level)) return null;
@@ -248,24 +245,7 @@ public class HateTargetGoal extends Goal {
 
         // Mission対象がない既存Raid個体は、従来どおり周辺の拠点を検索する。
         double targetRange = mob.getAttribute(Attributes.FOLLOW_RANGE).getBaseValue();
-        Vec3 pos = mob.position();
-        AABB area = new AABB(pos.x - targetRange, pos.y - 100, pos.z - targetRange,
-                pos.x + targetRange, pos.y + 100, pos.z + targetRange);
-        List<RaidObjectiveEntity> list = level.getEntitiesOfClass(RaidObjectiveEntity.class, area,
-                e -> e.isAlive() && !e.isRemoved());
-        return list.isEmpty() ? null : list.get(0);
-    }
-
-    /**
-     * 近くのLivingEntityを取得
-     */
-    private List<LivingEntity> getNearbyEntities() {
-        AABB searchBox = new AABB(
-                mob.getX() - maxHateRange, mob.getY() - maxHateRange, mob.getZ() - maxHateRange,
-                mob.getX() + maxHateRange, mob.getY() + maxHateRange, mob.getZ() + maxHateRange
-        );
-
-        return mob.level().getEntitiesOfClass(LivingEntity.class, searchBox, this::isValidTarget);
+        return RaidTargetGoal.findBase(level, RaidObjectiveEntity.class, mob.position(), targetRange);
     }
 
     /**

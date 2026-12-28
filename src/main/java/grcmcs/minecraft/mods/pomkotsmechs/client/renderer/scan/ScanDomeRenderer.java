@@ -9,6 +9,33 @@ public final class ScanDomeRenderer {
     private static final int LATITUDE_SEGMENTS = 24;
     private static final int LONGITUDE_SEGMENTS = 48;
 
+    // Sine and cosine of every segment border; the last longitude is not exactly the first one.
+    private static final double[] SIN_LATITUDE = new double[LATITUDE_SEGMENTS + 1];
+    private static final double[] COS_LATITUDE = new double[LATITUDE_SEGMENTS + 1];
+    private static final double[] SIN_LONGITUDE = new double[LONGITUDE_SEGMENTS + 1];
+    private static final double[] COS_LONGITUDE = new double[LONGITUDE_SEGMENTS + 1];
+
+    static {
+        for (int i = 0; i <= LATITUDE_SEGMENTS; i++) {
+            double theta =
+                    -Math.PI / 2.0D
+                            + Math.PI * i
+                            / LATITUDE_SEGMENTS;
+
+            SIN_LATITUDE[i] = Math.sin(theta);
+            COS_LATITUDE[i] = Math.cos(theta);
+        }
+
+        for (int i = 0; i <= LONGITUDE_SEGMENTS; i++) {
+            double phi =
+                    Math.PI * 2.0D * i
+                            / LONGITUDE_SEGMENTS;
+
+            SIN_LONGITUDE[i] = Math.sin(phi);
+            COS_LONGITUDE[i] = Math.cos(phi);
+        }
+    }
+
     private ScanDomeRenderer() {
     }
 
@@ -47,34 +74,16 @@ public final class ScanDomeRenderer {
              latitude < LATITUDE_SEGMENTS;
              latitude++) {
 
-            double theta1 =
-                    -Math.PI / 2.0D
-                            + Math.PI * latitude
-                            / LATITUDE_SEGMENTS;
-
-            double theta2 =
-                    -Math.PI / 2.0D
-                            + Math.PI * (latitude + 1)
-                            / LATITUDE_SEGMENTS;
-
             for (int longitude = 0;
                  longitude < LONGITUDE_SEGMENTS;
                  longitude++) {
 
-                double phi1 =
-                        Math.PI * 2.0D * longitude
-                                / LONGITUDE_SEGMENTS;
-
-                double phi2 =
-                        Math.PI * 2.0D * (longitude + 1)
-                                / LONGITUDE_SEGMENTS;
-
                 addSphereVertex(
                         consumer,
                         matrix,
                         radius,
-                        theta1,
-                        phi1,
+                        latitude,
+                        longitude,
                         red,
                         green,
                         blue,
@@ -85,8 +94,8 @@ public final class ScanDomeRenderer {
                         consumer,
                         matrix,
                         radius,
-                        theta2,
-                        phi1,
+                        latitude + 1,
+                        longitude,
                         red,
                         green,
                         blue,
@@ -97,8 +106,8 @@ public final class ScanDomeRenderer {
                         consumer,
                         matrix,
                         radius,
-                        theta2,
-                        phi2,
+                        latitude + 1,
+                        longitude + 1,
                         red,
                         green,
                         blue,
@@ -109,8 +118,8 @@ public final class ScanDomeRenderer {
                         consumer,
                         matrix,
                         radius,
-                        theta1,
-                        phi2,
+                        latitude,
+                        longitude + 1,
                         red,
                         green,
                         blue,
@@ -124,30 +133,30 @@ public final class ScanDomeRenderer {
             VertexConsumer consumer,
             PoseStack.Pose matrix,
             float radius,
-            double latitude,
-            double longitude,
+            int latitude,
+            int longitude,
             float red,
             float green,
             float blue,
             float alpha
     ) {
-        double cosLatitude = Math.cos(latitude);
+        double cosLatitude = COS_LATITUDE[latitude];
 
         float x = (float) (
                 radius
                         * cosLatitude
-                        * Math.cos(longitude)
+                        * COS_LONGITUDE[longitude]
         );
 
         float y = (float) (
                 radius
-                        * Math.sin(latitude)
+                        * SIN_LATITUDE[latitude]
         );
 
         float z = (float) (
                 radius
                         * cosLatitude
-                        * Math.sin(longitude)
+                        * SIN_LONGITUDE[longitude]
         );
 
         consumer.addVertex(matrix, x, y, z)

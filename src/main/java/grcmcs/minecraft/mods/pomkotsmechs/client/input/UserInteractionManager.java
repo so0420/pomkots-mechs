@@ -273,9 +273,10 @@ public class UserInteractionManager {
 
         float[] pitches = new float[4];
         boolean changed = false;
+        Pmvc01Entity.CameraTarget cameraTarget = new Pmvc01Entity.CameraTarget();
         for (int index = 0; index < pitches.length; index++) {
             int slot = Pmvc01Entity.INV_WEAPON_RIGHT_HAND + index;
-            pitches[index] = mech.getWeaponAimPitch(slot);
+            pitches[index] = mech.getWeaponAimPitch(slot, cameraTarget);
             if (!Float.isFinite(lastSentAimPitch[index])
                     || Math.abs(pitches[index] - lastSentAimPitch[index]) >= AIM_PITCH_SYNC_THRESHOLD_DEGREES) {
                 changed = true;

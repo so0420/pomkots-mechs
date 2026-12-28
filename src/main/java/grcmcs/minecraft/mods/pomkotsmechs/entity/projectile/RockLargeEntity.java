@@ -5,7 +5,6 @@ import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.config.BattleBalance;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.BossHitBoxEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -127,19 +126,6 @@ public class RockLargeEntity extends PomkotsThrowableProjectile implements GeoEn
         );
     }
 
-    private void createExplosion(Vec3 pos) {
-        Level world = level();
-        if (!world.isClientSide()) {
-            if (Utils.isBlockDestructionAllowed(shooter)) {
-                Utils.explode(this,  pos.x, pos.y, pos.z, explosionScale, false, Level.ExplosionInteraction.BLOCK, world);
-            } else {
-                Utils.explode(this,  pos.x, pos.y, pos.z, explosionScale, false, Level.ExplosionInteraction.NONE, world);
-            }
-        } else {
-            addParticles(this.position());
-        }
-    }
-
     @Override
     public void onClientRemoval() {
         if (this.level().isClientSide()) {
@@ -148,21 +134,7 @@ public class RockLargeEntity extends PomkotsThrowableProjectile implements GeoEn
     }
 
     private void addParticles(Vec3 offset) {
-        Level world = level();
-        for (int i = 0; i < 5; i++) {
-            int rad = Math.abs(i - 3);
-
-            for (int j = 0; j < 5 - rad; j++) {
-                for (int k = 0; k < 5 - rad; k++) {
-                    world.addParticle(
-                            ParticleTypes.EXPLOSION,
-                            offset.x - (k - (3 - rad/2)) * 2,
-                            offset.y - (i - 3) * 2,
-                            offset.z - (j - (3 - rad/2)) * 2,
-                            0,0,0);
-                }
-            }
-        }
+        ProjectileUtil.addExplosionParticles(level(), offset);
     }
 
     @Override

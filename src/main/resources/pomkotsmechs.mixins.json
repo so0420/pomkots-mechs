@@ -11,7 +11,9 @@
     "AttributesMixin",
     "ItemPropertiesIdMixin",
     "BlockPropertiesIdMixin",
-    "ItemEntityPickupMixin"
+    "ItemEntityPickupMixin",
+    "CustomDataAccessor",
+    "ServerExplosionMixin"
   ],
   "client": [
     "CameraAccessor",

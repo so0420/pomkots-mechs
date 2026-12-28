@@ -14,7 +14,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -58,7 +57,6 @@ public class HitBoxEntity extends LivingEntity {
                     projectile -> !projectile.isRemoved() // 削除されていないエンティティのみ
             );
 
-            List<PomkotsThrowableProjectile> hitProjectiles = new ArrayList<>();
             for (PomkotsThrowableProjectile projectile : projectiles) {
                 if (bossBoundingBox.intersects(projectile.getBoundingBox())) {
                     projectile.onHitEntityPublic(this);

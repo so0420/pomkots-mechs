@@ -288,10 +288,12 @@ public class RadarArrowRenderer {
         }
 
         // 検索実行
-        Entity found = level.getEntitiesOfClass(Entity.class,
-                new AABB(level.getRespawnData().pos()).inflate(999999),
-                en -> en.getUUID().equals(e.uuid())
-        ).stream().findFirst().orElse(null);
+        Entity found = level.getEntity(e.uuid());
+
+        if (found != null
+                && !new AABB(level.getRespawnData().pos()).inflate(999999).intersects(found.getBoundingBox())) {
+            found = null;
+        }
 
         if (found != null) {
             entityCache.put(e.uuid(), new WeakReference<>(found));

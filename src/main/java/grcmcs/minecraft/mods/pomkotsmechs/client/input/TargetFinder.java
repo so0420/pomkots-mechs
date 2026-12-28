@@ -132,19 +132,6 @@ public class TargetFinder {
         }
     }
 
-    private boolean isValidTarget(Camera cam, LivingEntity entity) {
-        return isInLockonTraceRange(cam, entity, viewAngleCosineThreshold);
-    }
-
-    private boolean isInLockonTraceRange(Camera cam, Entity ent, float cosineThreshold) {
-        Vec3 playerToEnemy = ent.position().subtract(cam.position()).normalize();
-        Vec3 playerLookDirection = new Vec3(cam.forwardVector()).normalize();
-
-        double dotProduct = playerToEnemy.dot(playerLookDirection);
-
-        return dotProduct >= cosineThreshold;
-    }
-
     private AABB createDirectionalAABB(Vec3 eyePos, Vec3 lookDirection, double maxDistance, double width) {
         // 視線方向のベクトルを正規化
         Vec3 direction = lookDirection.normalize();

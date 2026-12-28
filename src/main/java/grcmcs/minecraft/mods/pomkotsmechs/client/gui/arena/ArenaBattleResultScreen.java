@@ -1,9 +1,9 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.gui.arena;
 
+import grcmcs.minecraft.mods.pomkotsmechs.client.gui.GuiTextures;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.misc.arena.dto.ArenaRank;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -124,12 +124,13 @@ public class ArenaBattleResultScreen extends AbstractContainerScreen<ArenaBattle
     }
 
     protected void renderBg(GuiGraphicsExtractor guiGraphics, float f, int i, int j) {
-        renderBgTexture(
+        GuiTextures.renderBgTexture(
                 TEXTURE_PANEL_INV_REWARDS,
                 leftCardOffsetX,
                 leftCardOffsetY + 10 + CARD_HEIGHT,
                 164,
                 94,
+                0.5F,
                 guiGraphics
         );
 
@@ -168,12 +169,13 @@ public class ArenaBattleResultScreen extends AbstractContainerScreen<ArenaBattle
                 0xFFFFFFFF
         );
 
-        renderBgTexture(
+        GuiTextures.renderBgTexture(
                 TEXTURE_PANEL_INV_PLAYER,
                 rightCardOffsetX,
                 leftCardOffsetY + 10 + CARD_HEIGHT,
                 164,
                 94,
+                0.5F,
                 guiGraphics
         );
 
@@ -417,41 +419,5 @@ public class ArenaBattleResultScreen extends AbstractContainerScreen<ArenaBattle
             int mouseX,
             int mouseY
     ) {
-    }
-
-
-    private void renderBgTexture(
-            Identifier texture,
-            int x, int y,
-            int width, int height,
-            GuiGraphicsExtractor guiGraphics) {
-        renderBgTexture(
-                texture,
-                x, y,
-                width, height,
-                0.5F,
-                guiGraphics);
-    }
-
-    private void renderBgTexture(
-            Identifier texture,
-            int x, int y,
-            int width, int height,
-            float alpha,
-            GuiGraphicsExtractor guiGraphics) {
-
-        guiGraphics.blit(
-                RenderPipelines.GUI_TEXTURED,
-                texture,
-                x,
-                y,
-                0,
-                0,
-                width,
-                height,
-                width,
-                height,
-                ARGB.white(alpha) // alpha
-        );
     }
 }

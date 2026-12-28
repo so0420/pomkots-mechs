@@ -4,6 +4,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.config.BattleBalance;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.PomkotsThrowableProjectile;
+import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.ProjectileUtil;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -178,19 +179,7 @@ public class MissilePodEntity extends PomkotsThrowableProjectile implements GeoE
     }
 
     protected void updateRotationBasedOnVelocity() {
-        Vec3 velocity = this.getDeltaMovement();
-
-        if (!velocity.equals(Vec3.ZERO)) {
-            double yaw = Math.toDegrees(Math.atan2(velocity.x, velocity.z));
-            this.setYRot((float) yaw);
-
-            double horizontalDistance = Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
-            double pitch = Math.toDegrees(Math.atan2(velocity.y, horizontalDistance));
-            this.setXRot((float) pitch);
-
-            this.yRotO = this.getYRot();
-            this.xRotO = this.getXRot();
-        }
+        ProjectileUtil.rotateToVelocity(this);
     }
 
     @Override

@@ -5,10 +5,12 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.goal.target.TargetGoal;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class RaidTargetGoal<T extends LivingEntity> extends TargetGoal {
@@ -93,11 +95,17 @@ public class RaidTargetGoal<T extends LivingEntity> extends TargetGoal {
             // Mission対象が指定されている個体は、別Missionや既存Raidの対象へフォールバックしない。
             return null;
         }
-        Vec3 pos = mob.position();
-        AABB area = new AABB(pos.x - targetRange, pos.y - 100, pos.z - targetRange,
-                pos.x + targetRange, pos.y + 100, pos.z + targetRange);
-        List<T> list = level.getEntitiesOfClass(baseTargetClass, area,
-                e -> e.isAlive() && !e.isRemoved());
+        return findBase(level, baseTargetClass, mob.position(), targetRange);
+    }
+
+    /** First living base around the position, in entity lookup order. */
+    @Nullable
+    public static <T extends LivingEntity> T findBase(ServerLevel level, Class<T> baseClass, Vec3 pos, double range) {
+        AABB area = new AABB(pos.x - range, pos.y - 100, pos.z - range,
+                pos.x + range, pos.y + 100, pos.z + range);
+        List<T> list = new ArrayList<>(1);
+        level.getEntities(EntityTypeTest.forClass(baseClass), area,
+                e -> e.isAlive() && !e.isRemoved(), list, 1);
         return list.isEmpty() ? null : list.get(0);
     }
 }

@@ -4,7 +4,6 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import grcmcs.minecraft.mods.pomkotsmechs.config.BattleBalance;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.BossHitBoxEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -98,21 +97,7 @@ public class RockSmallEntity extends PomkotsThrowableProjectile implements GeoEn
     }
 
     private void addParticles(Vec3 offset) {
-        Level world = level();
-        for (int i = 0; i < 5; i++) {
-            int rad = Math.abs(i - 3);
-
-            for (int j = 0; j < 5 - rad; j++) {
-                for (int k = 0; k < 5 - rad; k++) {
-                    world.addParticle(
-                            ParticleTypes.EXPLOSION,
-                            offset.x - (k - (3 - rad/2)) * 2,
-                            offset.y - (i - 3) * 2,
-                            offset.z - (j - (3 - rad/2)) * 2,
-                            0,0,0);
-                }
-            }
-        }
+        ProjectileUtil.addExplosionParticles(level(), offset);
     }
 
     @Override

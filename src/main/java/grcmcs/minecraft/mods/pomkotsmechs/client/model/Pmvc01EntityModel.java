@@ -21,11 +21,16 @@ public class Pmvc01EntityModel extends GeoModel<Pmvc01Entity> implements Pomkots
     /** 26.3 port: the per-slot entity values setCustomAnimations read, captured at extraction. */
     public record SlotAim(float visualWeaponAimPitch, boolean inAction, boolean armPitchAimingEnabled,
                           boolean shoulderPitchAimingEnabled, boolean grenadeMotion) {
-        static SlotAim capture(Pmvc01Entity animatable, int inventorySlot) {
-            return new SlotAim(animatable.getVisualWeaponAimPitch(inventorySlot),
-                    animatable.isWeaponSlotInAction(inventorySlot),
-                    animatable.isWeaponSlotArmPitchAimingEnabled(inventorySlot),
-                    animatable.isWeaponSlotShoulderPitchAimingEnabled(inventorySlot),
+        static SlotAim capture(Pmvc01Entity animatable, int inventorySlot, boolean flightMode, Pmvc01Entity.CameraTarget cameraTarget) {
+            boolean inAction = animatable.isWeaponSlotInAction(inventorySlot);
+            boolean armPitchAimingEnabled = animatable.isWeaponSlotArmPitchAimingEnabled(inventorySlot);
+            boolean shoulderPitchAimingEnabled = animatable.isWeaponSlotShoulderPitchAimingEnabled(inventorySlot);
+            // The pitch can need a long ray cast; skip it when applyArmAimPitch/applyShoulderAimPitch will not use it.
+            boolean pitchUsed = !flightMode && inAction && (armPitchAimingEnabled || shoulderPitchAimingEnabled);
+            return new SlotAim(pitchUsed ? animatable.getVisualWeaponAimPitch(inventorySlot, cameraTarget) : 0F,
+                    inAction,
+                    armPitchAimingEnabled,
+                    shoulderPitchAimingEnabled,
                     animatable.getWeaponSlotMotion(inventorySlot) == Motion.GRENADE);
         }
     }
@@ -39,11 +44,13 @@ public class Pmvc01EntityModel extends GeoModel<Pmvc01Entity> implements Pomkots
     public void addAdditionalStateData(Pmvc01Entity animatable, @Nullable Object relatedObject, GeoRenderState renderState) {
         // 26.3 port: entity state is only available at extraction (GeckoLib 5)
         renderState.addGeckolibData(PomkotsGeoTickets.TEXTURE, chooseTexture(animatable));
-        renderState.addGeckolibData(AIM, new AimData(animatable.isFlightMode(),
-                SlotAim.capture(animatable, Pmvc01Entity.INV_WEAPON_RIGHT_HAND),
-                SlotAim.capture(animatable, Pmvc01Entity.INV_WEAPON_LEFT_HAND),
-                SlotAim.capture(animatable, Pmvc01Entity.INV_WEAPON_RIGHT_SHOULDER),
-                SlotAim.capture(animatable, Pmvc01Entity.INV_WEAPON_LEFT_SHOULDER)));
+        boolean flightMode = animatable.isFlightMode();
+        Pmvc01Entity.CameraTarget cameraTarget = new Pmvc01Entity.CameraTarget();
+        renderState.addGeckolibData(AIM, new AimData(flightMode,
+                SlotAim.capture(animatable, Pmvc01Entity.INV_WEAPON_RIGHT_HAND, flightMode, cameraTarget),
+                SlotAim.capture(animatable, Pmvc01Entity.INV_WEAPON_LEFT_HAND, flightMode, cameraTarget),
+                SlotAim.capture(animatable, Pmvc01Entity.INV_WEAPON_RIGHT_SHOULDER, flightMode, cameraTarget),
+                SlotAim.capture(animatable, Pmvc01Entity.INV_WEAPON_LEFT_SHOULDER, flightMode, cameraTarget)));
     }
 
     @Override

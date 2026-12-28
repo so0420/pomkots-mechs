@@ -65,7 +65,7 @@ public class KeycardItem extends Item {
     }
 
     public boolean isTargetMech(Pmvc01Entity mech, ItemStack stack, Level level) {
-        CompoundTag tag = ItemNbt.getOrNull(stack);
+        CompoundTag tag = ItemNbt.view(stack);
         if (tag == null || !tag.contains(NBT_MECH_UUID) || !(level instanceof ServerLevel sl)) {
             return false;
         } else {
@@ -86,7 +86,7 @@ public class KeycardItem extends Item {
     }
 
     public static UUID getMechUuid(ItemStack stack) {
-        CompoundTag tag = ItemNbt.getOrNull(stack);
+        CompoundTag tag = ItemNbt.view(stack);
         if (tag != null && tag.contains(NBT_MECH_UUID)) {
             return tag.read(NBT_MECH_UUID, UUIDUtil.CODEC).orElseThrow();
         }
@@ -95,7 +95,7 @@ public class KeycardItem extends Item {
     }
 
     public static String getMechName(ItemStack stack) {
-        CompoundTag tag = ItemNbt.getOrNull(stack);
+        CompoundTag tag = ItemNbt.view(stack);
         if (tag != null && tag.contains(NBT_MECH_NAME)) {
             String name = tag.getStringOr(NBT_MECH_NAME, "");
             if (!name.isEmpty()) {

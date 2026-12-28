@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss;
 
+import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.MonsterAnimations;
 import grcmcs.minecraft.mods.pomkotsmechs.geo.PomkotsAnimationController;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.input.DriverInput;
@@ -793,29 +794,6 @@ public class Pmb99Entity extends BaseBossEntity {
         return new Vec3(vx, vy, vz);
     }
 
-    private void onGroundAction(BossActionController.BossAction action) {
-        if (action.onStartOfAction()) {
-            this.triggerAnim("action_controller", "onground");
-
-            // 着地時のエフェクト処理
-            Level level = this.level();
-            BlockPos landingPos = this.blockPosition();
-
-            // 周囲のエンティティにダメージを与える（例）
-            AABB damageArea = new AABB(landingPos).inflate(10.0);
-            List<LivingEntity> nearbyEntities = level.getEntitiesOfClass(LivingEntity.class, damageArea);
-
-            for (LivingEntity entity : nearbyEntities) {
-                if (!this.isSelf(entity)) {
-                    entity.hurt(this.damageSources().generic(), 30);
-
-                    Vec3 knockback = entity.position().subtract(this.position()).normalize().scale(1.5);
-                    entity.knockback(2, knockback.x, knockback.z, this.damageSources().generic(), 0.0F);
-                }
-            }
-        }
-    }
-
     public boolean shouldLockMulti(DriverInput driverInput) {
         if (driverInput == null) {
             return false;
@@ -898,31 +876,31 @@ public class Pmb99Entity extends BaseBossEntity {
     private final AnimationController<Pmb99Entity> base = new PomkotsAnimationController<Pmb99Entity>("basic_move", 1, event -> {
         if (!trigger.isPlayingTriggeredAnimation()) {
             if (this.getAiMode() == AI_MODE_INACTIVE && !this.isInactiveStanding()) {
-                return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb01.inactive"));
+                return event.setAndContinue(MonsterAnimations.PMB01_INACTIVE);
             } else if (event.isMoving()) {
                 if (!isInAir()) {
                     var dir = getDominantMoveDirection();
                     if (dir == MoveDirection.LEFT) {
-                        return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb01.walk_right"));
+                        return event.setAndContinue(MonsterAnimations.PMB01_WALK_RIGHT);
                     } else if (dir == MoveDirection.RIGHT) {
-                        return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb01.walk_left"));
+                        return event.setAndContinue(MonsterAnimations.PMB01_WALK_LEFT);
                     } else {
-                        return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb01.walk"));
+                        return event.setAndContinue(MonsterAnimations.PMB01_WALK);
                     }
                 } else {
-                    return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb01.fly"));
+                    return event.setAndContinue(MonsterAnimations.PMB01_FLY);
                 }
             } else {
                 if (!isInAir()) {
-                    return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb01.idle"));
+                    return event.setAndContinue(MonsterAnimations.PMB01_IDLE);
                 } else {
-                    return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb01.fly"));
+                    return event.setAndContinue(MonsterAnimations.PMB01_FLY);
                 }
 
             }
         } else {
             if (this.isInAir()) {
-                return event.setAndContinue(RawAnimation.begin().thenLoop("animation.pmb01.fly"));
+                return event.setAndContinue(MonsterAnimations.PMB01_FLY);
             }
             PomkotsAnimationController.forceAnimationReset(event.controller());
             return PlayState.STOP;

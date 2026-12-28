@@ -1,11 +1,14 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.renderer;
 
 import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.cache.model.BakedGeoModel;
 import com.geckolib.renderer.base.GeoRenderState;
 import com.geckolib.renderer.base.GeoRenderer;
+import com.geckolib.renderer.base.RenderPassInfo;
 import com.geckolib.renderer.layer.builtin.AutoGlowingGeoLayer;
 import com.geckolib.util.RenderUtil;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
@@ -16,9 +19,11 @@ import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
+import grcmcs.minecraft.mods.pomkotsmechs.client.geo.GlowGeometry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -28,6 +33,7 @@ import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.util.ARGB;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
@@ -73,7 +79,8 @@ public class PomkotsGlowingGeoLayer<T extends GeoAnimatable, O, R extends GeoRen
                     .build());
     private static final Map<Identifier, RenderType> RENDER_TYPES = new HashMap<>();
 
-    private record Processed(GpuTexture baseTexture, @Nullable Identifier glowTexture) {}
+    /** {@code geometry} is null exactly when {@code glowTexture} is. */
+    private record Processed(GpuTexture baseTexture, @Nullable Identifier glowTexture, @Nullable GlowGeometry geometry) {}
 
     public PomkotsGlowingGeoLayer(GeoRenderer<T, O, R> renderer) {
         super(renderer);
@@ -81,22 +88,55 @@ public class PomkotsGlowingGeoLayer<T extends GeoAnimatable, O, R extends GeoRen
 
     @Override
     protected Identifier getTextureResource(R renderState) {
-        Identifier glow = getOrCreateGlowTexture(this.renderer.getTextureLocation(renderState));
+        Identifier glow = getOrProcess(this.renderer.getTextureLocation(renderState)).glowTexture();
         return glow != null ? glow : super.getTextureResource(renderState);
     }
 
     @Override
     protected @Nullable RenderType getRenderType(R renderState) {
         // 4.x: a base texture without a glowmask produced an empty glow texture, i.e. nothing visible.
-        Identifier glow = getOrCreateGlowTexture(this.renderer.getTextureLocation(renderState));
+        Identifier glow = getOrProcess(this.renderer.getTextureLocation(renderState)).glowTexture();
         if (glow == null) {
             return null;
         }
         // Invisible and glowing (outline) entities keep GeckoLib's handling.
-        if (renderState instanceof EntityRenderState entityState && (entityState.isInvisible || entityState.appearsGlowing())) {
+        if (isInvisibleOrOutlined(renderState)) {
             return super.getRenderType(renderState);
         }
         return emissive(glow);
+    }
+
+    private static boolean isInvisibleOrOutlined(GeoRenderState renderState) {
+        return renderState instanceof EntityRenderState entityState && (entityState.isInvisible || entityState.appearsGlowing());
+    }
+
+    /**
+     * Same pass as GeckoLib's (GeoRenderer.submitRenderTasks), but without the quads whose texels {@link #GLOW_PIPELINE}
+     * discards anyway. That is more than 90% of a vehicle, which would be emitted, uploaded and depth sorted for nothing.
+     */
+    @Override
+    public void submitRenderTask(RenderPassInfo<R> pass, SubmitNodeCollector renderTasks) {
+        R renderState = pass.renderState();
+        BakedGeoModel model = pass.model();
+        if (!pass.willRender() || model.isMissingno() || isInvisibleOrOutlined(renderState)) {
+            super.submitRenderTask(pass, renderTasks);
+            return;
+        }
+        Processed processed = getOrProcess(this.renderer.getTextureLocation(renderState));
+        if (processed.glowTexture() == null) {
+            return;
+        }
+        GlowGeometry geometry = processed.geometry();
+        int light = getBrightness(renderState);
+        int overlay = pass.packedOverlay();
+        int color = pass.renderColor();
+        renderTasks.order(1).submitCustomGeometry(pass.poseStack(), emissive(processed.glowTexture()), (pose, vertices) -> {
+            PoseStack poseStack = pass.poseStack();
+            poseStack.pushPose();
+            poseStack.last().set(pose);
+            pass.renderPosed(() -> geometry.render(model, pass, vertices, light, overlay, color));
+            poseStack.popPose();
+        });
     }
 
     /** Full-bright render type for a texture that holds only the lights. */
@@ -105,27 +145,27 @@ public class PomkotsGlowingGeoLayer<T extends GeoAnimatable, O, R extends GeoRen
                 RenderSetup.builder(GLOW_PIPELINE).withTexture("Sampler0", texture).sortOnUpload().createRenderSetup()));
     }
 
-    private static @Nullable Identifier getOrCreateGlowTexture(Identifier base) {
+    private static Processed getOrProcess(Identifier base) {
         TextureManager textureManager = Minecraft.getInstance().getTextureManager();
         AbstractTexture baseTexture = textureManager.getTexture(base);
         GpuTexture baseGpuTexture = baseTexture.getTexture();
         Processed processed = PROCESSED.get(base);
 
         if (processed != null && processed.baseTexture() == baseGpuTexture) {
-            return processed.glowTexture();
+            return processed;
         }
 
-        Identifier glow = process(base, baseTexture, baseGpuTexture, textureManager);
-        PROCESSED.put(base, new Processed(baseGpuTexture, glow));
-        return glow;
+        processed = process(base, baseTexture, baseGpuTexture, textureManager);
+        PROCESSED.put(base, processed);
+        return processed;
     }
 
-    private static @Nullable Identifier process(Identifier base, AbstractTexture baseTexture, GpuTexture baseGpuTexture, TextureManager textureManager) {
+    private static Processed process(Identifier base, AbstractTexture baseTexture, GpuTexture baseGpuTexture, TextureManager textureManager) {
         ResourceManager resourceManager = Minecraft.getInstance().getResourceManager();
         Optional<Resource> maskResource = resourceManager.getResource(RenderUtil.getEmissiveResource(base));
 
         if (maskResource.isEmpty()) {
-            return null;
+            return new Processed(baseGpuTexture, null, null);
         }
 
         NativeImage glowImage = null;
@@ -146,7 +186,7 @@ public class PomkotsGlowingGeoLayer<T extends GeoAnimatable, O, R extends GeoRen
 
                 if (baseResource.isEmpty()) {
                     glowImage.close();
-                    return null;
+                    return new Processed(baseGpuTexture, null, null);
                 }
 
                 try (InputStream in = baseResource.get().open()) {
@@ -154,28 +194,7 @@ public class PomkotsGlowingGeoLayer<T extends GeoAnimatable, O, R extends GeoRen
                 }
             }
 
-            int width = Math.min(glowImage.getWidth(), baseImage.getWidth());
-            int height = Math.min(glowImage.getHeight(), baseImage.getHeight());
-
-            for (int x = 0; x < width; x++) {
-                for (int y = 0; y < height; y++) {
-                    int mask = glowImage.getPixel(x, y);
-
-                    if (mask == 0) {
-                        continue;
-                    }
-
-                    int color = baseImage.getPixel(x, y);
-                    int alpha = mask >>> 24;
-
-                    if (alpha > 0) {
-                        color = (alpha << 24) | (color & 0x00FFFFFF);
-                    }
-
-                    glowImage.setPixel(x, y, color);
-                    baseImage.setPixel(x, y, 0);
-                }
-            }
+            int[] glowPixels = applyMask(glowImage, baseImage);
 
             if (dynamicBase) {
                 ((DynamicTexture) baseTexture).upload();
@@ -186,8 +205,10 @@ public class PomkotsGlowingGeoLayer<T extends GeoAnimatable, O, R extends GeoRen
             }
 
             Identifier glow = PomkotsMechs.id("glowmask/" + base.getNamespace() + "/" + base.getPath());
+            int glowWidth = glowImage.getWidth();
+            int glowHeight = glowImage.getHeight();
             textureManager.register(glow, new DynamicTexture(glow::toString, glowImage));
-            return glow;
+            return new Processed(baseGpuTexture, glow, new GlowGeometry(glowPixels, glowWidth, glowHeight));
         }
         catch (IOException | RuntimeException e) {
             PomkotsMechs.LOGGER.warn("Failed to build the glow layer texture for {}", base, e);
@@ -198,7 +219,38 @@ public class PomkotsGlowingGeoLayer<T extends GeoAnimatable, O, R extends GeoRen
             if (baseImage != null && !(baseTexture instanceof DynamicTexture)) {
                 baseImage.close();
             }
-            return null;
+            return new Processed(baseGpuTexture, null, null);
         }
+    }
+
+    /** Moves the masked pixels from the base image to the glow image. Returns the finished glow pixels, row by row (ABGR). */
+    private static int[] applyMask(NativeImage glowImage, NativeImage baseImage) {
+        int rowLength = glowImage.getWidth();
+        int width = Math.min(rowLength, baseImage.getWidth());
+        int height = Math.min(glowImage.getHeight(), baseImage.getHeight());
+        int[] pixels = glowImage.getPixelsABGR();
+
+        // the masks are almost empty
+        for (int y = 0; y < height; y++) {
+            for (int x = 0, i = y * rowLength; x < width; x++, i++) {
+                int mask = pixels[i];
+
+                if (mask == 0) {
+                    continue;
+                }
+
+                int color = ARGB.toABGR(baseImage.getPixel(x, y));
+
+                if ((mask >>> 24) > 0) {
+                    color = (mask & 0xFF000000) | (color & 0x00FFFFFF);
+                }
+
+                pixels[i] = color;
+                glowImage.setPixelABGR(x, y, color);
+                baseImage.setPixelABGR(x, y, 0);
+            }
+        }
+
+        return pixels;
     }
 }

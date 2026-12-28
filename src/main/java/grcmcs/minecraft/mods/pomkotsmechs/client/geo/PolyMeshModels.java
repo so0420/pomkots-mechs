@@ -15,6 +15,8 @@ import net.minecraft.world.phys.Vec3;
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.FloatBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -30,21 +32,61 @@ import java.util.WeakHashMap;
 public final class PolyMeshModels {
     private record Slot(CuboidGeoBone bone, GeoCube full, GeoCube glow) {}
 
+    /** {@code glows} is false when {@link #withGlowOnly} would leave nothing to draw. */
+    private record Attached(List<Slot> slots, boolean glows) {}
+
+    private static final Attached NOTHING_ATTACHED = new Attached(List.of(), true);
+    /** 4 vertices of x, y, z, u, v and the normal. */
+    private static final int QUAD_FLOATS = 4 * 5 + 3;
+    private static final int CHUNK_QUADS = 512;
+
     /** Keyed by the baked model, so a resource reload (new instances) loads the meshes again. */
-    private static final Map<BakedGeoModel, List<Slot>> ATTACHED = new WeakHashMap<>();
+    private static final Map<BakedGeoModel, Attached> ATTACHED = new WeakHashMap<>();
 
     private PolyMeshModels() {}
 
     public static BakedGeoModel attach(BakedGeoModel model, String name) {
         if (!ATTACHED.containsKey(model) && !model.isMissingno()) {
-            ATTACHED.put(model, load(model, name));
+            List<Slot> slots = load(model, name);
+            ATTACHED.put(model, new Attached(slots, glows(model.topLevelBones(), slots)));
         }
         return model;
     }
 
+    /** False when a glow-only pass over this model would not emit a single polygon. */
+    public static boolean hasGlow(BakedGeoModel model) {
+        return ATTACHED.getOrDefault(model, NOTHING_ATTACHED).glows;
+    }
+
+    /** Bones without a mesh keep their own cubes in the glow pass, so those count as well. */
+    private static boolean glows(GeoBone[] bones, List<Slot> slots) {
+        for (GeoBone bone : bones) {
+            if (bone instanceof CuboidGeoBone cuboids) {
+                boolean slotted = false;
+                for (Slot slot : slots) {
+                    if (slot.bone == bone) {
+                        slotted = true;
+                        if (slot.glow.quads().length > 0) {
+                            return true;
+                        }
+                    }
+                }
+                if (!slotted && cuboids.cubes.length > 0) {
+                    return true;
+                }
+            } else {
+                return true;
+            }
+            if (glows(bone.children(), slots)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Draws with only the glowing polygons in place; the emissive pass has no use for the others. */
     public static void withGlowOnly(BakedGeoModel model, Runnable render) {
-        List<Slot> slots = ATTACHED.getOrDefault(model, List.of());
+        List<Slot> slots = ATTACHED.getOrDefault(model, NOTHING_ATTACHED).slots;
         slots.forEach(slot -> slot.bone.cubes[0] = slot.glow);
         try {
             render.run();
@@ -63,9 +105,7 @@ public final class PolyMeshModels {
                 String boneName = in.readUTF();
                 int glowing = in.readInt();
                 GeoQuad[] quads = new GeoQuad[in.readInt()];
-                for (int q = 0; q < quads.length; q++) {
-                    quads[q] = readQuad(in);
-                }
+                readQuads(in, quads);
                 GeoBone bone = model.getBone(boneName).orElse(null);
                 if (bone instanceof CuboidGeoBone cuboids && cuboids.cubes.length == 1) {
                     slots.add(new Slot(cuboids, cube(quads), cube(Arrays.copyOf(quads, glowing))));
@@ -84,14 +124,30 @@ public final class PolyMeshModels {
         return new GeoCube(quads, Vec3.ZERO, Vec3.ZERO, new Vec3(1, 1, 1));
     }
 
-    private static GeoQuad readQuad(DataInputStream in) throws IOException {
-        GeoVertex[] v = new GeoVertex[4];
-        for (int i = 0; i < 4; i++) {
-            v[i] = new GeoVertex(in.readFloat(), in.readFloat(), in.readFloat(), in.readFloat(), in.readFloat());
+    /** Reads in chunks: one DataInputStream.readFloat per value took most of the loading time. */
+    private static void readQuads(DataInputStream in, GeoQuad[] quads) throws IOException {
+        int chunk = Math.min(quads.length, CHUNK_QUADS);
+        byte[] bytes = new byte[chunk * QUAD_FLOATS * Float.BYTES];
+        float[] values = new float[chunk * QUAD_FLOATS];
+        FloatBuffer view = ByteBuffer.wrap(bytes).asFloatBuffer();
+        for (int done = 0; done < quads.length; done += chunk) {
+            int count = Math.min(chunk, quads.length - done);
+            in.readFully(bytes, 0, count * QUAD_FLOATS * Float.BYTES);
+            view.get(0, values, 0, count * QUAD_FLOATS);
+            for (int q = 0; q < count; q++) {
+                quads[done + q] = quad(values, q * QUAD_FLOATS);
+            }
         }
-        float nx = in.readFloat();
-        float ny = in.readFloat();
-        float nz = in.readFloat();
+    }
+
+    private static GeoQuad quad(float[] values, int at) {
+        GeoVertex[] v = new GeoVertex[4];
+        for (int i = 0; i < 4; i++, at += 5) {
+            v[i] = new GeoVertex(values[at], values[at + 1], values[at + 2], values[at + 3], values[at + 4]);
+        }
+        float nx = values[at];
+        float ny = values[at + 1];
+        float nz = values[at + 2];
         return new GeoQuad(v, nx, ny, nz, Direction.getApproximateNearest(nx, ny, nz));
     }
 }

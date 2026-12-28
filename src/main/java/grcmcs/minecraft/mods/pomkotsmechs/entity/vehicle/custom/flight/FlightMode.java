@@ -5,8 +5,9 @@ public enum FlightMode {
     GERWALK,
     FLIGHT;
 
+    private static final FlightMode[] VALUES = values();
+
     public static FlightMode fromId(int id) {
-        FlightMode[] values = values();
-        return id >= 0 && id < values.length ? values[id] : NORMAL;
+        return id >= 0 && id < VALUES.length ? VALUES[id] : NORMAL;
     }
 }

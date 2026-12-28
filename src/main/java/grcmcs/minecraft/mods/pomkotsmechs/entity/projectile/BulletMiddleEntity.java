@@ -9,7 +9,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.phys.Vec3;
 import com.geckolib.animatable.GeoEntity;
 import com.geckolib.animatable.GeoAnimatable;
 import com.geckolib.animatable.instance.AnimatableInstanceCache;
@@ -90,19 +89,7 @@ public class BulletMiddleEntity extends PomkotsThrowableProjectile implements Ge
     }
 
     protected void updateRotationBasedOnVelocity() {
-        Vec3 velocity = this.getDeltaMovement();
-
-        if (!velocity.equals(Vec3.ZERO)) {
-            double yaw = Math.toDegrees(Math.atan2(velocity.x, velocity.z));
-            this.setYRot((float) yaw);
-
-            double horizontalDistance = Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
-            double pitch = Math.toDegrees(Math.atan2(velocity.y, horizontalDistance));
-            this.setXRot((float) pitch);
-
-            this.yRotO = this.getYRot();
-            this.xRotO = this.getXRot();
-        }
+        ProjectileUtil.rotateToVelocity(this);
     }
 
     @Override

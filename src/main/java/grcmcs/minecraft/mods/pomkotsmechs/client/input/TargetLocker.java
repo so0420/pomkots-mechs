@@ -104,6 +104,9 @@ public class TargetLocker {
             unlockTargetMulti(targetMultiLS);
         }
 
+        // Set when this tick's soft lock already searched the crosshair in vain; the multi lock would search the same again
+        boolean crossHairEmpty = false;
+
         if (isLockingHard()) {
             if (bot.shouldLockStrong(driverInput)) {
                 unlockTargetHard();
@@ -112,7 +115,9 @@ public class TargetLocker {
             // ソフトロックを試す
             if (bot.shouldLockWeak(driverInput)) {
                 if (targetSoft == null) {
-                    lockOnTargetSoft(getCrossHairTarget2());
+                    Entity crossHairTarget = getCrossHairTarget2();
+                    crossHairEmpty = crossHairTarget == null;
+                    lockOnTargetSoft(crossHairTarget);
                 } else {
                     if (!isInLockonTraceRange(targetSoft, COSINE_THRESHOLD)) {
                         unlockTargetSoft();
@@ -131,7 +136,7 @@ public class TargetLocker {
             }
         }
 
-        tickMultiLock(bot, driverInput);
+        tickMultiLock(bot, driverInput, crossHairEmpty);
     }
 
     public Entity getHardLockTarget() {
@@ -162,7 +167,7 @@ public class TargetLocker {
 
     private int lockOnMultiCooltime = 0;
 
-    private void tickMultiLock(PomkotsVehicle bot, DriverInput driverInput) {
+    private void tickMultiLock(PomkotsVehicle bot, DriverInput driverInput, boolean crossHairEmpty) {
 
 
         // もしマルチロック武器のボタンが押されてなかったらロックを全部リリースする
@@ -172,7 +177,7 @@ public class TargetLocker {
                 lockOnMultiCooltime--;
 
             } else {
-                addTargetMultiCustom(customMech, driverInput);
+                addTargetMultiCustom(customMech, driverInput, crossHairEmpty);
             }
 
             releaseTargetMultiCustomAll(customMech, driverInput);
@@ -184,7 +189,7 @@ public class TargetLocker {
 
             } else {
                 if (bot.shouldLockMulti(driverInput)) {
-                    Entity target = findMultiLockTarget();
+                    Entity target = findMultiLockTarget(crossHairEmpty);
                     if (target != null) {
                         addTargetMulti(target);
                     }
@@ -197,14 +202,14 @@ public class TargetLocker {
         }
     }
 
-    private Entity findMultiLockTarget() {
+    private Entity findMultiLockTarget(boolean crossHairEmpty) {
         Entity target = null;
         if (targetHard != null) {
             target = targetHard;
         } else if (targetSoft != null) {
             target = targetSoft;
 
-        } else {
+        } else if (!crossHairEmpty) {
             var ent = getCrossHairTarget2();
             if (ent != null) {
                 target = ent;
@@ -213,10 +218,10 @@ public class TargetLocker {
         return target;
     }
 
-    private void addTargetMultiCustom(Pmvc01Entity mech, DriverInput driverInput) {
+    private void addTargetMultiCustom(Pmvc01Entity mech, DriverInput driverInput, boolean crossHairEmpty) {
         boolean added = false;
         if (mech.shouldLockMulti(driverInput)) {
-            Entity target = findMultiLockTarget();
+            Entity target = findMultiLockTarget(crossHairEmpty);
 
             if (target != null) {
                 if (driverInput.isWeaponRightHandPressed()) {

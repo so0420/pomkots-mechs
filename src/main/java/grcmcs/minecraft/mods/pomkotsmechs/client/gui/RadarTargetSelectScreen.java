@@ -9,14 +9,12 @@ import grcmcs.minecraft.mods.pomkotsmechs.items.radar.PomkotsRadarItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.radar.RadarTarget;
 import io.netty.buffer.Unpooled;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.util.ARGB;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -98,10 +96,11 @@ public class RadarTargetSelectScreen extends AbstractContainerScreen<RadarTarget
             float partialTick
     ) {
 
-        renderBgTexture(
+        GuiTextures.renderBgTexture(
                 TEXTURE_BG_1,
                 leftPos, topPos,
                 leftPos + GUI_WIDTH, topPos + GUI_HEIGHT,
+                0.3F,
                 graphics);
 
         graphics.centeredText(font, "Select Radar Target", leftPos + imageWidth / 2, buttonOffsetY - 10, 0xFFFFFFFF);
@@ -140,40 +139,5 @@ public class RadarTargetSelectScreen extends AbstractContainerScreen<RadarTarget
         b.active = active;
 
         return b;
-    }
-
-    private void renderBgTexture(
-            Identifier texture,
-            int x, int y,
-            int width, int height,
-            GuiGraphicsExtractor guiGraphics) {
-        renderBgTexture(
-                texture,
-                x, y,
-                width, height,
-                0.3F,
-                guiGraphics);
-    }
-
-    private void renderBgTexture(
-            Identifier texture,
-            int x, int y,
-            int width, int height,
-            float alpha,
-            GuiGraphicsExtractor guiGraphics) {
-
-        guiGraphics.blit(
-                RenderPipelines.GUI_TEXTURED,
-                texture,
-                x,
-                y,
-                0,
-                0,
-                width,
-                height,
-                width,
-                height,
-                ARGB.white(alpha) // alpha
-        );
     }
 }

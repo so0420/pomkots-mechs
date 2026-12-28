@@ -15,10 +15,16 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.UUID;
 
 public class ArenaControllerBlockEntity
@@ -157,19 +163,43 @@ public class ArenaControllerBlockEntity
                 getBlockPos();
 
         int radius = 300;
+        int minX = center.getX() - radius, maxX = center.getX() + radius;
+        int minY = center.getY() - 16, maxY = center.getY() + 40;
+        int minZ = center.getZ() - radius, maxZ = center.getZ() + radius;
 
-        BlockPos.betweenClosedStream(
-                center.offset(
-                        -radius,
-                        -16,
-                        -radius
-                ),
-                center.offset(
-                        radius,
-                        40,
-                        radius
-                )
-        ).forEach(pos -> {
+        // Every chunk in range gets loaded, but only sections that can hold an arena block are read.
+        List<BlockPos> found = new ArrayList<>();
+        for (int chunkZ = minZ >> 4; chunkZ <= maxZ >> 4; chunkZ++) {
+            for (int chunkX = minX >> 4; chunkX <= maxX >> 4; chunkX++) {
+                if (!ChunkPos.isValid(chunkX, chunkZ)) {
+                    continue;
+                }
+                LevelChunk chunk = level.getChunk(chunkX, chunkZ);
+                for (int y = Math.max(minY, level.getMinY()); y <= Math.min(maxY, level.getMaxY()); y = (y | 15) + 1) {
+                    LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(y));
+                    // Debug worlds do not take their block states from the sections.
+                    if (!level.isDebug()
+                            && (section.hasOnlyAir() || !section.maybeHas(ArenaControllerBlockEntity::isLayoutBlock))) {
+                        continue;
+                    }
+                    for (BlockPos pos : BlockPos.betweenClosed(
+                            Math.max(minX, chunkX << 4), y, Math.max(minZ, chunkZ << 4),
+                            Math.min(maxX, (chunkX << 4) + 15), Math.min(maxY, y | 15), Math.min(maxZ, (chunkZ << 4) + 15)
+                    )) {
+                        if (isLayoutBlock(chunk.getBlockState(pos))) {
+                            found.add(pos.immutable());
+                        }
+                    }
+                }
+            }
+        }
+
+        // Gate numbers and "the last anchor wins" depend on this order (that of BlockPos.betweenClosed).
+        found.sort(Comparator.<BlockPos>comparingInt(BlockPos::getZ)
+                .thenComparingInt(BlockPos::getY)
+                .thenComparingInt(BlockPos::getX));
+
+        for (BlockPos pos : found) {
             BlockState state =
                     level.getBlockState(pos);
 
@@ -177,14 +207,14 @@ public class ArenaControllerBlockEntity
                     PomkotsMechs.ARENA_GATE_BLOCK.get()
             )) {
                 layout.getGates()
-                        .add(pos.immutable());
+                        .add(pos);
             }
 
             if (state.is(
                     PomkotsMechs.ARENA_BATTLEFIELD_ANCHOR_BLOCK.get()
             )) {
                 layout.setBattleAnchor(
-                        pos.immutable()
+                        pos
                 );
             }
 
@@ -192,11 +222,17 @@ public class ArenaControllerBlockEntity
                     PomkotsMechs.ARENA_TELEPORT_BLOCK.get()
             )) {
                 layout.setTeleportPos(
-                        pos.immutable()
+                        pos
                 );
             }
-        });
+        }
 
         return layout;
+    }
+
+    private static boolean isLayoutBlock(BlockState state) {
+        return state.is(PomkotsMechs.ARENA_GATE_BLOCK.get())
+                || state.is(PomkotsMechs.ARENA_BATTLEFIELD_ANCHOR_BLOCK.get())
+                || state.is(PomkotsMechs.ARENA_TELEPORT_BLOCK.get());
     }
 }

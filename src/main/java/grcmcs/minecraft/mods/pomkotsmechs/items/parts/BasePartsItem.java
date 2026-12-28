@@ -18,6 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntTag;
 import com.geckolib.animatable.GeoItem;
 import com.geckolib.animatable.client.GeoRenderProvider;
 import com.geckolib.renderer.GeoItemRenderer;
@@ -151,34 +152,31 @@ public abstract class BasePartsItem extends Item implements GeoItem {
 
     public abstract WeaponCategory getWeaponCategory();
 
-    public int getLevel(ItemStack stack) {
-        if (PomkotsMechs.CONFIG.enablePartsLevelCompatibility) {
-            CompoundTag tag = ItemNbt.getOrNull(stack);
-            if (tag == null || !tag.contains("Level")) {
-                setLevel(stack, getMaxLevel());
-                return getMaxLevel();
-            } else {
-                return tag.getIntOr("Level", 0);
-            }
+    private static final String LEVEL_KEY = PomkotsMechs.nbtName("Level");
 
-        } else {
-            CompoundTag tag = ItemNbt.getOrNull(stack);
-            if (tag == null || !tag.contains(PomkotsMechs.nbtName("Level"))) {
-                setLevel(stack, getMaxLevel());
-                return getMaxLevel();
-            } else {
-                return tag.getIntOr(PomkotsMechs.nbtName("Level"), 0);
-            }
+    public int getLevel(ItemStack stack) {
+        CompoundTag tag = ItemNbt.view(stack);
+        // compatibility mode reads the old key, but setLevel always writes LEVEL_KEY
+        String key = PomkotsMechs.CONFIG.enablePartsLevelCompatibility ? "Level" : LEVEL_KEY;
+        if (tag != null && tag.contains(key)) {
+            return tag.getIntOr(key, 0);
         }
+
+        int maxLevel = getMaxLevel();
+        // In compatibility mode this is reached on every call: do not rewrite the stack when that changes nothing.
+        if (tag == null || !(tag.get(LEVEL_KEY) instanceof IntTag stored) || stored.intValue() != maxLevel) {
+            setLevel(stack, maxLevel);
+        }
+        return maxLevel;
     }
 
     public void setLevel(ItemStack stack, int level) {
         if (PomkotsMechs.CONFIG.enablePartsLevelCompatibility) {
-            ItemNbt.edit(stack, tag -> tag.putInt(PomkotsMechs.nbtName("Level"), level));
+            ItemNbt.edit(stack, tag -> tag.putInt(LEVEL_KEY, level));
 
         } else {
             var tag = ItemNbt.get(stack);
-            tag.putInt(PomkotsMechs.nbtName("Level"), level);
+            tag.putInt(LEVEL_KEY, level);
             ItemNbt.set(stack, tag);
 
         }
@@ -215,6 +213,11 @@ public abstract class BasePartsItem extends Item implements GeoItem {
         }
     }
 
+    /** All level dependent values of this stack at once. Read only: the object is shared by every stack of that level. */
+    public PomkotsDataPack.LevelData getLevelData(ItemStack stack) {
+        return getLevelData(stack, getPartsData());
+    }
+
     public String getAdditionalDescription(ItemStack stack) {
         var data = getPartsData();
         return (data != null) ? data.description : "";
@@ -227,82 +230,82 @@ public abstract class BasePartsItem extends Item implements GeoItem {
     }
 
     public int getDurability(ItemStack stack) {
-        var data = getLevelData(stack, getPartsData());
+        var data = getLevelData(stack);
         return data.durability;
     }
 
     public int getMaxWeight(ItemStack stack) {
-        var data = getLevelData(stack, getPartsData());
+        var data = getLevelData(stack);
         return data.maxWeight;
     }
 
     public float getSpeedModifier(ItemStack stack) {
-        var data = getLevelData(stack, getPartsData());
+        var data = getLevelData(stack);
         return data.speedModifier;
     }
 
     public float getJumpModifier(ItemStack stack) {
-        var data = getLevelData(stack, getPartsData());
+        var data = getLevelData(stack);
         return data.jumpModifier;
     }
 
     public float getDamage(ItemStack stack) {
-        var data = getLevelData(stack, getPartsData());
+        var data = getLevelData(stack);
         return data.damage;
     }
 
     public int getMissileMaxNum(ItemStack stack) {
-        var data = getLevelData(stack, getPartsData());
+        var data = getLevelData(stack);
         return data.missileMaxNum;
     }
 
     public float getMissileLockInterval(ItemStack stack) {
-        var data = getLevelData(stack, getPartsData());
+        var data = getLevelData(stack);
         return data.missileLockInterval;
     }
 
     public int getMaxEnergy(ItemStack stack) {
-        var data = getLevelData(stack, getPartsData());
+        var data = getLevelData(stack);
         return data.maxEnergy;
     }
 
     public float getEnergyChargePerTick(ItemStack stack) {
-        var data = getLevelData(stack, getPartsData());
+        var data = getLevelData(stack);
         return data.energyChargePerTick;
     }
 
     public int getWorkSecPerFuel(ItemStack stack) {
-        var data = getLevelData(stack, getPartsData());
+        var data = getLevelData(stack);
         return data.workSecPerFuel;
     }
 
     public int getEnergyConsumeEvasion(ItemStack stack) {
-        var data = getLevelData(stack, getPartsData());
+        var data = getLevelData(stack);
         return data.energyConsumeEvasion;
     }
 
     public int getEnergyConsumeVertical(ItemStack stack) {
-        var data = getLevelData(stack, getPartsData());
+        var data = getLevelData(stack);
         return data.energyConsumeVertical;
     }
 
     public float getSpeedModifierEvasion(ItemStack stack) {
-        var data = getLevelData(stack, getPartsData());
+        var data = getLevelData(stack);
         return data.speedModifierEvasion;
     }
 
     public float getSpeedModifierVertical(ItemStack stack) {
-        var data = getLevelData(stack, getPartsData());
+        var data = getLevelData(stack);
         return data.speedModifierVertical;
     }
 
     public int getBulletsPerMagazine(ItemStack stack) {
-        var data = getLevelData(stack, getPartsData());
+        var data = getLevelData(stack);
         return data.bulletsPerMagazine;
     }
 
     public int getEnergyConsumePerTick(ItemStack stack) {
-        var data = getLevelData(stack, getPartsData());
+        var data = getLevelData(stack);
         return data.energyConsumePerTick;
     }
 

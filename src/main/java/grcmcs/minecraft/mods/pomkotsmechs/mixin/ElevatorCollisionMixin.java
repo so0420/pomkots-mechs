@@ -42,6 +42,10 @@ public abstract class ElevatorCollisionMixin implements EntityGetter {
             result.add(Shapes.create(candidate.getBoundingBox()));
         }
 
+        if (!GenericElevatorEntity.wasEverCreated()) {
+            return result.isEmpty() ? List.of() : result;
+        }
+
         for (GenericElevatorEntity elevator : getEntitiesOfClass(GenericElevatorEntity.class,
                 area.inflate(POMKOTSMECHS_ELEVATOR_QUERY_INFLATION, 2.0D,
                         POMKOTSMECHS_ELEVATOR_QUERY_INFLATION),

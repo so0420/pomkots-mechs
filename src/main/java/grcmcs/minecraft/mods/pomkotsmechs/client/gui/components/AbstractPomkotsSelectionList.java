@@ -1,14 +1,13 @@
 package grcmcs.minecraft.mods.pomkotsmechs.client.gui.components;
 
+import grcmcs.minecraft.mods.pomkotsmechs.client.gui.GuiTextures;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.ARGB;
 
 import java.util.Objects;
 
@@ -124,12 +123,13 @@ public abstract class AbstractPomkotsSelectionList<T extends ObjectSelectionList
         int barHeight =
                 listHeight;
 
-        renderBgTexture(
+        GuiTextures.renderBgTexture(
                 TEXTURE_SCROLLBAR_BG,
                 barX,
                 barY,
                 SCROLLBAR_WIDTH,
                 barHeight,
+                0.5F,
                 graphics
         );
 
@@ -157,12 +157,13 @@ public abstract class AbstractPomkotsSelectionList<T extends ObjectSelectionList
                                 / maxScroll
                 );
 
-        renderBgTexture(
+        GuiTextures.renderBgTexture(
                 TEXTURE_SCROLLBAR_THUMB,
                 barX - 1,
                 barY + thumbY,
                 SCROLLBAR_WIDTH + 2,
                 thumbHeight,
+                0.5F,
                 graphics
         );
     }
@@ -177,12 +178,13 @@ public abstract class AbstractPomkotsSelectionList<T extends ObjectSelectionList
             int width,
             int height
     ) {
-        renderBgTexture(
+        GuiTextures.renderBgTexture(
                 TEXTURE_LIST_SELECTION,
                 getRowLeft(),
                 top,
                 getRowWidth(),
                 height,
+                0.5F,
                 graphics
         );
     }
@@ -228,12 +230,13 @@ public abstract class AbstractPomkotsSelectionList<T extends ObjectSelectionList
                 boolean hovered,
                 float partialTick
         ) {
-            renderBgTexture(
+            GuiTextures.renderBgTexture(
                     TEXTURE_LIST_BG_1,
                     left,
                     top,
                     width,
                     height,
+                    0.5F,
                     graphics
             );
         }
@@ -242,41 +245,5 @@ public abstract class AbstractPomkotsSelectionList<T extends ObjectSelectionList
         public Component getNarration() {
             return Component.literal("");
         }
-    }
-
-
-    private static void renderBgTexture(
-            Identifier texture,
-            int x, int y,
-            int width, int height,
-            GuiGraphicsExtractor guiGraphics) {
-        renderBgTexture(
-                texture,
-                x, y,
-                width, height,
-                0.5F,
-                guiGraphics);
-    }
-
-    private static void renderBgTexture(
-            Identifier texture,
-            int x, int y,
-            int width, int height,
-            float alpha,
-            GuiGraphicsExtractor guiGraphics) {
-
-        guiGraphics.blit(
-                RenderPipelines.GUI_TEXTURED,
-                texture,
-                x,
-                y,
-                0,
-                0,
-                width,
-                height,
-                width,
-                height,
-                ARGB.white(alpha) // alpha
-        );
     }
 }

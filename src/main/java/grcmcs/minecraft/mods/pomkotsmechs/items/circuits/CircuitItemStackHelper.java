@@ -28,7 +28,7 @@ public final class CircuitItemStackHelper {
     }
 
     public static boolean hasCircuitTag(ItemStack stack) {
-        CompoundTag root = ItemNbt.getOrNull(stack);
+        CompoundTag root = ItemNbt.view(stack);
         return root != null
                 && root.getCompound(TAG_CIRCUIT).isPresent();
     }
@@ -252,9 +252,10 @@ public final class CircuitItemStackHelper {
             boolean create
     ) {
         // PORT-NOTE(26.3): item NBT is a copy now (custom_data); writers go through editCircuitTag.
+        // Without create the result is the live tag (isIdentified runs per stack per tick): read only.
         if (!create) {
             CompoundTag root =
-                    ItemNbt.getOrNull(stack);
+                    ItemNbt.view(stack);
 
             if (root == null) {
                 return null;

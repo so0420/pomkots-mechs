@@ -23,10 +23,10 @@ public abstract class BaseBossGoal extends Goal {
         var target = mob.getTarget();
         return target != null
                 && target.isAlive()
+                && goalDice.canUse(this) // true for one goal at most, so ask it before walking all actions
                 && (movementGoal
                     ? !mob.getActionController().isMovementControlledActionInProgress()
-                    : !mob.getActionController().isInActionAll())
-                && goalDice.canUse(this);
+                    : !mob.getActionController().isInActionAll());
     }
 
     abstract boolean canUseInternal();
