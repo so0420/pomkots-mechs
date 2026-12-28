@@ -4,7 +4,7 @@
 > 기대 결과는 **코드 분석 기반**이며 1.20.1 실기 확인 전이다. 이 파일 끝의 "기준선 메모"는 현재 코드의 버그성 동작으로, 업그레이드 후 회귀로 오인하지 말 것.
 
 > 대상: Pomkots Mechs 1.20.1(Architectury: Fabric/Forge, GeckoLib 4.4.9)을 MC 26.3으로 올린 뒤 게임 안에서 확인하는 회귀 테스트.
-> 공통 준비: 크리에이티브 테스트 월드, 치트 허용, `/gamerule keepInventory false`(26.3: `keep_inventory`). 파츠 레벨 수치를 보는 항목(I-07, I-50, I-52, I-107 등)은 Cloth Config에서 enablePartsLevelCompatibility=false로 둔다(기본값 true에서는 레벨이 항상 최대로 읽힌다, 기준선 메모). 설정을 바꾼 뒤에는 새로 받은 아이템으로 확인한다(툴팁이 클라이언트 쪽 레벨 값을 덮어쓰기 때문, BasePartsItem.java:168-200). 서버 동기화 확인용으로 데디케이티드 서버 1회 + 싱글 1회를 권장한다.
+> 공통 준비: 크리에이티브 테스트 월드, 치트 허용, `/gamerule keepInventory false`(26.3: `keep_inventory`). 1.20.1에서 파츠 레벨 수치를 보는 항목(I-07, I-50, I-52, I-107 등)은 Cloth Config에서 enablePartsLevelCompatibility=false로 두고, 설정을 바꾼 뒤 새로 받은 아이템으로 확인한다(기본값 true에서는 레벨이 항상 최대로 읽힌다, 기준선 메모). 26.3에서는 수정되어 설정과 관계없다. 서버 동기화 확인용으로 데디케이티드 서버 1회 + 싱글 1회를 권장한다.
 > 표기: `pm:` = `pomkotsmechs:`. 레벨·수치는 `data/pomkotsmechs/parts.json` 기준이다.
 
 ## 공통: 파츠 데이터·레벨·툴팁
@@ -20,7 +20,7 @@
 - [ ] **I-03 enablePartsLevelCompatibility 설정** 🟡
   - 준비: Cloth Config 화면에서 enablePartsLevelCompatibility=true로 바꾸고, 파츠 작업대에서 Lv1 파츠 1개를 만든다.
   - 절차: 툴팁의 Level을 본다. 그다음 설정을 false로 되돌리고 다시 본다.
-  - 기대(현재 동작): true일 때는 "Level" 키를 읽는데, 쓰기는 늘 `pomkotsmechsLevel`에 하므로 항상 최대 레벨로 보인다. false로 돌린 뒤 새로 만든 Lv1 파츠에서는 실제 레벨(1)이 보인다. true 상태에서 툴팁을 본 기존 아이템의 표시는 1.20.1에서 먼저 실측해 기록한다. 기준선 메모를 참고한다.
+  - 기대: 두 설정 모두 실제 레벨(1)이 보인다. true는 `pomkotsmechsLevel`이 없을 때 옛 키 "Level"도 읽는다는 점만 다르다. 1.20.1에서는 true일 때 항상 최대 레벨로 보였다(기준선 메모).
 ### 툴팁 공통
 - [ ] **I-04 파츠 툴팁 항목 구성** 🟡
   - 준비: `/give @s pomkotsmechs:deneblegs`, `pomkotsmechs:chiba`, `pomkotsmechs:narita`, `pomkotsmechs:protosbunit`
@@ -224,7 +224,7 @@
 - [ ] **I-50 파츠 제작 성공** 🔴
   - 준비: `/give` 로 `pm:blue_print_deneb 1`, `pm:p_titanium_ingot 12`, `minecraft:iron_ingot 12`, `minecraft:coal 12`, `minecraft:redstone 12`, `pm:materials/heavy_mech_armor_shard 4`, `pm:materials/heavy_mech_circuit_board 3` 을 받는다.
   - 절차: denebhead를 선택하고 제작 버튼을 누른다.
-  - 기대: 재료가 정확히 위 수량만큼 줄고(청사진 포함), 출력 슬롯에 denebhead(Weight 75)가 생기고 서버 쪽 NBT는 `pomkotsmechsLevel:1`이다. 툴팁의 Lv1(durability 10)은 enablePartsLevelCompatibility=false일 때만 보이고, 기본값 true에서는 Lv5(durability 35)로 보인다(기준선 메모).
+  - 기대: 재료가 정확히 위 수량만큼 줄고(청사진 포함), 출력 슬롯에 denebhead(Weight 75)가 생기고 서버 쪽 NBT는 `pomkotsmechsLevel:1`이다. 툴팁에 Lv1(durability 10)이 보인다(1.20.1은 enablePartsLevelCompatibility=false일 때만, 기준선 메모).
 - [ ] **I-51 제작 실패 메시지** 🟢
   - 준비: I-50 직후(출력 슬롯이 찬 상태). 재료가 부족한 상태도 따로 준비한다.
   - 절차: 다시 제작 버튼을 누른다.
@@ -478,7 +478,7 @@
   - 기대: ①에서 armor_up_1이면 최대 HP +10, stability_1이면 넉백 저항 +0.05. ③에서 "Searching for Mech..." 다음 "Mech retrieved"가 뜨고 기체가 회수기 앞에 나타난다. ⑤에서 복원한 기체의 파츠 레벨, 회로, 탄약, 이름 "TEST-01", 색이 모두 그대로다. UUID는 새로 받는다(기존 키카드와 연결이 끊기는지 기록).
 
 ### 기준선 메모 (I)
-- `items/parts/BasePartsItem.java:168-198` getLevel은 호환 모드일 때 "Level" 키를 읽지만 setLevel은 늘 `pomkotsmechsLevel` 에 쓴다. 그래서 호환 모드에서는 항상 최대 레벨로 보인다.
+- (26.3에서 수정됨) `items/parts/BasePartsItem.java:168-198` getLevel은 호환 모드일 때 "Level" 키를 읽지만 setLevel은 늘 `pomkotsmechsLevel` 에 쓴다. 그래서 호환 모드에서는 항상 최대 레벨로 보인다.
 - `PomkotsMechs.java:1681-1707` 파츠 작업대 패킷(pwt/pwc/pwu)은 context.queue 없이 네트워크 스레드에서 실행된다. pwu는 버퍼에서 읽은 item을 쓰지 않는다.
 - `PomkotsMechs.java:1791-1835` ccn/ctx/sgc(이름·색·키카드 발급)는 UUID만 받고 열린 메뉴나 잠금을 확인하지 않는다. 클라이언트를 조작하면 임의의 기체 키카드를 발급받을 수 있다.
 - `PomkotsMechs.java:1844-1846` 기체를 직접 열어 작업대 accessor가 null이어도 "Started mech repairing" 메시지가 나가지만 실제 수리는 일어나지 않는다.

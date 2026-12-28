@@ -12,13 +12,13 @@ import grcmcs.minecraft.mods.pomkotsmechs.items.parts.extension.SBUnitProtoTypeI
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.IntTag;
 import com.geckolib.animatable.GeoItem;
 import com.geckolib.animatable.client.GeoRenderProvider;
 import com.geckolib.renderer.GeoItemRenderer;
@@ -153,20 +153,24 @@ public abstract class BasePartsItem extends Item implements GeoItem {
     public abstract WeaponCategory getWeaponCategory();
 
     private static final String LEVEL_KEY = PomkotsMechs.nbtName("Level");
+    /** Key of parts made by old versions; read in compatibility mode only, never written. */
+    private static final String LEGACY_LEVEL_KEY = "Level";
 
+    /** Level of the stack, always within 1..{@link #getMaxLevel()}. Parts without a stored level get the maximum. */
     public int getLevel(ItemStack stack) {
         CompoundTag tag = ItemNbt.view(stack);
-        // compatibility mode reads the old key, but setLevel always writes LEVEL_KEY
-        String key = PomkotsMechs.CONFIG.enablePartsLevelCompatibility ? "Level" : LEVEL_KEY;
-        if (tag != null && tag.contains(key)) {
-            return tag.getIntOr(key, 0);
+        int maxLevel = getMaxLevel();
+        if (tag != null) {
+            // LEVEL_KEY first: upgrading an old part writes it and leaves the old key as it was
+            if (tag.contains(LEVEL_KEY)) {
+                return Mth.clamp(tag.getIntOr(LEVEL_KEY, 1), 1, maxLevel);
+            }
+            if (PomkotsMechs.CONFIG.enablePartsLevelCompatibility && tag.contains(LEGACY_LEVEL_KEY)) {
+                return Mth.clamp(tag.getIntOr(LEGACY_LEVEL_KEY, 1), 1, maxLevel);
+            }
         }
 
-        int maxLevel = getMaxLevel();
-        // In compatibility mode this is reached on every call: do not rewrite the stack when that changes nothing.
-        if (tag == null || !(tag.get(LEVEL_KEY) instanceof IntTag stored) || stored.intValue() != maxLevel) {
-            setLevel(stack, maxLevel);
-        }
+        setLevel(stack, maxLevel);
         return maxLevel;
     }
 

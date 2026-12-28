@@ -99,7 +99,9 @@ public class UserInteractionManager {
     private final float[] lastSentAimPitch = {
             Float.NaN, Float.NaN, Float.NaN, Float.NaN
     };
-    private long lastAimPitchSendTick = Long.MIN_VALUE;
+    private long lastAimPitchSendTick;
+    /** The mech the last aim pitch was sent for; null until the first send after boarding. */
+    private Pmvc01Entity lastAimPitchMech;
     private static final int AIM_PITCH_SYNC_INTERVAL_TICKS = 3;
     private static final float AIM_PITCH_SYNC_THRESHOLD_DEGREES = 0.5F;
 
@@ -236,8 +238,10 @@ public class UserInteractionManager {
                     targetLocker.clearLockTargets();
                     prevDriverInput = 0;
                     prevFlightEvasionDirection = 0;
-                    Arrays.fill(lastSentAimPitch, Float.NaN);
+                    lastAimPitchMech = null;
                 }
+            } else {
+                lastAimPitchMech = null;
             }
         });
     }
@@ -269,7 +273,14 @@ public class UserInteractionManager {
 
     private void sendAimPitchIfNeeded(Pmvc01Entity mech) {
         long gameTime = mech.level().getGameTime();
-        if (gameTime - lastAimPitchSendTick < AIM_PITCH_SYNC_INTERVAL_TICKS) return;
+        if (mech != lastAimPitchMech) {
+            // a newly boarded mech always gets the first pitch at once, whatever was sent for another one or world
+            Arrays.fill(lastSentAimPitch, Float.NaN);
+        } else {
+            long elapsed = gameTime - lastAimPitchSendTick;
+            // negative after the world time was set back
+            if (elapsed >= 0 && elapsed < AIM_PITCH_SYNC_INTERVAL_TICKS) return;
+        }
 
         float[] pitches = new float[4];
         boolean changed = false;
@@ -289,5 +300,6 @@ public class UserInteractionManager {
         NetworkManager.sendToServer(PomkotsMechs.id(PomkotsMechs.PACKET_MECH_AIM_PITCH), buf);
         System.arraycopy(pitches, 0, lastSentAimPitch, 0, pitches.length);
         lastAimPitchSendTick = gameTime;
+        lastAimPitchMech = mech;
     }
 }

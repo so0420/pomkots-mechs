@@ -43,7 +43,7 @@
 3. **사용자 환경**: Optimod 공존(X-29~X-34), 선택적으로 Sodium/Iris(X-35).
 4. 로그 확인: `logs/latest.log`에서 `pomkotsmechs` ERROR, `Mixin apply failed` / `InvalidInjectionException`, 누락 텍스처·모델·사운드 경고.
 5. 블록 파괴 테스트 전에는 월드를 백업한다(설정 `enableEntityBlockDestruction` 등).
-6. 파츠 레벨 수치를 보는 항목은 `enablePartsLevelCompatibility=false`로 둔다. 기본값 true에서는 레벨이 항상 최대로 읽힌다(01·03 기준선 메모).
+6. 1.20.1에서 파츠 레벨 수치를 보는 항목은 `enablePartsLevelCompatibility=false`로 둔다. 기본값 true에서는 레벨이 항상 최대로 읽힌다(01·03 기준선 메모). 26.3에서는 수정됐다.
 
 ### 26.3에서 바뀌는 명령어 문법
 

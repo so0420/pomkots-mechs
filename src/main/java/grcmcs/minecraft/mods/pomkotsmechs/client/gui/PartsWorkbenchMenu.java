@@ -126,7 +126,7 @@ public class PartsWorkbenchMenu extends AbstractContainerMenu {
             } else if (parts.getMaxLevel() <= curLevel) {
                 sendMessage(player, "{text.pomkotsmechs.messages.partsworkbench.06}");
                 return;
-            } else if (partsData.recipes.isEmpty() || partsData.recipes.size() < curLevel || partsData.recipes.get(curLevel).isEmpty()) {
+            } else if (partsData.recipes.isEmpty() || partsData.recipes.size() <= curLevel || partsData.recipes.get(curLevel).isEmpty()) {
                 sendMessage(player, "{text.pomkotsmechs.messages.partsworkbench.02}");
                 return;
             }

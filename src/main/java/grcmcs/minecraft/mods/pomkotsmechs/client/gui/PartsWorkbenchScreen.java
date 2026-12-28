@@ -271,7 +271,7 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
             } else if (parts.getMaxLevel() <= curLevel) {
                 displayMessage("{text.pomkotsmechs.messages.partsworkbench.06}");
                 return;
-            } else if (partsData.recipes.isEmpty() || partsData.recipes.size() < curLevel || partsData.recipes.get(curLevel).isEmpty()) {
+            } else if (partsData.recipes.isEmpty() || partsData.recipes.size() <= curLevel || partsData.recipes.get(curLevel).isEmpty()) {
                 displayMessage("{text.pomkotsmechs.messages.partsworkbench.02}");
                 return;
             }

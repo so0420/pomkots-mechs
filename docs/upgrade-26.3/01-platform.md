@@ -210,7 +210,7 @@
   - 기대: true면 인벤토리 블록 소모·부족 시 배치 불가, false면 무소모. 크리에이티브는 항상 무소모.
 - [ ] **A-37 enablePartsLevelCompatibility (기본 true)** 🟡
   - 절차: `/give @s pomkotsmechs:altairbody{pomkotsmechsLevel:1}`(26.3 이식 전 형식 확인용: `/give @s pomkotsmechs:altairbody[minecraft:custom_data={pomkotsmechsLevel:1}]`) → 툴팁 레벨 확인 → 설정 false 후 재확인.
-  - 기대: true면 레거시 키 `Level`만 읽어 레벨이 최대치로 표시(현재 동작, 기준선 메모 참조), false면 `pomkotsmechsLevel` 값을 표시한다. true 상태에서 툴팁을 본 아이템은 클라이언트 쪽 값이 5로 덮어써졌을 수 있으므로, false로 바꾼 뒤 같은 `/give`로 새로 받은 아이템에서 1이 보이는지 확인하고, 기존 아이템의 표시는 1.20.1에서 먼저 실측해 기록한다.
+  - 기대: 두 설정 모두 `pomkotsmechsLevel` 값(1)을 표시한다. 옛 키만 있는 아이템(`{Level:2}`)은 true면 2, false면 최대 레벨로 표시한다. 두 키가 다 있으면 `pomkotsmechsLevel`이 우선이다.
 - [ ] **A-38 debugModeEnabled (기본 false)** 🟢
   - 절차: true 저장 → tenpou 무기 명중 / 빨강 큐브에 cubekey 사용.
   - 기대: tenpou 데미지 100000 고정, 빨강 큐브 인카운터 시작 시 cubekey 미소모.
@@ -406,7 +406,7 @@
   - 기대: radio(speaker 번역키, player_model 초상 efe 스킨, 60틱) → cutscene orbit → 140틱 성공 연출이 순서대로 동작. 서버 리소스로 시드가 제공되지 않으면 initialize 실패 로그 `Bundled definition seeds were not available`.
 
 ## 기준선 메모 (A)
-- 기본 설정에서 파츠 레벨이 항상 최대: `enablePartsLevelCompatibility`(기본 true)일 때 `getLevel`은 레거시 키 `Level`만 읽고, `setLevel`은 `pomkotsmechsLevel`에 쓰므로 매번 최대 레벨로 덮어씀. (items/parts/BasePartsItem.java:169-195)
+- (26.3에서 수정됨) 기본 설정에서 파츠 레벨이 항상 최대: `enablePartsLevelCompatibility`(기본 true)일 때 `getLevel`은 레거시 키 `Level`만 읽고, `setLevel`은 `pomkotsmechsLevel`에 쓰므로 매번 최대 레벨로 덮어씀. (items/parts/BasePartsItem.java:169-195)
 - `nonDestructiveBlocks`/`nonDropBlocks` 집합은 설정 저장 리스너에서만 채워짐 → 기동 직후 설정을 한 번 저장하기 전까지 bedrock 등이 보호되지 않을 수 있음. (PomkotsMechs.java:1407-1418, util/Utils.java:214-283)
 - 탑승 중 플레이어는 모든 피해 무효(/kill 포함, 공허 낙하 포함). (mixin/LivingEntityMixin.java:19-27)
 - 명령어 `pomkots:raidstart`, `register_radartarget`, `reset_boss_pos`에 권한 검사 없음. (command/PomkotsCommands.java:57-83)
