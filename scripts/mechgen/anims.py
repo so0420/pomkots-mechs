@@ -360,7 +360,65 @@ def attacks(name, A, K, c, rig):
     return A
 
 
+# ------------------------------------------------------------------ poses for mounted mech weapons, grab and PMB11's run
+def mirror(d):
+    """The same pose for the other side."""
+    out = {}
+    for k, v in d.items():
+        if k[0] in SIDE and (k[1:] in ALIAS or k[1:] == 'foot'): out['LR'[k[0] == 'L'] + k[1:]] = v
+        elif k in ('hip', 'spine', 'body', 'head'): out[k] = (v[0], -v[1], -v[2])
+        else: out[k] = v
+    return out
+
+
+def armed(name, A, K, c, rig):
+    low, q, zero = c['low'], c['q'], c['zero']; stance = {'Lfoot': (-44 * q, 0, 0, 14), 'Rfoot': (42 * q, 0, 0, 14)}
+    back = lambda *ds: {k: v for d in ds for k, v in zero(expand([(0, d)], rig)[0][1]).items() if k[1:] not in ('tu', 'tm', 'tl')}
+    tn = lambda n: {'t': n} if rig.mk2 else {}
+    # ranged weapons: raised by 0.5 s, shots between 0.55 and 1.95 s (BossArmament.fire)
+    def aim(pose, arms):
+        keys = [(0, {}), (.45, pose)]
+        for i in range(14): keys.append((.55 + i * .1, {**{a: np.add(pose[a], (-2.5 * (i % 2), 0, 0)) for a in arms}, 'z': 3 * (i % 2)}))
+        return K(keys + [(2.0, {**pose, 'z': 0}), (2.4, {**back(pose), 'z': 0})], 2.4, None, ((.05, 'mech'), (.4, 'gashon'), (2.05, 'mech')))
+    r = {'y': -low * 1.7, 'hip': (2, 4, 0), 'body': (2, 8, 0), 'head': (-3, -12, 0), 'Rarm': (-86, 0, 2), 'Rfore': (-3, 0, 0), 'Rhand': (0, 0, 0), 'Larm': (12, 0, -22), 'Lfore': (-36, 0, 0), **stance}
+    A['aim_right'] = aim(r, ('Rarm',)); A['aim_left'] = aim(mirror(r), ('Larm',))
+    A['volley'] = aim({'y': -low * 2.4, 'hip': (4, 0, 0), 'body': (3, 0, 0), 'head': (-6, 0, 0), 'Larm': (-86, 0, 2), 'Rarm': (-86, 0, 2), 'fores': (-3, 0, 0), 'Lfoot': (-60 * q, 0, 0, 22), 'Rfoot': (54 * q, 0, 0, 22)}, ('Larm', 'Rarm'))
+    sh = {'y': -low * 2.4, 'hip': (6, 0, 0), 'body': (4, 5, 0), 'head': (-9, -6, 0), 'Rarm': (-20, 0, -26), 'Rfore': (-60, 0, 0), 'Larm': (10, 0, -30), 'Lfore': (-30, 0, 0), 'Lfoot': (-56 * q, 0, 0, 20), 'Rfoot': (52 * q, 0, 0, 20)}
+    A['shoulder_right'] = aim(sh, ()); A['shoulder_left'] = aim(mirror(sh), ())
+    # blow lands at 0.55 s
+    w = {'y': -low * 1.6, 'z': 18, 'hip': (-4, 18, 0), 'spine': (-4, 12, 0), 'body': (-8, 28, 0), 'head': (4, -48, 0), 'Rarm': (-150, 0, -34), 'Rfore': (-34, 0, 0), 'Larm': (-34, 0, -14), 'Lfore': (-50, 0, 0), **stance}
+    h = {'ease': 'hit', 'y': -low * 3, 'z': -54, 'hip': (14, -20, 0), 'spine': (10, -14, 0), 'body': (14, -34, 0), 'head': (-18, 54, 0), 'Rarm': (-58, 0, 26), 'Rfore': (-2, 0, 0), 'Larm': (30, 0, -40), 'Lfore': (-40, 0, 0), 'Rfoot': (-74 * q, 0, 0, 14), 'Lfoot': (50 * q, 0, 10, 14)}
+    swing = lambda a, b: K([(0, {}), (.4, a), (.55, b), (.8, {'y': -low * 2.8}), (1.5, back(a, b))], 1.5, None, ((.05, 'mech'), (.46, 'saber'), (.56, 'impact2'), (.58, 'walk_large')))
+    A['swing_right'] = swing(w, h); A['swing_left'] = swing(mirror(w), mirror(h))
+    tk = {**h, 'Rarm': (20, 0, -50), 'Rfore': (-50, 0, 0), 'body': (26, -30, 0)}
+    A['swing_shoulder'] = swing({**w, 'Rarm': (-10, 0, -40), 'Rfore': (-60, 0, 0)}, tk)
+
+    if name in ('pmb10', 'pmb12', 'pmb12mk2'):
+        o = {'y': -low * 2.2, 'z': 10, 'hip': (8, 0, 0), 'spine': (4, 0, 0), 'body': (6, 0, 0), 'head': (-14, 0, 0), 'arms': (-56, 0, -58), 'fores': (-22, 0, 0), 'Lfoot': (-60 * q, 0, 0, 12), 'Rfoot': (66 * q, 0, 10, 12), **tn('coil')}
+        cl = {'ease': 'hit', 'y': -low * 2.8, 'z': -46, 'hip': (14, 0, 0), 'spine': (6, 0, 0), 'body': (10, 0, 0), 'head': (-28, 0, 0), 'arms': (-84, 0, 14), 'fores': (-10, 0, 6)}
+        A['grab'] = K([(0, {}), (.35, o), (.55, cl), (.9, {'arms': (-82, 0, 16)}), (1.5, {**back(o, cl), **tn('rest')})], 1.5, None, ((.05, 'dash'), (.5, 'gashon')))
+        up = {'y': -low * 1.2, 'z': 6, 'hip': (-4, 0, 0), 'spine': (-2, 0, 0), 'body': (-5, 0, 0), 'head': (2, 0, 0), 'arms': (-84, 0, 13), 'fores': (-14, 0, 8), **stance, **tn('coil')}
+        keys = [(0, {**cl, 'ease': 'smooth', **stance, **tn('coil')}), (.35, up)]
+        for t in (.65, 1.15, 1.65): keys += [(t - .12, {'arms': (-82, 0, 9), 'body': (-7, 0, 0)}), (t, {'ease': 'hit', 'arms': (-86, 0, 18), 'body': (1, 0, 0)}), (t + .12, {'arms': (-84, 0, 13), 'body': (-5, 0, 0)})]
+        keys += [(2.0, {'y': -low * 2, 'z': 26, 'hip': (-8, 0, 0), 'body': (-16, 0, 0), 'head': (10, 0, 0), 'arms': (-104, 0, 12), 'fores': (-40, 0, 8)}),
+                 (2.18, {'ease': 'hit', 'y': -low * 2.8, 'z': -44, 'hip': (14, 0, 0), 'body': (18, 0, 0), 'head': (-28, 0, 0), 'arms': (-74, 0, -14), 'fores': (0, 0, 0), **tn('stab')}), (2.4, {'arms': (-70, 0, -18)}),
+                 (3.0, {**back(up, cl), **tn('rest')})]
+        A['hold'] = K(keys, 3.0, None, ((.1, 'mech'), (.65, 'gashon'), (1.15, 'gashon'), (1.65, 'gashon'), (2.15, 'impact1')))
+
+    if name == 'pmb11':
+        W = lambda a, b, p=0: {'left_wing': (0, a, -p), 'right_wing': (0, -a, p), 'left_wing_tip': (0, b, -p), 'right_wing_tip': (0, -b, p)}
+        fly = {'y': 8, 'z': 0, 'hip': (30, 0, 0), 'spine': (8, 0, 0), 'body': (8, 0, 0), 'head': (-44, 0, 0), 'Lfoot': (50, 60, 34), 'Rfoot': (84, 40, 40), 'arms': (30, 0, -34), 'fores': (-24, 0, 0), **W(-8, -6, 10)}
+        keys = [(0, {}), (.42, {**c['crouch'], **W(14, 10)}), (.62, {'ease': 'out', **fly, 'hip': (0, 0, 0)}), (1.25, fly)]
+        for i in range(12): keys.append((1.45 + i * .2, {'body': (8, 0, (2.5, -2.5)[i % 2]), 'y': (12, 4)[i % 2]}))
+        land = {'ease': 'hit', **c['crouch'], 'y': -low * 3.8, 'Lfoot': (-20, 0, 0, 14), 'Rfoot': (20, 0, 0, 14), 'arms': (-20, 0, -40), **W(0, 0)}
+        keys += [(3.95, {**fly, 'hip': (-6, 0, 0)}), (4.35, land), (4.7, {'y': -low * 3.5}), (5.4, {**back(land, fly), **W(0, 0)})]
+        A['skybomb'] = K(keys, 5.4, None, ((.05, 'charge'), (.45, 'jump'), (.5, 'dash'), (1.2, 'dash'), *((1.4 + i * .4, 'grenade') for i in range(6)), (4.3, 'stomp')))
+        bs = {'ease': 'out', 'y': -low * 1.2, 'z': 0, 'hip': (-18, 0, 0), 'spine': (-4, 0, 0), 'body': (-6, 0, 0), 'head': (18, 0, 0), 'arms': (-34, 0, -30), 'fores': (-30, 0, 0), 'Lfoot': (-40 * q, 26, -10, 8), 'Rfoot': (20, 14, 0, 8), **W(-14, -8, 8)}
+        br = {'y': -low * 2.6, 'z': 0, 'hip': (8, 0, 0), 'spine': (0, 0, 0), 'body': (6, 0, 0), 'head': (-12, 0, 0), 'arms': (8, 0, -36), 'fores': (-36, 0, 0), **stance, **W(-10, -8, 14)}
+        A['backstep'] = K([(0, {}), (.16, {'y': -low * 2, 'body': (8, 0, 0)}), (.3, bs), (.62, {'hip': (-18, 0, 0)}), (.8, br), (1.3, {**br, 'body': (3, 0, 0)}), (1.7, {**back(bs, br), **W(0, 0)})], 1.7, None, ((.12, 'dash'), (.3, 'grenade'), (.75, 'onground'), (.87, 'missile'), (1.07, 'missile'), (1.27, 'missile')))
+
+
 def make(name, model):
     """model: unscaled Model. -> animation.json dict"""
-    rig = Rig(model); A, K, c = common(name, rig); attacks(name, A, K, c, rig)
+    rig = Rig(model); A, K, c = common(name, rig); attacks(name, A, K, c, rig); armed(name, A, K, c, rig)
     return {'format_version': '1.8.0', 'animations': {'animation.pmb.' + k: v for k, v in A.items()}}

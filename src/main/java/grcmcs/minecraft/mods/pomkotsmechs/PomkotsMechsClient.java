@@ -277,11 +277,11 @@ public class PomkotsMechsClient {
 		});
 		EntityRenderers.register(PomkotsMechs.BULLET_MACHINE.get(), (context)->{
 			// Rifle renderer uses 1.2F: display this at 65% of the rifle size.
-			return new BulletMachineEntityRenderer(context, 1.2F * 0.65F);
+			return new BulletMachineEntityRenderer(context, 1.2F * 0.32F);
 		});
 		EntityRenderers.register(PomkotsMechs.BULLET_MACHINE_LARGE.get(), (context)->{
 			// Gatling round: display at 80% of the rifle size.
-			return new BulletMachineEntityRenderer(context, 1.2F * 0.8F);
+			return new BulletMachineEntityRenderer(context, 1.2F * 0.38F);
 		});
 		EntityRenderers.register(PomkotsMechs.BULLET_GRENADE.get(), (context)->{
 			return new BulletGrenadeEntityRenderer(context);

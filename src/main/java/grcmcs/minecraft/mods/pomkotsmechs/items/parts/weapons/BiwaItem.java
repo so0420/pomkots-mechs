@@ -88,7 +88,7 @@ public class BiwaItem extends BasePartsItem.WeaponShoulder{
     }
 
     @Override
-    public BiwaItemRenderer newRenderer() {
+    public Object newRenderer() {
         return new BiwaItemRenderer();
     }
 

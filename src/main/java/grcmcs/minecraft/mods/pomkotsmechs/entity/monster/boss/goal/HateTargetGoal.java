@@ -42,7 +42,8 @@ public class HateTargetGoal extends Goal {
         updateHateValues();
         LivingEntity newTarget = selectHighestHateTarget();
 
-        if (newTarget != currentTarget) {
+        // also when only the mob lost it: Mob drops targets it may not attack, and would otherwise never get this one back
+        if (newTarget != currentTarget || newTarget != mob.getTarget()) {
             currentTarget = newTarget;
             mob.setTarget(currentTarget);
         }
@@ -57,7 +58,8 @@ public class HateTargetGoal extends Goal {
             updateHateValues();
 
             LivingEntity newTarget = selectHighestHateTarget();
-            if (newTarget != currentTarget) {
+            // also when only the mob lost it: Mob drops targets it may not attack, and would otherwise never get this one back
+            if (newTarget != currentTarget || newTarget != mob.getTarget()) {
                 currentTarget = newTarget;
                 mob.setTarget(currentTarget);
             }
@@ -125,7 +127,7 @@ public class HateTargetGoal extends Goal {
      * 有効なターゲットかどうかを確認
      */
     private boolean isValidTarget(LivingEntity entity) {
-        if (entity == null || !entity.isAlive()) return false;
+        if (entity == null || !entity.isAlive() || entity.isSpectator()) return false;
 
         // 自分自身は対象外
         if (mob.isSelf(entity)) return false;

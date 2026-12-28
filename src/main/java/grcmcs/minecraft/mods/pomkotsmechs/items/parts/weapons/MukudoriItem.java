@@ -18,7 +18,7 @@ public class MukudoriItem extends BasePartsItem.WeaponShoulder {
     }
 
     @Override
-    public MukudoriItemRenderer newRenderer() {
+    public Object newRenderer() {
         return new MukudoriItemRenderer();
     }
 

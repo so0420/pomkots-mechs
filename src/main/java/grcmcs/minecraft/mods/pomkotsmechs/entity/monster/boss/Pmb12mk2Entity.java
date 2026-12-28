@@ -55,13 +55,18 @@ public class Pmb12mk2Entity extends Pmb12BaseEntity {
     }
 
     private void stab(int tick, LivingEntity target) {
+        if (tick < 28) {
+            closeIn(target, 10);
+        }
         if (tick >= 11 && tick <= 31 && (tick - 11) % 4 == 0) {
             strike(9, 13, 0.4F, 2, 0.4);
         }
     }
 
     private void slam(int tick, LivingEntity target) {
-        if (tick == 17) {
+        if (tick < 15) {
+            closeIn(target, 9);
+        } else if (tick == 17) {
             strike(9, 18, 1.2F, 8, 2.5);
         }
     }

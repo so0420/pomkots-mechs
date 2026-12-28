@@ -96,6 +96,11 @@ public class PomkotsGlowingGeoLayer<T extends GeoAnimatable, O, R extends GeoRen
         if (renderState instanceof EntityRenderState entityState && (entityState.isInvisible || entityState.appearsGlowing())) {
             return super.getRenderType(renderState);
         }
+        return emissive(glow);
+    }
+
+    /** Full-bright render type for a texture that holds only the lights. */
+    protected static RenderType emissive(Identifier glow) {
         return RENDER_TYPES.computeIfAbsent(glow, texture -> RenderType.create("pomkotsmechs_glowing_layer",
                 RenderSetup.builder(GLOW_PIPELINE).withTexture("Sampler0", texture).sortOnUpload().createRenderSetup()));
     }

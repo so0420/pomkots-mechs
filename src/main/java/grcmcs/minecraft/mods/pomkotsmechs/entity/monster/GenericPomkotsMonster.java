@@ -312,7 +312,14 @@ public abstract class GenericPomkotsMonster extends Monster implements grcmcs.mi
             ExplosionEntity e = new ExplosionEntity(PomkotsMechs.EXPLOSION.get(), level);
             e.setPos(this.position());
             level.addFreshEntity(e);
+            this.playDestroyedSound(3F, 1F);
         }
+    }
+
+    /** Metal coming apart; goes with the explosion of a destroyed machine. */
+    protected void playDestroyedSound(float volume, float pitch) {
+        this.level().playSound(null, this.getX(), this.getY(), this.getZ(), PomkotsMechs.SE_MECH_DESTROY.get(),
+                this.getSoundSource(), volume, pitch * (0.94F + this.random.nextFloat() * 0.12F));
     }
 
     @Override

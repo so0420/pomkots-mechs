@@ -10,23 +10,47 @@ import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.GenericPomkotsMonster;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.goal.BossAerialDiveGoal2;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.goal.BossDashAttackDrillGoal;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.goal.BossDashGoal;
+import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.goal.BossPositioningGoal;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.goal.SimpleBossAttackGoal;
-import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.goal.SimpleBossWalkGoal;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.ExplosionEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom.BulletGrenadeEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom.BulletGrenadeLargeEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom.MissileGenericEntity;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.projectile.custom.ReusableLaserEmitter;
+import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.PomkotsVehicleBase;
 import grcmcs.minecraft.mods.pomkotsmechs.geo.PomkotsAnimationController;
+import grcmcs.minecraft.mods.pomkotsmechs.items.parts.BasePartsItem;
 import grcmcs.minecraft.mods.pomkotsmechs.util.Utils;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
 
 /**
  * Shared behaviour of the walking PMB09-PMB12 machines: the common animation set (scripts/mechgen/anims.py), movement
@@ -34,6 +58,22 @@ import net.minecraft.world.phys.Vec3;
  */
 public abstract class HumanoidBossEntity extends BaseBossEntity {
     private static final int DEATH_TICKS = 60;
+    private static final double LUNGE_SPEED = 1.2;
+    /** Share of the maximum health that has to be dealt during a hold to break it. */
+    private static final float GRAB_BREAK_SHARE = 0.03F;
+
+    private static final EntityDataAccessor<Integer> HELD =
+            SynchedEntityData.defineId(HumanoidBossEntity.class, EntityDataSerializers.INT);
+    private static final List<EntityDataAccessor<ItemStack>> WEAPONS = List.of(weaponSlot(), weaponSlot(), weaponSlot(), weaponSlot());
+    private static final String[] WEAPON_NBT = {PomkotsMechs.nbtName("RightHandWeapon"), PomkotsMechs.nbtName("LeftHandWeapon"),
+            PomkotsMechs.nbtName("RightShoulderWeapon"), PomkotsMechs.nbtName("LeftShoulderWeapon")};
+
+    private static EntityDataAccessor<ItemStack> weaponSlot() {
+        return SynchedEntityData.defineId(HumanoidBossEntity.class, EntityDataSerializers.ITEM_STACK);
+    }
+
+    private final Map<String, int[]> replacedAttacks = new HashMap<>();
+    private float heldDamage;
 
     protected static final int[] FROM_PHASE_2 = {AI_MODE_BATTLE_PHASE_2, AI_MODE_BATTLE_PHASE_3, AI_MODE_BATTLE_PHASE_4};
     protected static final int[] FROM_PHASE_3 = {AI_MODE_BATTLE_PHASE_3, AI_MODE_BATTLE_PHASE_4};
@@ -74,15 +114,23 @@ public abstract class HumanoidBossEntity extends BaseBossEntity {
         actionController.registerAction("onsmalldown", new BossActionController.BossAction(20, 15, action -> { }));
 
         double speed = getMechData().speed;
-        this.registerActionGoal(new SimpleBossWalkGoal(this, getMechData().speed, 10), AI_MODE_ALL, 10);
+        double[] range = preferredRange();
+        this.registerActionGoal(new BossPositioningGoal(this, speed, range[0], range[1]), AI_MODE_ALL, 10);
         this.registerActionGoal(new BossAerialDiveGoal2(this, 10, 3, 3, 3, 20, 100), AI_MODE_ALL, 10);
         this.registerActionGoal(new BossDashGoal(this, speed * 4, 15.0, 40, 20, 30, 0.3) {
+            /** Machines that fight at range only dash to catch up. */
+            @Override
+            public boolean canUseInternal() {
+                return super.canUseInternal() && (range[0] <= 0 || distanceToTarget() > range[1]);
+            }
+
             @Override
             protected void followUp(int dashTimer) {
                 actionController.getAction(dashFollowUp()).tryAction();
             }
         }, AI_MODE_ALL, 15);
         this.registerAttacks();
+        this.registerWeaponAttacks();
         this.setNoGravity(false);
     }
 
@@ -91,6 +139,21 @@ public abstract class HumanoidBossEntity extends BaseBossEntity {
 
     /** Name of the close-range attack that ends a dash. */
     protected abstract String dashFollowUp();
+
+    /** Distance band {near, far} the machine tries to fight in. Called from the constructor. */
+    protected double[] preferredRange() {
+        return new double[]{0, 12};
+    }
+
+    /** Height of the raised arms in blocks. */
+    protected double armHeight() {
+        return 10.3;
+    }
+
+    protected double distanceToTarget() {
+        LivingEntity target = this.getTarget();
+        return target == null ? Double.MAX_VALUE : this.distanceTo(target);
+    }
 
     // Attack set-up ================================================================================================
 
@@ -102,6 +165,12 @@ public abstract class HumanoidBossEntity extends BaseBossEntity {
 
     protected void attack(String name, int cool, int ticks, int repeat, int[] phases, float minDistance,
                           float maxDistance, int weight, boolean keepAiming, Attack attack) {
+        attack(name, cool, ticks, repeat, phases, minDistance, maxDistance, weight, keepAiming,
+                () -> !isReplacedByWeapon(name), attack);
+    }
+
+    private void attack(String name, int cool, int ticks, int repeat, int[] phases, float minDistance, float maxDistance,
+                        int weight, boolean keepAiming, BooleanSupplier available, Attack attack) {
         trigger.triggerableAnim(name, repeat > 1 ? RawAnimation.begin().thenPlayXTimes(id(name), repeat) : play(name));
         var action = new BossActionController.BossAction(cool, ticks, current -> {
             LivingEntity target = this.getTarget();
@@ -114,8 +183,12 @@ public abstract class HumanoidBossEntity extends BaseBossEntity {
             attack.tick(current.currentActionTick, target);
         });
         actionController.registerAction(name, action);
-        this.registerActionGoal(new SimpleBossAttackGoal(action, this, keepAiming, repeat, keepAiming),
-                phases, minDistance, maxDistance, weight);
+        this.registerActionGoal(new SimpleBossAttackGoal(action, this, keepAiming, repeat, keepAiming) {
+                    @Override
+                    public boolean canUseInternal() {
+                        return super.canUseInternal() && available.getAsBoolean();
+                    }
+                }, phases, minDistance, maxDistance, weight);
     }
 
     /** An animated action that is started by code instead of a goal. */
@@ -138,7 +211,7 @@ public abstract class HumanoidBossEntity extends BaseBossEntity {
             @Override
             public boolean canContinueToUse() {
                 Vec3 toTarget = target == null ? Vec3.ZERO : target.position().subtract(mob.position());
-                boolean overshot = toTarget.horizontalDistance() > 25
+                boolean overshot = toTarget.horizontalDistance() > 9
                         && toTarget.dot(Vec3.directionFromRotation(0, mob.getYRot())) < 0;
                 return super.canContinueToUse() && !overshot;
             }
@@ -166,9 +239,283 @@ public abstract class HumanoidBossEntity extends BaseBossEntity {
     /** Blow that hits everything around a point in front of the machine. */
     protected void strike(double forward, double radius, float damageRate, double knockback, double lift) {
         Vec3 centre = local(0, 0, forward);
-        Utils.doCircleAoeDamageAndKnockback(this.level(), this, centre, radius,
-                getMechData().meleeDamage * damageRate, knockback, lift);
+        AABB area = new AABB(centre, centre).inflate(radius, 0, radius).expandTowards(0, 15, 0).expandTowards(0, -4, 0);
+        for (LivingEntity victim : this.level().getEntitiesOfClass(LivingEntity.class, area, this::isStrikeTarget)) {
+            double reach = radius + victim.getBbWidth() * 0.5;
+            if (victim.position().subtract(centre).horizontalDistanceSqr() > reach * reach) {
+                continue;
+            }
+            victim.hurt(this.damageSources().mobAttack(this), getMechData().meleeDamage * damageRate);
+            // made for machines: someone on foot would be thrown out of sight
+            double force = victim instanceof PomkotsVehicleBase ? 1 : 0.4;
+            victim.setDeltaMovement(victim.getDeltaMovement()
+                    .add(Utils.computeRadialKnockback(centre, victim, radius, knockback * force, lift * force)));
+            victim.needsSync = true;
+        }
         dust(centre, radius);
+    }
+
+    /** Not the machine itself, and not a pilot: the blow lands on the mech around them. */
+    boolean isStrikeTarget(LivingEntity entity) {
+        return entity != this && entity.isAlive() && !(entity instanceof BossHitBoxEntity)
+                && !Utils.isRidingPomkotsVehicle(entity);
+    }
+
+    /** Lunges at the target during the wind-up of a blow, so that a step aside is not enough to get away. */
+    protected void closeIn(LivingEntity target, double reach) {
+        this.rotateToTarget(target);
+        Vec3 toTarget = target.position().subtract(this.position()).multiply(1, 0, 1);
+        double distance = toTarget.length();
+        if (distance > reach) {
+            Vec3 step = toTarget.scale(Math.min(distance - reach, LUNGE_SPEED) / distance);
+            this.setDeltaMovement(step.x, this.getDeltaMovement().y, step.z);
+        }
+    }
+
+    // Grab =========================================================================================================
+
+    /** Reaches out, holds whoever is caught in front of its chest, crushes them and throws them away. */
+    protected void grabAttack(int[] phases, int weight) {
+        attack("grab", 160, 30, phases, 0, 26, weight, false, this::reachOut);
+        scriptedAction("hold", 60, this::crush);
+    }
+
+    private void reachOut(int tick, LivingEntity target) {
+        if (tick < 16) {
+            closeIn(target, 5);
+        }
+        if (tick < 11 || tick > 18) {
+            return;
+        }
+        Entity caught = target;
+        if (target.getVehicle() != null) {
+            if (target.getRootVehicle() instanceof PomkotsVehicleBase mech) {
+                caught = mech;
+            } else {
+                target.stopRiding();
+            }
+        }
+        Vec3 offset = caught.position().subtract(this.position());
+        if (offset.horizontalDistance() < 8 + caught.getBbWidth() * 0.5 && offset.y > -5 && offset.y < 14) {
+            heldDamage = 0;
+            this.entityData.set(HELD, caught.getId());
+            this.actionController.getAction("grab").stopAction();
+            this.actionController.getAction("hold").startAction();
+            this.level().playSound(null, caught.blockPosition(), PomkotsMechs.SE_GASHAN.get(), SoundSource.HOSTILE, 3F, 0.7F);
+        }
+    }
+
+    private void crush(int tick, LivingEntity target) {
+        if (!(getHeld() instanceof LivingEntity held)) {
+            return;
+        }
+        if (tick == 14 || tick == 24 || tick == 34) {
+            crushDamage(held, 0.25F);
+        } else if (tick == 44) {
+            crushDamage(held, 0.6F);
+            release();
+            held.setDeltaMovement(Vec3.directionFromRotation(0, this.getYRot()).scale(2.2).add(0, 0.7, 0));
+            held.needsSync = true;
+            if (held instanceof ServerPlayer player) {
+                player.connection.send(new ClientboundSetEntityMotionPacket(player));
+            }
+        }
+    }
+
+    private void crushDamage(LivingEntity held, float rate) {
+        held.damageCooldownTime = 0;
+        held.hurt(this.damageSources().mobAttack(this), getMechData().meleeDamage * rate);
+        ((ServerLevel) this.level()).sendParticles(ParticleTypes.ELECTRIC_SPARK, held.getX(),
+                held.getY() + held.getBbHeight() * 0.5, held.getZ(), 40, 1.2, 1.2, 1.2, 0.6);
+        this.level().playSound(null, held.blockPosition(), PomkotsMechs.SE_IMPACT_2.get(), SoundSource.HOSTILE, 2F, 0.8F);
+    }
+
+    private @Nullable Entity getHeld() {
+        int id = this.entityData.get(HELD);
+        return id < 0 ? null : this.level().getEntity(id);
+    }
+
+    private void release() {
+        this.entityData.set(HELD, -1);
+    }
+
+    /**
+     * Keeps the victim in the hands. Mechs are moved by the server; a player on foot moves on their own client, which
+     * therefore runs the same code from the synchronized id.
+     */
+    private void carryHeld() {
+        if (this.entityData.get(HELD) < 0) {
+            return;
+        }
+        Entity held = getHeld();
+        if (this.level().isClientSide()) {
+            if (held == null || !held.isLocalInstanceAuthoritative()) {
+                return;
+            }
+        } else if (held == null || !held.isAlive() || held.isSpectator() || !this.isAlive()
+                || !this.actionController.getAction("hold").isInAction()) {
+            release();
+            return;
+        }
+        Vec3 grip = local(0, armHeight() - held.getBbHeight() * 0.5, 4.2 + held.getBbWidth() * 0.5);
+        Vec3 step = grip.subtract(held.position());
+        held.setPos(held.position().add(step.length() > 3 ? step.normalize().scale(3) : step));
+        held.setDeltaMovement(Vec3.ZERO);
+        held.resetFallDistance();
+        if (held instanceof PomkotsVehicleBase mech) {
+            mech.holdStill();
+        }
+    }
+
+    /** Enough damage makes the machine let go and stagger. */
+    @Override
+    protected void actuallyHurt(ServerLevel level, DamageSource source, float amount) {
+        float before = this.getHealth();
+        super.actuallyHurt(level, source, amount);
+        if (this.entityData.get(HELD) >= 0 && this.isAlive()) {
+            heldDamage += before - this.getHealth();
+            if (heldDamage >= this.getMaxHealth() * GRAB_BREAK_SHARE) {
+                release();
+                this.onSmallDown();
+            }
+        }
+    }
+
+    // Mounted mech weapons =========================================================================================
+
+    /** The given attack belongs to these mounts and makes way when one of them carries a mech weapon. */
+    protected void replacedBy(String attack, int... slots) {
+        replacedAttacks.put(attack, slots);
+    }
+
+    private boolean isReplacedByWeapon(String attack) {
+        int[] slots = replacedAttacks.get(attack);
+        if (slots != null) {
+            for (int slot : slots) {
+                if (!getWeapon(slot).isEmpty()) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    public ItemStack getWeapon(int slot) {
+        return this.entityData.get(WEAPONS.get(slot));
+    }
+
+    public void setWeapon(int slot, ItemStack stack) {
+        this.entityData.set(WEAPONS.get(slot), stack.copyWithCount(stack.isEmpty() ? 0 : 1));
+    }
+
+    private void registerWeaponAttacks() {
+        String[] ranged = {"aim_right", "aim_left", "shoulder_right", "shoulder_left"};
+        for (int i = 0; i < BossArmament.SLOTS; i++) {
+            int slot = i;
+            attack(ranged[slot], 50, BossArmament.FIRE_TICKS, 1, AI_MODE_ALL, 0, -1, 30, true,
+                    () -> canFire(slot), (tick, target) -> fireWeapon(slot, tick, target));
+            if (slot < BossArmament.RIGHT_SHOULDER) {
+                attack(slot == BossArmament.RIGHT_HAND ? "swing_right" : "swing_left", 40, 30, 1, AI_MODE_ALL, 0, 22, 35,
+                        false, () -> isMelee(slot), this::swing);
+            }
+        }
+        // shoulder blades are swung by leaning into the target
+        attack("swing_shoulder", 60, 30, 1, AI_MODE_ALL, 0, 22, 25, false,
+                () -> isMelee(BossArmament.RIGHT_SHOULDER) || isMelee(BossArmament.LEFT_SHOULDER), this::swing);
+        attack("volley", 160, BossArmament.FIRE_TICKS, 1, FROM_PHASE_2, 0, -1, 45, true,
+                () -> firingSlots() >= 2, (tick, target) -> {
+                    for (int slot = 0; slot < BossArmament.SLOTS; slot++) {
+                        if (canFire(slot)) {
+                            fireWeapon(slot, tick, target);
+                        }
+                    }
+                });
+    }
+
+    private boolean isMelee(int slot) {
+        return BossArmament.kindOf(getWeapon(slot)) == BossArmament.Kind.MELEE;
+    }
+
+    private boolean canFire(int slot) {
+        BossArmament.Kind kind = BossArmament.kindOf(getWeapon(slot));
+        return kind != null && kind != BossArmament.Kind.MELEE && kind.reaches(distanceToTarget());
+    }
+
+    private int firingSlots() {
+        int count = 0;
+        for (int slot = 0; slot < BossArmament.SLOTS; slot++) {
+            count += canFire(slot) ? 1 : 0;
+        }
+        return count;
+    }
+
+    private void fireWeapon(int slot, int tick, LivingEntity target) {
+        BossArmament.Kind kind = BossArmament.kindOf(getWeapon(slot));
+        if (kind != null) {
+            BossArmament.fire(this, slot, kind, tick, target);
+        }
+    }
+
+    private void swing(int tick, LivingEntity target) {
+        if (tick < 12) {
+            closeIn(target, 7);
+        } else if (tick == 12) {
+            strike(9, 13, 1.2F, 7, 1.5);
+        }
+    }
+
+    /** Creative players hang a weapon on the boss by using it on the boss; sneaking picks the other side or, empty-handed, strips it. */
+    @Override
+    public InteractionResult mobInteract(Player player, InteractionHand hand) {
+        ItemStack used = player.getItemInHand(hand);
+        boolean weapon = used.getItem() instanceof BasePartsItem.Weapon;
+        if (hand != InteractionHand.MAIN_HAND || !player.hasInfiniteMaterials()
+                || !weapon && !(used.isEmpty() && player.isSecondaryUseActive())) {
+            return super.mobInteract(player, hand);
+        }
+        if (this.level().isClientSide()) {
+            return InteractionResult.SUCCESS;
+        }
+        if (weapon) {
+            int first = BossArmament.isShoulderWeapon(used) ? BossArmament.RIGHT_SHOULDER : BossArmament.RIGHT_HAND;
+            boolean second = player.isSecondaryUseActive() || !getWeapon(first).isEmpty() && getWeapon(first + 1).isEmpty();
+            int slot = first + (second ? 1 : 0);
+            setWeapon(slot, used);
+            player.sendSystemMessage(Component.translatable("message.pomkotsmechs.boss_weapon.mounted", used.getHoverName(),
+                    Component.translatable("message.pomkotsmechs.boss_weapon.slot" + slot)));
+        } else {
+            for (int slot = 0; slot < BossArmament.SLOTS; slot++) {
+                setWeapon(slot, ItemStack.EMPTY);
+            }
+            player.sendSystemMessage(Component.translatable("message.pomkotsmechs.boss_weapon.removed"));
+        }
+        this.level().playSound(null, this.blockPosition(), PomkotsMechs.SE_GASHAN.get(), SoundSource.HOSTILE, 2F, 1F);
+        return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        WEAPONS.forEach(slot -> builder.define(slot, ItemStack.EMPTY));
+        builder.define(HELD, -1);
+    }
+
+    @Override
+    public void addAdditionalSaveData(ValueOutput compound) {
+        super.addAdditionalSaveData(compound);
+        for (int slot = 0; slot < BossArmament.SLOTS; slot++) {
+            if (!getWeapon(slot).isEmpty()) {
+                compound.store(WEAPON_NBT[slot], ItemStack.CODEC, getWeapon(slot));
+            }
+        }
+    }
+
+    @Override
+    public void readAdditionalSaveData(ValueInput compound) {
+        super.readAdditionalSaveData(compound);
+        for (int slot = 0; slot < BossArmament.SLOTS; slot++) {
+            setWeapon(slot, compound.read(WEAPON_NBT[slot], ItemStack.CODEC).orElse(ItemStack.EMPTY));
+        }
     }
 
     protected void dust(Vec3 centre, double radius) {
@@ -257,6 +604,7 @@ public abstract class HumanoidBossEntity extends BaseBossEntity {
             this.registerAdditionalHitBox(new BossHitBoxEntity(PomkotsMechs.HITBOX_PMB03.get(), this.level(), this));
         }
         super.tick();
+        this.carryHeld();
     }
 
     /** Kneels and burns for three seconds before it blows up. */
@@ -285,6 +633,7 @@ public abstract class HumanoidBossEntity extends BaseBossEntity {
         ExplosionEntity explosion = new ExplosionEntity(PomkotsMechs.EXPLOSION.get(), level);
         explosion.setPos(this.position());
         level.addFreshEntity(explosion);
+        this.playDestroyedSound(5F, 0.8F);
     }
 
     // Animation ====================================================================================================

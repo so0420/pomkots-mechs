@@ -18,7 +18,6 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
@@ -48,13 +47,6 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     // =========================================================
 
     private static final Identifier TEXTURE_BG_1 = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/background_hangar.png");
-    private static final Identifier TEXTURE_BG_2 = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/background_gradient.png");
-
-    private static final Identifier TEXTURE_PANEL_INV_MECH = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/inventory_cargo.png");
-    private static final Identifier TEXTURE_PANEL_INV_PLAYER = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/inventory_player.png");
-    private static final Identifier TEXTURE_PANEL_SPEC = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/stats_panel.png");
-    private static final Identifier TEXTURE_PANEL_CIRCUIT = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/inventory_circuits.png");
-
     private static final Identifier TEXTURE_ICON_AMMO = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/icon_ammo.png");
     private static final Identifier TEXTURE_ICON_FUEL = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/icon_fuel.png");
     private static final Identifier TEXTURE_ICON_REPAIR = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/icon_repair.png");
@@ -83,15 +75,6 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
         return Component.translatable(LANG + key).getString();
     }
 
-    private static final Identifier TEXTURE_BUTTON = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/button_normal.png");
-
-    private static final Identifier TEXTURE_WINDOW_TITLE = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/window_name.png");
-
-    private static final Identifier TEXTURE_ROAD_CROSSHAIR = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/road/crosshair.png");
-    private static final Identifier TEXTURE_ROAD_PART_INDICATOR_01 = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/road/part_indicator_01.png");
-    private static final Identifier TEXTURE_ROAD_PART_INDICATOR_02 = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/road/part_indicator_02.png");
-    private static final Identifier TEXTURE_ROAD_STAT_PANEL_SMALL = Identifier.fromNamespaceAndPath(PomkotsMechs.MODID, "textures/gui/mechworkbench/road/stats_panel_small.png");
-
     // =========================================================
     // Component Settings
     // =========================================================
@@ -99,41 +82,40 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     private static final int GUI_WIDTH = 480;
     private static final int GUI_HEIGHT = 270;
 
-    private int panelX = 0;
-    private int panelY = 0;
+    private static final int BODY_TOP = MechWorkbenchMenu.BODY_TOP;
+    private static final int BODY_BOTTOM = MechWorkbenchMenu.BODY_BOTTOM;
+    private static final int GAP = MechWorkbenchMenu.GAP;
+    private static final int HEADER = MechWorkbenchMenu.HEADER;
+    private static final int LEFT_X = MechWorkbenchMenu.LEFT_X;
+    private static final int LEFT_W = MechWorkbenchMenu.LEFT_W;
+    private static final int MID_X = MechWorkbenchMenu.MID_X;
+    private static final int MID_W = MechWorkbenchMenu.MID_W;
+    private static final int RIGHT_X = MechWorkbenchMenu.RIGHT_X;
+    private static final int RIGHT_W = MechWorkbenchMenu.RIGHT_W;
 
-    private int panelWidth = 108;
-    private int panelHeight = 160;
+    private static final int TOP_BAR_Y = 7;
+    private static final int TOP_BAR_H = 16;
+    private static final int HALF_BUTTON_W = (RIGHT_W - GAP) / 2;
+    private static final int BUTTON_H = 20;
 
+    private static final int CIRCUIT_BUTTON_H = 16;
+    private static final int SPEC_ROW_H = 10;
+    private static final int SPECS_H = HEADER + 3 + 6 * SPEC_ROW_H + 3 + CIRCUIT_BUTTON_H + 3;
+    private static final int SPECS_Y = BODY_BOTTOM - SPECS_H;
+    /** The mech preview, and the circuits in its place, take what the specs leave of the middle column. */
+    private static final int VIEW_H = SPECS_Y - GAP - BODY_TOP;
 
-
-
-
-    private int cargoX = 0;
-    private int cargoY = 0;
-    private int cargoWidth = 164;
-    private int cargoHeight = 90;
-
-    private int playerInvX = 0;
-    private int playerInvY = 0;
-    private int playerInvWidth = 164;
-    private int playerInvHeight = 94;
-
-    private int specsX = 0;
-    private int specsY = 0;
-    private int specsWidth = 180;
-    private int specsHeight = 56;
-
-    private int slotSize = 18;
-    private int slotSpacing = 20;
-
-    private static final int BUTTON_WIDTH = 70;
-    private static final int BUTTON_HEIGHT = 14;
-
-    private static final int DROPDOWN_WIDTH = BUTTON_WIDTH;
-    private static final int DROPDOWN_HEIGHT = BUTTON_HEIGHT;
-    private static final int DROPDOWN_OFFSET_X = 400;
-    private static final int DROPDOWN_OFFSET_Y = 15;
+    private static final int PANEL_FILL = 0xE6111920;
+    private static final int PANEL_EDGE = 0xFF3E5468;
+    private static final int HEADER_FILL = 0xFF1D2B38;
+    private static final int TEXT_LABEL = 0xFF9FB4C4;
+    private static final int TEXT_DIM = 0xFF66757F;
+    private static final int TEXT_VALUE = 0xFFFFFFFF;
+    private static final int ACCENT_EQUIP = 0xFFFFD27A;
+    // The cargo and the player inventory are look-alike grids one above the other: their titles differ in colour.
+    private static final int ACCENT_CARGO = 0xFFF0B050;
+    private static final int ACCENT_PLAYER = 0xFF60D0F0;
+    private static final int ACCENT_SPECS = 0xFFB8E0A0;
 
     private float modelYaw = -20f;
     private float modelPitch = -10f;
@@ -143,13 +125,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     private double lastMouseX;
     private double lastMouseY;
 
-    private int modelAreaX = 112;
-    private int modelAreaY = 25;
-
-    private int modelAreaWidth = 200;
-    private int modelAreaHeight = 150;
-
-    private int modelScale = 20;
+    private static final int MODEL_SCALE = 16;
 
     // =========================================================
     // Scroll
@@ -159,10 +135,6 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     // =========================================================
     // Tabs
     // =========================================================
-
-
-
-
 
     // =========================================================
     // Visible Items
@@ -184,7 +156,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     private Button autoSupply;
     private Button textureColorButton;
     private Button circuitButton;
-    private ImageButton blockDestructionButton;
+    private Button blockDestructionButton;
 
     private boolean isDropdownOpen = false;
     private List<String> options = BasePartsItemModel.BASE_COLORS;
@@ -219,174 +191,51 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     protected void init() {
         super.init();
 
-        // =====================================================
-        // INIT POSITIONS
-        // =====================================================
-
-        this.panelX = leftPos + 8;
-        this.panelY = topPos + 50;
-
-        this.cargoX = leftPos + 310;
-        this.cargoY = topPos + 35;
-
-        this.playerInvX = leftPos + 310;
-        this.playerInvY = topPos + 135;
-
-        this.specsX = panelX + panelWidth + 7;
-        this.specsY = panelY + panelHeight + slotSize * 2 + 5 - specsHeight;
-
-        // =====================================================
-        // INIT TEXT FIELDS
-        // =====================================================
-
-        nameField =
-                new EditBox(
-                        font,
-                        panelX + 120,
-                        this.topPos + DROPDOWN_OFFSET_Y,
-                        80,
-                        BUTTON_HEIGHT,
-                        Component.translatable(LANG + "name")
-                );
-
+        int nameW = 84;
+        nameField = new EditBox(font, leftPos + MID_X, topPos + TOP_BAR_Y, nameW, TOP_BAR_H, Component.translatable(LANG + "name"));
         nameField.setMaxLength(32);
-
         addRenderableWidget(nameField);
 
-        // =====================================================
-        // INIT BUTTONS
-        // =====================================================
+        renameButton = addRenderableWidget(new FlatButton(leftPos + MID_X + nameW + GAP, topPos + TOP_BAR_Y, MID_W - nameW - GAP, TOP_BAR_H,
+                Component.translatable(LANG + "rename"),
+                btn -> sendMechName(nameField.getValue())));
 
-        circuitButton = addRenderableWidget(
-                new ImageButton(
-                        specsX + specsWidth - BUTTON_WIDTH - 5,
-                        specsY + 2,
-                        BUTTON_WIDTH,
-                        BUTTON_HEIGHT,
-                        TEXTURE_BUTTON,
-                        0,
-                        0,
-                        BUTTON_WIDTH,
-                        BUTTON_HEIGHT * 4,
-                        Utils.string2Component("{text.pomkotsmechs.gui.mechworkbench.circuit}"),
-                        btn -> {
-                            circuitInvActive = !circuitInvActive;
-                            menu.setActivationForCircuitSlots(circuitInvActive);
-                        }
-                )
-        );
+        generateCardButton = addRenderableWidget(new FlatButton(leftPos + RIGHT_X, topPos + TOP_BAR_Y, HALF_BUTTON_W, TOP_BAR_H,
+                Component.translatable(LANG + "getcard"),
+                btn -> sendMechOperationAction(PomkotsMechs.PACKET_SECURITY_GENCARD)));
 
-        renameButton = addRenderableWidget(
-                new ImageButton(
-                        panelX+ 120 + 80 + 5,
-                        this.topPos + DROPDOWN_OFFSET_Y,
-                        BUTTON_WIDTH,
-                        BUTTON_HEIGHT,
-                        TEXTURE_BUTTON,
-                        0,
-                        0,
-                        BUTTON_WIDTH,
-                        BUTTON_HEIGHT * 4,
-                        Utils.string2Component("{text.pomkotsmechs.gui.mechworkbench.rename}"),
-                        btn -> {
-                            sendMechName(nameField.getValue());
-                        }
-                )
-        );
+        textureColorButton = addRenderableWidget(new FlatButton(leftPos + RIGHT_X + HALF_BUTTON_W + GAP, topPos + TOP_BAR_Y,
+                HALF_BUTTON_W, TOP_BAR_H, Component.literal(selectedOption),
+                btn -> {
+                    isDropdownOpen = !isDropdownOpen;
+                    if (isDropdownOpen) {
+                        syncColorPanelFromMech();
+                    }
+                }));
 
-        generateCardButton = addRenderableWidget(
-                new ImageButton(
-                        playerInvX,
-                        this.topPos + DROPDOWN_OFFSET_Y,
-                        BUTTON_WIDTH,
-                        BUTTON_HEIGHT,
-                        TEXTURE_BUTTON,
-                        0,
-                        0,
-                        BUTTON_WIDTH,
-                        BUTTON_HEIGHT * 4,
-                        Utils.string2Component("{text.pomkotsmechs.gui.mechworkbench.getcard}"),
-                        btn -> {
-                            sendMechOperationAction(PomkotsMechs.PACKET_SECURITY_GENCARD);
-                        }
-                )
-        );
+        circuitButton = addRenderableWidget(new FlatButton(leftPos + MID_X + 4, topPos + BODY_BOTTOM - 4 - CIRCUIT_BUTTON_H,
+                MID_W - 8, CIRCUIT_BUTTON_H, Component.translatable(LANG + "circuit"),
+                btn -> {
+                    circuitInvActive = !circuitInvActive;
+                    menu.setActivationForCircuitSlots(circuitInvActive);
+                }));
 
-        textureColorButton = addRenderableWidget(
-                new ImageButton(
-                        this.leftPos + DROPDOWN_OFFSET_X,
-                        this.topPos + DROPDOWN_OFFSET_Y,
-                        DROPDOWN_WIDTH,
-                        DROPDOWN_HEIGHT,
-                        TEXTURE_BUTTON,
-                        0,
-                        0,
-                        DROPDOWN_WIDTH,
-                        DROPDOWN_HEIGHT * 4,
-                        Component.literal(selectedOption),
-                        btn -> {
-                            isDropdownOpen = !isDropdownOpen;
-                            if (isDropdownOpen) {
-                                syncColorPanelFromMech();
-                            }
-                        }
-                )
-        );
+        int lowerButtonY = BODY_BOTTOM - BUTTON_H;
+        int upperButtonY = lowerButtonY - GAP - BUTTON_H;
 
-        var buttonBottom = panelY + panelHeight + slotSize + 16 + 4;
+        repairMechButton = addRenderableWidget(new FlatButton(leftPos + RIGHT_X, topPos + upperButtonY, HALF_BUTTON_W, BUTTON_H,
+                Component.translatable(LANG + "repair"),
+                btn -> sendMechOperationAction(PomkotsMechs.PACKET_REPAIR_MECH)));
 
-        repairMechButton = addRenderableWidget(
-                new ImageButton(
-                        playerInvX,
-                        buttonBottom - BUTTON_HEIGHT,
-                        BUTTON_WIDTH,
-                        BUTTON_HEIGHT,
-                        TEXTURE_BUTTON,
-                        0,
-                        0,
-                        BUTTON_WIDTH,
-                        BUTTON_HEIGHT * 4,
-                        Utils.string2Component("{text.pomkotsmechs.gui.mechworkbench.repair}"),
-                        btn -> {
-                            sendMechOperationAction(PomkotsMechs.PACKET_REPAIR_MECH);
-                        }
-                )
-        );
+        autoSupply = addRenderableWidget(new FlatButton(leftPos + RIGHT_X + HALF_BUTTON_W + GAP, topPos + upperButtonY, HALF_BUTTON_W, BUTTON_H,
+                Component.translatable(LANG + "autosupply"),
+                btn -> sendMechOperationAction(PomkotsMechs.PACKET_AUTO_SUPPLY)));
 
-        autoSupply = addRenderableWidget(
-                new ImageButton(
-                        playerInvX + 90,
-                        buttonBottom - BUTTON_HEIGHT,
-                        BUTTON_WIDTH,
-                        BUTTON_HEIGHT,
-                        TEXTURE_BUTTON,
-                        0,
-                        0,
-                        BUTTON_WIDTH,
-                        BUTTON_HEIGHT * 4,
-                        Utils.string2Component("{text.pomkotsmechs.gui.mechworkbench.autosupply}"),
-                        btn -> {
-                            sendMechOperationAction(PomkotsMechs.PACKET_AUTO_SUPPLY);
-                        }
-                )
-        );
+        blockDestructionButton = addRenderableWidget(new FlatButton(leftPos + RIGHT_X, topPos + lowerButtonY, RIGHT_W, BUTTON_H,
+                Component.empty(),
+                btn -> sendMechOperationAction(PomkotsMechs.PACKET_TOGGLE_BLOCK_DESTRUCTION)));
 
-        blockDestructionButton = addRenderableWidget(
-                new ImageButton(
-                        playerInvX,
-                        buttonBottom + 3,
-                        90 + BUTTON_WIDTH,
-                        BUTTON_HEIGHT,
-                        TEXTURE_BUTTON,
-                        0,
-                        0,
-                        90 + BUTTON_WIDTH,
-                        BUTTON_HEIGHT * 4,
-                        Component.empty(),
-                        btn -> sendMechOperationAction(PomkotsMechs.PACKET_TOGGLE_BLOCK_DESTRUCTION)
-                )
-        );
-
+        this.circuitInvActive = false;
         this.mech = null;
 
         this.menu.setActivationForCircuitSlots(false);
@@ -411,7 +260,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
         }
 
         if (this.mech != null) {
-            blockDestructionButton.setLabel(Component.translatable(
+            blockDestructionButton.setMessage(Component.translatable(
                     LANG + (this.mech.isBlockDestructionEnabled() ? "blockdestruction.on" : "blockdestruction.off")));
         }
 
@@ -421,12 +270,9 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
             repairMechButton.visible = false;
             textureColorButton.visible = false;
             nameField.active = false;
-            // @TODO ROAD UI
-//            modelAreaX = 10;
-//            modelAreaY = 120;
-//            modelAreaWidth = 200;
-//            modelAreaHeight = 130;
-//            modelScale = 30;
+            nameField.visible = false;
+            autoSupply.setX(leftPos + RIGHT_X);
+            autoSupply.setWidth(RIGHT_W);
         }
 
         // =====================================================
@@ -457,45 +303,13 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
         if (menu.getMode() == MechWorkbenchMenu.MODE_VIEW) {
             title = tr("title.resupply");
 
-            // @TODO ROAD UI
-//            RenderSystem.setShaderTexture(0, TEXTURE_ROAD_CROSSHAIR);
-//            RenderSystem.enableBlend();
-//            guiGraphics.blit(
-//                    TEXTURE_ROAD_CROSSHAIR,
-//                    -15,30,
-//                    GUI_WIDTH / 2,GUI_WIDTH / 2,
-//                    0F,0F,
-//                    640,647,
-//                    640,647
-//            );
-//            RenderSystem.disableBlend();
         } else {
             title = tr("title.assemble");
         }
 
-        guiGraphics.text(
-                font,
-                title,
-                panelX,
-                topPos + 15,
-                0xFFFFFFFF,
-                false
-        );
+        guiGraphics.fill(leftPos + LEFT_X, topPos + TOP_BAR_Y, leftPos + LEFT_X + 2, topPos + TOP_BAR_Y + TOP_BAR_H, ACCENT_EQUIP);
+        GuiText.left(guiGraphics, font, title, leftPos + LEFT_X + 7, topPos + TOP_BAR_Y + 4, LEFT_W - 7, TEXT_VALUE);
 
-//        RenderSystem.setShaderTexture(0, TEXTURE_WINDOW_TITLE);
-//        guiGraphics.blit(
-//                TEXTURE_WINDOW_TITLE,
-//                0,
-//                0,
-//                0,
-//                0,
-//                176,
-//                80,
-//                176,
-//                80
-//        );
-
-        renderCircuitSlotHighlights(guiGraphics);
 
         guiGraphics.pose().popMatrix();
     }
@@ -679,18 +493,9 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
 
         super.extractContents(guiGraphics, mouseX, mouseY, partialTick);
 
-        // @TODO ROAD UI
-//        if (menu.getMode() == MechWorkbenchMenu.MODE_ASSEMBLE) {
-            guiGraphics.pose().pushMatrix();
-
-
-            renderSpecsPanel(guiGraphics);
-
-            guiGraphics.pose().popMatrix();
-
-            // The button sits on the specs panel's title bar, which was just drawn over it.
-            circuitButton.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
-//        }
+        renderSpecsPanel(guiGraphics);
+        // The button sits on the specs panel, which was just drawn over it.
+        circuitButton.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
 
         if (menu.getMode() == MechWorkbenchMenu.MODE_ASSEMBLE) {
             nameField.extractRenderState(
@@ -716,6 +521,8 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
         // Mech 3D Model
         // =====================================================
 
+        // The preview frame goes first: long weapons may reach out of it, and then pass under the other panels.
+        renderPanel(guiGraphics, MID_X, BODY_TOP, MID_W, VIEW_H);
         if (!circuitInvActive) {
             renderMech3DModel(guiGraphics);
         }
@@ -733,6 +540,7 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
         renderPlayerInventoryPanel(guiGraphics);
 
         renderCircuitInventoryPanel(guiGraphics);
+        renderCircuitSlotHighlights(guiGraphics);
 
         guiGraphics.pose().popMatrix();
 
@@ -765,56 +573,60 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     // Render Parts Select Panel
     // =========================================================
 
-
-
     // =========================================================
     // Build Tabs
     // =========================================================
 
-
-
-
-
     // =========================================================
     // Render Parts Select Tabs
     // =========================================================
-
-
-
-
 
     private boolean mouseInRange(int mx, int my, int x1, int y1, int x2, int y2) {
         return mx >= x1 && mx <= x2
                 && my >= y1 && my <= y2;
     }
 
-
-
-
     // =========================================================
     // Scrollbar
     // =========================================================
 
+    /** Panel in GUI coordinates. */
+    private void renderPanel(GuiGraphicsExtractor g, int x, int y, int width, int height) {
+        g.fill(leftPos + x, topPos + y, leftPos + x + width, topPos + y + height, PANEL_FILL);
+        g.outline(leftPos + x, topPos + y, width, height, PANEL_EDGE);
+    }
 
+    /** Title strip of a panel or of a section within one. */
+    private void renderHeader(GuiGraphicsExtractor g, int x, int y, int width, String title, int accent) {
+        int sx = leftPos + x;
+        int sy = topPos + y;
+        g.fill(sx + 1, sy + 1, sx + width - 1, sy + HEADER, HEADER_FILL);
+        g.fill(sx + 1, sy + 1, sx + 3, sy + HEADER, accent);
+        GuiText.left(g, font, title, sx + 7, sy + 2, width - 12, accent);
+    }
 
-
-    // The cargo and the player inventory are two look-alike grids one above the other: each is drawn opaque, with a
-    // frame and a title in its own colour, so they can be told apart at a glance.
-    private static final int ACCENT_CARGO = 0xFFF0B050;
-    private static final int ACCENT_PLAYER = 0xFF60D0F0;
+    private void renderSlotFrame(GuiGraphicsExtractor g, int x, int y, boolean locked) {
+        g.fill(x - 1, y - 1, x + 17, y + 17, locked ? 0xFF2C353D : 0xFF4E6880);
+        g.fill(x, y, x + 16, y + 16, locked ? 0xFF14191E : 0xFF22303D);
+    }
 
     private void renderCargoPanel(GuiGraphicsExtractor guiGraphics) {
-        renderInventoryPanel(guiGraphics, TEXTURE_PANEL_INV_MECH, cargoX, cargoY, cargoWidth, cargoHeight, tr("cargo"), ACCENT_CARGO);
+        renderInventoryPanel(guiGraphics, MechWorkbenchMenu.CARGO_Y, 4 * 18, tr("cargo"), ACCENT_CARGO, 18);
     }
 
     private void renderPlayerInventoryPanel(GuiGraphicsExtractor guiGraphics) {
-        renderInventoryPanel(guiGraphics, TEXTURE_PANEL_INV_PLAYER, playerInvX, playerInvY, playerInvWidth, playerInvHeight, tr("playerinventory"), ACCENT_PLAYER);
+        renderInventoryPanel(guiGraphics, MechWorkbenchMenu.PLAYER_Y, 4 * 18 + 3, tr("playerinventory"), ACCENT_PLAYER, 54);
     }
 
-    private void renderInventoryPanel(GuiGraphicsExtractor guiGraphics, Identifier texture, int x, int y, int width, int height, String title, int accent) {
-        guiGraphics.fill(x - 1, y - 1, x + width + 1, y + height + 1, accent);
-        renderBgTexture(texture, x, y, width, height, 1.0F, guiGraphics);
-        guiGraphics.text(font, title, x + 18, y + 4, accent);
+    /** Panel around the 36 slots from the given one on; slotsY is where the slot frames start. */
+    private void renderInventoryPanel(GuiGraphicsExtractor g, int slotsY, int slotsHeight, String title, int accent, int firstSlot) {
+        int y = slotsY - 3 - HEADER;
+        renderPanel(g, RIGHT_X, y, RIGHT_W, HEADER + 3 + slotsHeight + 3);
+        renderHeader(g, RIGHT_X, y, RIGHT_W, title, accent);
+        for (int i = firstSlot; i < firstSlot + 36; i++) {
+            Slot slot = menu.getSlot(i);
+            renderSlotFrame(g, leftPos + slot.x, topPos + slot.y, false);
+        }
     }
 
     // =========================================================
@@ -822,21 +634,14 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     // =========================================================
 
     /**
-     * The left panel: one labelled slot per mech part, weapon mount (with its magazine next to it), extension, fuel
-     * and repair kit. Items are put in and taken out like in any container; the slots themselves are the menu's.
+     * The left panel: one labelled slot per mech part, weapon mount (with its magazine next to it and the weapon's
+     * name), extension, fuel and repair kit. The slots themselves are the menu's.
      */
     private void renderEquipPanel(GuiGraphicsExtractor guiGraphics) {
-        int x0 = leftPos + MechWorkbenchMenu.EQUIP_X - 3;
-        int x1 = x0 + MechWorkbenchMenu.EQUIP_COL_WIDTH * 2 + 5;
-        int y0 = topPos + MechWorkbenchMenu.EQUIP_PARTS_Y - 23;
-        int y1 = topPos + MechWorkbenchMenu.EQUIP_SUPPLY_Y + 20;
-
-        guiGraphics.fill(x0, y0, x1, y1, 0xD810161C);
-        guiGraphics.outline(x0, y0, x1 - x0, y1 - y0, 0xFF5A7890);
-
-        renderEquipHeader(guiGraphics, x0, x1, topPos + MechWorkbenchMenu.EQUIP_PARTS_Y - 20, tr("parts"));
-        renderEquipHeader(guiGraphics, x0, x1, topPos + MechWorkbenchMenu.EQUIP_WEAPONS_Y - 20, tr("weapons"));
-        renderEquipHeader(guiGraphics, x0, x1, topPos + MechWorkbenchMenu.EQUIP_SUPPLY_Y - 20, tr("supply"));
+        renderPanel(guiGraphics, LEFT_X, BODY_TOP, LEFT_W, BODY_BOTTOM - BODY_TOP);
+        renderHeader(guiGraphics, LEFT_X, MechWorkbenchMenu.EQUIP_PARTS_Y - HEADER - 3, LEFT_W, tr("parts"), ACCENT_EQUIP);
+        renderHeader(guiGraphics, LEFT_X, MechWorkbenchMenu.EQUIP_WEAPONS_Y - HEADER - 3, LEFT_W, tr("weapons"), ACCENT_EQUIP);
+        renderHeader(guiGraphics, LEFT_X, MechWorkbenchMenu.EQUIP_SUPPLY_Y - HEADER - 3, LEFT_W, tr("supply"), ACCENT_EQUIP);
 
         ItemStack carried = menu.getCarried();
 
@@ -846,139 +651,78 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
             int y = topPos + slot.y;
             boolean locked = slot instanceof MechWorkbenchMenu.MechEquipSlot equipSlot && !equipSlot.isModifiable();
 
-            guiGraphics.fill(x - 1, y - 1, x + 17, y + 17, locked ? 0xFF3C444C : 0xFF7896AE);
-            guiGraphics.fill(x, y, x + 16, y + 16, locked ? 0xFF181C20 : 0xFF2E4254);
-
+            renderSlotFrame(guiGraphics, x, y, locked);
             if (!slot.hasItem()) {
                 renderBgTexture(EQUIP_SLOT_ICONS[i], x, y, 16, 16, 0.7F, guiGraphics);
             }
-
             if (!carried.isEmpty() && slot.mayPlace(carried)) {
                 renderSlotHighlight(guiGraphics, x, y);
             }
 
-            // A magazine slot shares the label of the weapon it sits next to.
-            if (!MechWorkbenchMenu.isMagazineSlot(i)) {
-                guiGraphics.text(font, tr("slot." + EQUIP_SLOT_NAMES[i]), x - 1, y - 11, locked ? 0xFF8A949C : 0xFFD0E2F0, false);
+            String label = tr("slot." + EQUIP_SLOT_NAMES[i]);
+            if (MechWorkbenchMenu.isWeaponSlot(i)) {
+                int textX = x + 38;
+                int room = leftPos + LEFT_X + LEFT_W - 4 - textX;
+                GuiText.left(guiGraphics, font, label, textX, y, room, TEXT_LABEL);
+                GuiText.left(guiGraphics, font, slot.hasItem() ? shortName(slot.getItem()) : "-", textX, y + 9, room,
+                        slot.hasItem() ? TEXT_VALUE : TEXT_DIM);
+            } else if (!MechWorkbenchMenu.isMagazineSlot(i)) {
+                // A magazine slot shares the row of the weapon it sits next to.
+                GuiText.left(guiGraphics, font, label, x + 20, y + 4, MechWorkbenchMenu.EQUIP_COL_WIDTH - 23,
+                        slot.hasItem() ? TEXT_VALUE : TEXT_LABEL);
             }
         }
     }
 
-    private void renderEquipHeader(GuiGraphicsExtractor guiGraphics, int x0, int x1, int y, String title) {
-        guiGraphics.text(font, title, x0 + 3, y, 0xFFFFD27A, false);
-        guiGraphics.fill(x0 + 6 + font.width(title), y + 3, x1 - 3, y + 4, 0xFF5A7890);
+    /** Item name without the "(shoulder weapon)" kind of remark, which the slot already tells. */
+    private static String shortName(ItemStack stack) {
+        String name = stack.getHoverName().getString();
+        int remark = Math.max(name.indexOf(" ("), name.indexOf("（"));
+        return remark > 0 ? name.substring(0, remark) : name;
     }
 
     private void renderCircuitInventoryPanel(GuiGraphicsExtractor guiGraphics) {
-        if (circuitInvActive) {
-            renderBgTexture(TEXTURE_PANEL_CIRCUIT, specsX, cargoY, 180, 132, 0.9F, guiGraphics);
-
-            guiGraphics.text(
-                    font,
-                    tr("circuits"),
-                    specsX + 18,
-                    cargoY + 4,
-                    0xFFFFFFFF
-            );
-
-            int offX = specsX + 22;
-            int offY = cargoY + 3;
-            int rowH = 19;
-
-            guiGraphics.text(
-                    font,
-                    "- " + tr("circuit.balance"),
-                    offX,
-                    offY + rowH,
-                    0xFFFFFFFF
-            );
-
-            guiGraphics.text(
-                    font,
-                    "- " + tr("circuit.offence"),
-                    offX,
-                    offY + rowH * 2,
-                    0xFFFFFFFF
-            );
-
-            guiGraphics.text(
-                    font,
-                    "- " + tr("circuit.defence"),
-                    offX,
-                    offY + rowH * 3,
-                    0xFFFFFFFF
-            );
-
-            guiGraphics.text(
-                    font,
-                    "- " + tr("circuit.mobility"),
-                    offX,
-                    offY + rowH * 4,
-                    0xFFFFFFFF
-            );
-
-            guiGraphics.text(
-                    font,
-                    "- " + tr("circuit.energy"),
-                    offX,
-                    offY + rowH * 5,
-                    0xFFFFFFFF
-            );
-
-            guiGraphics.text(
-                    font,
-                    "- " + tr("circuit.utility"),
-                    offX,
-                    offY + rowH * 6,
-                    0xFFFFFFFF
-            );
+        if (!circuitInvActive) {
+            return;
+        }
+        renderHeader(guiGraphics, MID_X, BODY_TOP, MID_W, tr("circuits"), ACCENT_SPECS);
+        String[] rows = {"balance", "offence", "defence", "mobility", "energy", "utility"};
+        for (int row = 0; row < rows.length; row++) {
+            GuiText.left(guiGraphics, font, tr("circuit." + rows[row]), leftPos + MID_X + 6,
+                    topPos + MechWorkbenchMenu.CIRCUIT_Y + 5 + row * MechWorkbenchMenu.CIRCUIT_ROW_HEIGHT,
+                    MechWorkbenchMenu.CIRCUIT_X - MID_X - 9, TEXT_LABEL);
+        }
+        for (Slot slot : menu.slots) {
+            if (slot instanceof MechWorkbenchMenu.MechCircuitSlot circuitSlot) {
+                renderSlotFrame(guiGraphics, leftPos + slot.x, topPos + slot.y, circuitSlot.isDisablePlace());
+            }
         }
     }
 
-    private void renderSpecsPanel(
-            GuiGraphicsExtractor guiGraphics) {
+    private void renderSpecsPanel(GuiGraphicsExtractor guiGraphics) {
+        renderPanel(guiGraphics, MID_X, SPECS_Y, MID_W, SPECS_H);
+        renderHeader(guiGraphics, MID_X, SPECS_Y, MID_W, tr("specs"), ACCENT_SPECS);
 
-        renderBgTexture(TEXTURE_PANEL_SPEC, specsX, specsY, specsWidth, specsHeight, 0.85F, guiGraphics);
-
-        guiGraphics.text(
-                font,
-                tr("specs"),
-                specsX + 18,
-                specsY + 4,
-                0xFFFFFFFF
-        );
-
-        int offsetX = specsX + 4;
-        int offsetY = specsY + 20;
-
-        drawParams(0, offsetX, offsetY, "{text.pomkotsmechs.gui.mechworkbench.hp}",  (int)mech.getHealth() + "/" + mech.getDurability(), false, guiGraphics);
-        drawParams(1, offsetX, offsetY, "{text.pomkotsmechs.gui.mechworkbench.energy}", String.format("%d", mech.getMaxEnergy()) + "/" + String.format("%.1f", mech.getEnergyChargePerTick()), false, guiGraphics);
-        drawParams(2, offsetX, offsetY, "{text.pomkotsmechs.gui.mechworkbench.weight}", mech.getWeight() + "/" + mech.getMaxWeight(), mech.getWeight() > mech.getMaxWeight(), guiGraphics);
-        drawParams(3, offsetX, offsetY, "{text.pomkotsmechs.gui.mechworkbench.speed}", String.format("%.1f", mech.getSpeedModifier()), false, guiGraphics);
-        drawParams(4, offsetX, offsetY, "{text.pomkotsmechs.gui.mechworkbench.jump}", String.format("%.1f",mech.getJumpModifier()), false, guiGraphics);
-        drawParams(5, offsetX, offsetY, "{text.pomkotsmechs.gui.mechworkbench.boost}", String.format("%.1f", mech.getSpeedModifierEvasion()), false, guiGraphics);
-
+        boolean overweight = mech.getWeight() > mech.getMaxWeight();
+        drawSpec(guiGraphics, 0, "hp", (int) mech.getHealth() + " / " + mech.getDurability(),
+                mech.getHealth() / Math.max(1, mech.getDurability()), 0xFF2F6B46, false);
+        drawSpec(guiGraphics, 1, "weight", mech.getWeight() + " / " + mech.getMaxWeight(),
+                mech.getWeight() / (float) Math.max(1, mech.getMaxWeight()), overweight ? 0xFF7A2A24 : 0xFF6B5A2C, overweight);
+        drawSpec(guiGraphics, 2, "energy", mech.getMaxEnergy() + " (+" + String.format("%.1f", mech.getEnergyChargePerTick()) + ")", 0, 0, false);
+        drawSpec(guiGraphics, 3, "speed", String.format("%.1f", mech.getSpeedModifier()), 0, 0, false);
+        drawSpec(guiGraphics, 4, "jump", String.format("%.1f", mech.getJumpModifier()), 0, 0, false);
+        drawSpec(guiGraphics, 5, "boost", String.format("%.1f", mech.getSpeedModifierEvasion()), 0, 0, false);
     }
 
-    protected void drawParams(int row, int offX, int offY, String paramName, String paramValue, boolean alert, GuiGraphicsExtractor guiGraphics) {
-        if (row > 2) {
-            offX += specsWidth / 2 + 2;
-        }
-
-        int xoff1 = offX;
-        int xoff2 = offX + specsWidth / 4;
-
-        if (row <= 2) {
-            xoff2 -= 16;
-        }
-
-        int yoff = offY;
-        int color = alert ? 0xFFFF0000 : 0xFFFFFFFF;
-
-        Component c = Utils.string2Component(paramName);
-
-        guiGraphics.text(this.font, c.getString(), xoff1 + 1, yoff + 12 * (row % 3), color, false);
-        guiGraphics.text(this.font, paramValue, xoff2 + 4, yoff + 12 * (row % 3), color, false);
+    /** One line of the specs: name on the left, value on the right, over a bar for values that have a maximum. */
+    private void drawSpec(GuiGraphicsExtractor g, int row, String key, String value, float ratio, int barColor, boolean alert) {
+        int x0 = leftPos + MID_X + 4;
+        int x1 = leftPos + MID_X + MID_W - 4;
+        int y = topPos + SPECS_Y + HEADER + 3 + row * SPEC_ROW_H;
+        g.fill(x0, y, x1, y + SPEC_ROW_H - 1, 0xFF18232D);
+        g.fill(x0, y, x0 + Math.round((x1 - x0) * Mth.clamp(ratio, 0, 1)), y + SPEC_ROW_H - 1, barColor);
+        GuiText.left(g, font, tr(key), x0 + 3, y + 1, 48, TEXT_LABEL);
+        GuiText.right(g, font, value, x1 - 2, y + 1, x1 - x0 - 54, alert ? 0xFFFF6A5E : TEXT_VALUE);
     }
 
     // =========================================================
@@ -1120,18 +864,18 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
         if (this.mech != null) {
             int centerX =
                     modelAreaLeft()
-                            + modelAreaWidth / 2;
+                            + MID_W / 2;
 
             int centerY =
                     modelAreaTop()
-                            + modelAreaHeight;
+                            + VIEW_H - 14;
 
             this.mech.setShowCustomHealthBar(false);
             renderEntityInInventoryRotation(
                     guiGraphics,
                     centerX,
                     centerY,
-                    modelScale,
+                    MODEL_SCALE,
                     modelYaw,
                     modelPitch,
                     this.mech
@@ -1212,27 +956,27 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     }
 
     private int modelAreaLeft() {
-        return leftPos + modelAreaX;
+        return leftPos + MID_X;
     }
 
     private int modelAreaTop() {
-        return topPos + modelAreaY;
+        return topPos + BODY_TOP;
     }
 
     private int modelAreaRight() {
-        return modelAreaLeft() + modelAreaWidth;
+        return modelAreaLeft() + MID_W;
     }
 
     private int modelAreaBottom() {
-        return modelAreaTop() + modelAreaHeight;
+        return modelAreaTop() + VIEW_H;
     }
 
     private int colorPanelX() {
-        return this.leftPos + DROPDOWN_OFFSET_X + DROPDOWN_WIDTH - COLOR_PANEL_W;
+        return this.leftPos + RIGHT_X + RIGHT_W - COLOR_PANEL_W;
     }
 
     private int colorPanelY() {
-        return this.topPos + DROPDOWN_OFFSET_Y + DROPDOWN_HEIGHT + 1;
+        return this.topPos + TOP_BAR_Y + TOP_BAR_H + 1;
     }
 
     private int customRgbValue() {
@@ -1357,8 +1101,6 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
     protected void extractLabels(GuiGraphicsExtractor guiGraphics, int i, int j) {
     }
 
-
-
     private void sendTextureColor2Server(int color) {
         if (mech != null) {
             FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
@@ -1385,9 +1127,6 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
             NetworkManager.sendToServer(PomkotsMechs.id(PomkotsMechs.PACKET_CHANGE_CUSTOM_NAME), buf);
         }
     }
-
-
-
 
 //    @Override
 //    public boolean keyPressed(

@@ -9,6 +9,6 @@ public class BulletMachineEntityRenderer extends SimpleProjectileRenderer<Bullet
     public BulletMachineEntityRenderer(EntityRendererProvider.Context context, float scale) {
         super(context, new MachineProjectileModel(),
                 PomkotsMechs.id("textures/entity/projectile/bulletmachine.png"),
-                scale, 1.5F, true, true);
+                scale, 3.2F, true, true);
     }
 }

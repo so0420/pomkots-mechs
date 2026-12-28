@@ -21,7 +21,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class MechCapsuleItem extends Item {
     public MechCapsuleItem(Properties properties) {
@@ -430,6 +432,8 @@ public class MechCapsuleItem extends Item {
                             new PresetPart(Pmvc01Entity.INV_FUEL, PomkotsMechs.id("pellet"), 64, levelTag(1))
                     )
             );
+        } else if (presetName.startsWith("Mech PMB")) {
+            preset = createBossMechPreset(presetName);
         } else if ("Pmb01Mk2".equals(presetName)){
             preset = createPresetTag(
                     presetName,
@@ -604,5 +608,50 @@ public class MechCapsuleItem extends Item {
             CompoundTag presetTag = preset;
             ItemNbt.edit(stack, root -> root.merge(presetTag));
         }
+    }
+
+    /** Rideable mech built from the parts of a boss, e.g. "Mech PMB09". */
+    private static CompoundTag createBossMechPreset(String presetName) {
+        String series = presetName.substring("Mech ".length()).toLowerCase(Locale.ROOT);
+        // weapons in the order right hand, left hand, right shoulder, left shoulder, each with its magazine
+        record Loadout(int color, List<String> weapons, List<String> magazines) {}
+        Loadout loadout = switch (series) {
+            case "pmb09" -> new Loadout(0, List.of("kasumi", "kasumi", "pmb09cannon", "pmb09cannon"),
+                    List.of("magazinegatling", "magazinegatling", "magazinegrenade", "magazinegrenade"));
+            case "pmb10" -> new Loadout(4, List.of("pmb10rifle", "tenpou", "pmb10missile", "pmb10missile"),
+                    List.of("magazinerifle", "", "magazinemissile", "magazinemissile"));
+            case "pmb11" -> new Loadout(8, List.of("shakuji", "shakuji", "pmb11wing", "pmb11wing"),
+                    List.of("magazinerifle", "magazinerifle", "magazinemissile", "magazinemissile"));
+            case "pmb12" -> new Loadout(1, List.of("tsurugi", "mashu", "kawasemi", "kawasemi"),
+                    List.of("", "", "magazinemissile", "magazinemissile"));
+            case "pmb12mk2" -> new Loadout(1, List.of("tsurugi", "mashu", "pmb12mk2tentacle", "pmb12mk2tentacle"),
+                    List.of("", "", "", ""));
+            default -> null;
+        };
+        if (loadout == null) {
+            return null;
+        }
+
+        List<PresetPart> parts = new ArrayList<>(List.of(
+                new PresetPart(Pmvc01Entity.INV_PARTS_HEAD, PomkotsMechs.id(series + "head"), 1, levelTag(5)),
+                new PresetPart(Pmvc01Entity.INV_PARTS_BODY, PomkotsMechs.id(series + "body"), 1, levelTag(5)),
+                new PresetPart(Pmvc01Entity.INV_PARTS_ARMS, PomkotsMechs.id(series + "arm"), 1, levelTag(5)),
+                new PresetPart(Pmvc01Entity.INV_PARTS_LEGS, PomkotsMechs.id(series + "legs"), 1, levelTag(5)),
+                new PresetPart(Pmvc01Entity.INV_PARTS_GENERATOR, PomkotsMechs.id("chiba"), 1, levelTag(1)),
+                new PresetPart(Pmvc01Entity.INV_PARTS_BOOSTER, PomkotsMechs.id("haneda"), 1, levelTag(1)),
+                new PresetPart(Pmvc01Entity.INV_WEAPON_EXT1, PomkotsMechs.id("protosbunit"), 1, levelTag(1)),
+                new PresetPart(Pmvc01Entity.INV_WEAPON_EXT2, PomkotsMechs.id("circuitsoftlock"), 1, levelTag(1)),
+                new PresetPart(Pmvc01Entity.INV_FUEL, PomkotsMechs.id("pellet"), 64, levelTag(1))));
+        int[] weaponSlots = {Pmvc01Entity.INV_WEAPON_RIGHT_HAND, Pmvc01Entity.INV_WEAPON_LEFT_HAND,
+                Pmvc01Entity.INV_WEAPON_RIGHT_SHOULDER, Pmvc01Entity.INV_WEAPON_LEFT_SHOULDER};
+        int[] ammoSlots = {Pmvc01Entity.INV_AMMO_RA, Pmvc01Entity.INV_AMMO_LA, Pmvc01Entity.INV_AMMO_RS, Pmvc01Entity.INV_AMMO_LS};
+        for (int i = 0; i < weaponSlots.length; i++) {
+            parts.add(new PresetPart(weaponSlots[i], PomkotsMechs.id(loadout.weapons().get(i)), 1, levelTag(5)));
+            String magazine = loadout.magazines().get(i);
+            if (!magazine.isEmpty()) {
+                parts.add(new PresetPart(ammoSlots[i], PomkotsMechs.id(magazine), magazine.equals("magazinegatling") ? 32 : 12, levelTag(1)));
+            }
+        }
+        return createPresetTag(presetName, PomkotsMechs.id("pmvc01"), loadout.color(), parts);
     }
 }

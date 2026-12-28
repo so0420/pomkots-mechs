@@ -21,7 +21,7 @@ public class ShakujiItem extends BasePartsItem.WeaponArm {
     }
 
     @Override
-    public ShakujiItemRenderer newRenderer() {
+    public Object newRenderer() {
         return new ShakujiItemRenderer();
     }
 

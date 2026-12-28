@@ -128,6 +128,7 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
         this.registerParts(PomkotsMechs.RIGEL_BODY);
         this.registerParts(PomkotsMechs.RIGEL_ARM);
         this.registerParts(PomkotsMechs.RIGEL_LEGS);
+        PomkotsMechs.BOSS_PARTS.forEach(this::registerParts);
         this.registerParts(PomkotsMechs.SHAKUJI_WEAPON);
         this.registerParts(PomkotsMechs.SHINOBAZU_WEAPON);
         this.registerParts(PomkotsMechs.SENZOKU_WEAPON);
@@ -154,6 +155,7 @@ public class PartsWorkbenchScreen  extends AbstractContainerScreen<PartsWorkbenc
         this.registerParts(PomkotsMechs.TSUBAME_WEAPON);
         this.registerParts(PomkotsMechs.MUKUDORI_WEAPON);
         this.registerParts(PomkotsMechs.DODO_WEAPON);
+        PomkotsMechs.BOSS_WEAPONS.forEach(this::registerParts);
         this.registerParts(PomkotsMechs.SAGA_GENERATOR);
         this.registerParts(PomkotsMechs.SHIGA_GENERATOR);
         this.registerParts(PomkotsMechs.CHIBA_GENERATOR);

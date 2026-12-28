@@ -148,6 +148,9 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import com.mojang.serialization.MapCodec;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -713,6 +716,27 @@ public class PomkotsMechs {
 	public static final RegistrySupplier<Item> RIGEL_ARM = ITEMS.register("rigelarm", () -> new RigelItem.Arm(new Item.Properties().stacksTo(1)));
 	public static final RegistrySupplier<Item> RIGEL_LEGS = ITEMS.register("rigellegs", () -> new RigelItem.Legs(new Item.Properties().stacksTo(1)));
 
+	/** Parts made from the PMB09-PMB12 bosses: head, body, arm and legs of every set, in this order. */
+	public static final List<RegistrySupplier<Item>> BOSS_PARTS = registerBossParts();
+	/** Their weapons. */
+	public static final List<RegistrySupplier<Item>> BOSS_WEAPONS = List.of(
+			ITEMS.register("pmb09cannon", () -> new Pmb09CannonItem(new Item.Properties().stacksTo(1))),
+			ITEMS.register("pmb10rifle", () -> new Pmb10RifleItem(new Item.Properties().stacksTo(1))),
+			ITEMS.register("pmb10missile", () -> new Pmb10MissileItem(new Item.Properties().stacksTo(1))),
+			ITEMS.register("pmb11wing", () -> new Pmb11WingItem(new Item.Properties().stacksTo(1))),
+			ITEMS.register("pmb12mk2tentacle", () -> new Pmb12mk2TentacleItem(new Item.Properties().stacksTo(1))));
+
+	private static List<RegistrySupplier<Item>> registerBossParts() {
+		List<RegistrySupplier<Item>> parts = new ArrayList<>();
+		for (BossPartsItem.Series series : BossPartsItem.Series.values()) {
+			parts.add(ITEMS.register(series.id + "head", () -> new BossPartsItem.Head(new Item.Properties().stacksTo(1), series)));
+			parts.add(ITEMS.register(series.id + "body", () -> new BossPartsItem.Body(new Item.Properties().stacksTo(1), series)));
+			parts.add(ITEMS.register(series.id + "arm", () -> new BossPartsItem.Arm(new Item.Properties().stacksTo(1), series)));
+			parts.add(ITEMS.register(series.id + "legs", () -> new BossPartsItem.Legs(new Item.Properties().stacksTo(1), series)));
+		}
+		return List.copyOf(parts);
+	}
+
 	// GENERATORS
 	public static final RegistrySupplier<Item> CHIBA_GENERATOR = ITEMS.register("chiba", () -> new ChibaItem(new Item.Properties().stacksTo(1)));
 	public static final RegistrySupplier<Item> SHIGA_GENERATOR = ITEMS.register("shiga", () -> new ShigaItem(new Item.Properties().stacksTo(1)));
@@ -896,6 +920,11 @@ public class PomkotsMechs {
 				output.accept(createMechTemplate("Muknvali", 0xFFADADAD, 0xFF000000));
 				output.accept(createMechTemplate("Antares", 0xFFADADAD, 0xFFC1272D));
 				output.accept(createMechTemplate("Rigel", 0xFF8A7F62, 0xFF4B5D3A));
+				output.accept(createMechTemplate("Mech PMB09", 0xFF3C3E41, 0xFF96989B));
+				output.accept(createMechTemplate("Mech PMB10", 0xFF323437, 0xFF787556));
+				output.accept(createMechTemplate("Mech PMB11", 0xFFC4C7CC, 0xFF7A523A));
+				output.accept(createMechTemplate("Mech PMB12", 0xFF626A9E, 0xFF2C2B2F));
+				output.accept(createMechTemplate("Mech PMB12MK2", 0xFFBA1418, 0xFF2C2B2F));
 				output.accept(createMechTemplate("Pmb01Mk2", 0xFF3B3B3B, 0xFFFF0000));
 				output.accept(createMechTemplate("Pmb02", 0xFF3B3B3B, 0xFFFF0000));
 				output.accept(createMechTemplate("Pmb03", 0xFF3B3B3B, 0xFFFF0000));
@@ -1003,6 +1032,7 @@ public class PomkotsMechs {
 				output.accept(new ItemStack(RIGEL_BODY.get()));
 				output.accept(new ItemStack(RIGEL_ARM.get()));
 				output.accept(new ItemStack(RIGEL_LEGS.get()));
+				BOSS_PARTS.forEach(part -> output.accept(new ItemStack(part.get())));
 
 				output.accept(new ItemStack(CHIBA_GENERATOR.get()));
 				output.accept(new ItemStack(SHIGA_GENERATOR.get()));
@@ -1065,6 +1095,7 @@ public class PomkotsMechs {
 								output.accept(new ItemStack(TSUBAME_WEAPON.get()));
 								output.accept(new ItemStack(MUKUDORI_WEAPON.get()));
 								output.accept(new ItemStack(DODO_WEAPON.get()));
+								BOSS_WEAPONS.forEach(weapon -> output.accept(new ItemStack(weapon.get())));
 
 								output.accept(new ItemStack(RIFLE_MAGAZINE.get()));
 								output.accept(new ItemStack(SHOTGUN_MAGAZINE.get()));
@@ -1109,6 +1140,13 @@ public class PomkotsMechs {
 	public static final RegistrySupplier<Item> BLUE_PRINT_MUKNVALI = ITEMS.register("blue_print_muknvali", () -> new BluePrintItem(new Item.Properties().stacksTo(1)));
 	public static final RegistrySupplier<Item> BLUE_PRINT_ANTARES = ITEMS.register("blue_print_antares", () -> new BluePrintItem(new Item.Properties().stacksTo(1)));
 	public static final RegistrySupplier<Item> BLUE_PRINT_RIGEL = ITEMS.register("blue_print_rigel", () -> new BluePrintItem(new Item.Properties().stacksTo(1)));
+
+	/** One per boss parts set and one per boss weapon; the bosses drop them. */
+	public static final List<RegistrySupplier<Item>> BLUE_PRINTS_BOSS = Stream.concat(
+					Arrays.stream(BossPartsItem.Series.values()).map(series -> series.id),
+					BOSS_WEAPONS.stream().map(weapon -> weapon.getId().getPath()))
+			.map(name -> ITEMS.<Item>register("blue_print_" + name, () -> new BluePrintItem(new Item.Properties().stacksTo(1))))
+			.toList();
 
 	public static final RegistrySupplier<Item> BLUE_PRINT_CHIBA = ITEMS.register("blue_print_chiba", () -> new BluePrintItem(new Item.Properties().stacksTo(1)));
 	public static final RegistrySupplier<Item> BLUE_PRINT_SHIGA = ITEMS.register("blue_print_shiga", () -> new BluePrintItem(new Item.Properties().stacksTo(1)));
@@ -1245,6 +1283,7 @@ public class PomkotsMechs {
 								output.accept(new ItemStack(BLUE_PRINT_MUKUDORI.get()));
 								output.accept(new ItemStack(BLUE_PRINT_TSUBAME.get()));
 								output.accept(new ItemStack(BLUE_PRINT_DODO.get()));
+								BLUE_PRINTS_BOSS.forEach(bluePrint -> output.accept(new ItemStack(bluePrint.get())));
 
 								output.accept(new ItemStack(BLUE_PRINT_PROTO_SB_UNIT.get()));
 								output.accept(new ItemStack(BLUE_PRINT_BUILDER_UNIT.get()));
@@ -1346,6 +1385,7 @@ public class PomkotsMechs {
 	public static final RegistrySupplier<SoundEvent> SE_EXPLOADSPARK_EVENT = SOUNDS.register(id("se_exploadspark"), () -> SoundEvent.createVariableRangeEvent(id("se_exploadspark")));
 	public static final RegistrySupplier<SoundEvent> SE_EXPLOSION_EVENT = SOUNDS.register(id("se_explosion"), () -> SoundEvent.createVariableRangeEvent(id("se_explosion")));
 	/** Synthesized by scripts/generate-gatling-sounds.py. */
+	public static final RegistrySupplier<SoundEvent> SE_MECH_DESTROY = SOUNDS.register(id("se_mech_destroy"), () -> SoundEvent.createVariableRangeEvent(id("se_mech_destroy")));
 	public static final RegistrySupplier<SoundEvent> SE_GATLING_SPIN = SOUNDS.register(id("se_gatling_spin"), () -> SoundEvent.createVariableRangeEvent(id("se_gatling_spin")));
 	public static final RegistrySupplier<SoundEvent> SE_GATLING_FIRE = SOUNDS.register(id("se_gatling_fire"), () -> SoundEvent.createVariableRangeEvent(id("se_gatling_fire")));
 	public static final RegistrySupplier<SoundEvent> SE_GATLING_EVENT = SOUNDS.register(id("se_gatling"), () -> SoundEvent.createVariableRangeEvent(id("se_gatling")));

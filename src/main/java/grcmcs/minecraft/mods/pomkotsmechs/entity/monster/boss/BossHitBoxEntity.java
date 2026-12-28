@@ -18,6 +18,9 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -129,6 +132,12 @@ public class BossHitBoxEntity extends LivingEntity {
     public boolean isRelatedShooter(PomkotsThrowableProjectile projectile) {
         BaseBossEntity parent = getParentEntity();
         return parent != null && parent.equals(projectile.getShooter());
+    }
+
+    /** This box covers the boss, so clicks meant for the boss end up here. */
+    @Override
+    public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
+        return isParentActive() ? getParentEntity().interact(player, hand, location) : super.interact(player, hand, location);
     }
 
     protected boolean isParentActive() {

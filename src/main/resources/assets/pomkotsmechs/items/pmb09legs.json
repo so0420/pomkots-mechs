@@ -1,0 +1,9 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "pomkotsmechs:item/pmb09legs",
+    "model": {
+      "type": "geckolib:geckolib"
+    }
+  }
+}

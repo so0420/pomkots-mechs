@@ -932,6 +932,11 @@ public class Utils {
         Item item = BuiltInRegistries.ITEM.getValue(PomkotsMechs.id(partsName));
 
         if (item.equals(Items.AIR)) {
+            // blueprint of a whole parts set
+            item = BuiltInRegistries.ITEM.getValue(PomkotsMechs.id(partsName + "body"));
+        }
+
+        if (item.equals(Items.AIR)) {
             return null;
         }
 

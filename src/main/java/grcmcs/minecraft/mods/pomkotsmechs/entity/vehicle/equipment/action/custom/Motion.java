@@ -1,5 +1,7 @@
 package grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.equipment.action.custom;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.HashSet;
 import java.util.Set;
 
@@ -526,8 +528,11 @@ public abstract class Motion {
         @Override public boolean concurrentAvailable() { return true; }
     }.init();
 
-    public static Motion MULTI_MISSILE = new Motion() {
-        public Motion init() {
+    private static class MultiMissile extends Motion {
+        private final @Nullable String fixedAnimation;
+
+        MultiMissile(@Nullable String fixedAnimation) {
+            this.fixedAnimation = fixedAnimation;
             maxActionTick = 14;
             interval = -1;
             actualFireTick = new HashSet<>();
@@ -537,8 +542,6 @@ public abstract class Motion {
             actualFireTick.add(8);
             actualFireTick.add(10);
             actualFireTick.add(12);
-
-            return this;
         }
 
         @Override
@@ -548,27 +551,30 @@ public abstract class Motion {
 
         @Override
         public String getAnimationName(ActionWeapon act, String side) {
-            return "animation.pmv01.w_missile_" + side;
+            return fixedAnimation != null ? fixedAnimation : "animation.pmv01.w_missile_" + side;
         }
 
         @Override
         public boolean concurrentAvailable() {
             return true;
         }
-    }.init();
+    }
+
+    public static Motion MULTI_MISSILE = new MultiMissile(null);
 
     /**
      * Shoulder grenade cannon (Biwa): holding the key shoulders the cannon and keeps it ready, releasing fires.
      * maxActionTick is the length of the recoil animation played after the release.
      */
-    public static Motion GRENADE = new Motion() {
-        public Motion init() {
+    private static class ShoulderCannon extends Motion {
+        private final String animation;
+
+        ShoulderCannon(String animation) {
+            this.animation = animation;
             maxActionTick = 13;
             interval = -1;
             actualFireTick = new HashSet<>();
             actualFireTick.add(Integer.MAX_VALUE - maxActionTick - 1);
-
-            return this;
         }
 
         @Override
@@ -579,9 +585,9 @@ public abstract class Motion {
         @Override
         public String getAnimationName(ActionWeapon act, String side) {
             if (act.isCharging()) {
-                return "animation.pmv01.w_grenade_ready_" + side;
+                return "animation.pmv01." + animation + "_ready_" + side;
             }
-            return "animation.pmv01.w_grenade_fire_" + side;
+            return "animation.pmv01." + animation + "_fire_" + side;
         }
 
         @Override
@@ -603,7 +609,16 @@ public abstract class Motion {
         public boolean concurrentAvailable() {
             return true;
         }
-    }.init();
+    }
+
+    /** The cannon hangs down the back and swings over the shoulder. */
+    public static Motion GRENADE = new ShoulderCannon("w_grenade");
+
+    /** The cannon stands upright behind the shoulder and tips forward. */
+    public static Motion UPRIGHT_GRENADE = new ShoulderCannon("w_upright_grenade");
+
+    /** MULTI_MISSILE for launchers that already face forward, so the shoulder mount stays still. */
+    public static Motion FIXED_MULTI_MISSILE = new MultiMissile("animation.pmv01.nop");
 
     public static Motion LARGE_MISSILE = new Motion() {
         public Motion init() {

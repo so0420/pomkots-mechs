@@ -18,7 +18,7 @@ public class KawasemiItem extends BasePartsItem.WeaponShoulder {
     }
 
     @Override
-    public KawasemiItemRenderer newRenderer() {
+    public Object newRenderer() {
         return new KawasemiItemRenderer();
     }
 

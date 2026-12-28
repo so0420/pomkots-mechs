@@ -30,6 +30,17 @@ public class Pmb10Entity extends HumanoidBossEntity {
         attack("punch", 40, 28, AI_MODE_ALL, 0, 18, 25, false, this::punch);
         attack("kick", 40, 28, AI_MODE_ALL, 0, 18, 25, false, this::kick);
         chargeAttack(FROM_PHASE_3, 20);
+        grabAttack(AI_MODE_ALL, 25);
+        replacedBy("rifle", BossArmament.RIGHT_SHOULDER);
+        replacedBy("charge_shot", BossArmament.RIGHT_SHOULDER);
+        replacedBy("missile", BossArmament.LEFT_SHOULDER);
+        replacedBy("punch", BossArmament.RIGHT_HAND, BossArmament.LEFT_HAND);
+        replacedBy("grab", BossArmament.RIGHT_HAND, BossArmament.LEFT_HAND);
+    }
+
+    @Override
+    protected double[] preferredRange() {
+        return new double[]{0, 22};
     }
 
     private void rifle(int tick, LivingEntity target) {
@@ -57,13 +68,18 @@ public class Pmb10Entity extends HumanoidBossEntity {
     }
 
     private void punch(int tick, LivingEntity target) {
+        if (tick < 16) {
+            closeIn(target, 7);
+        }
         if (tick == 9 || tick == 17) {
             strike(8, 11, 0.6F, 5, 1);
         }
     }
 
     private void kick(int tick, LivingEntity target) {
-        if (tick == 10) {
+        if (tick < 10) {
+            closeIn(target, 7);
+        } else if (tick == 10) {
             strike(8, 12, 1F, 12, 3);
         }
     }

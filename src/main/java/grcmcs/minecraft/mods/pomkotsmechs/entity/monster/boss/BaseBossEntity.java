@@ -42,6 +42,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.WrappedGoal;
@@ -488,6 +489,15 @@ public abstract class BaseBossEntity extends GenericPomkotsMonsterPercistant imp
     public void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
         this.bossInfo.setProgress(this.getHealth() / this.getMaxHealth());
+    }
+
+    /**
+     * PORT-NOTE(26.3): Mob now drops creative players as targets. In 1.20.1 a boss fought back against anyone who hit it,
+     * creative or not, and without a target it just stands there.
+     */
+    @Override
+    protected LivingEntity asValidTarget(LivingEntity target) {
+        return target instanceof Player player && player.isCreative() ? target : super.asValidTarget(target);
     }
 
     public void choiMove() {

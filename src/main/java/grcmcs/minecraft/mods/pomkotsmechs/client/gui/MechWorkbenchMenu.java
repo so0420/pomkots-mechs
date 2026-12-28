@@ -40,14 +40,35 @@ public class MechWorkbenchMenu extends AbstractContainerMenu {
     private static final int EQUIP_START = 0;
     private static final int EQUIP_END = 18;
 
-    // Equip panel layout, relative to the GUI origin. MechWorkbenchScreen draws the frames and labels from the same
-    // numbers: two columns of cells, each cell a label line with its slot(s) underneath.
-    public static final int EQUIP_X = 9;
-    public static final int EQUIP_COL_WIDTH = 55;
-    public static final int EQUIP_ROW_HEIGHT = 28;
-    public static final int EQUIP_PARTS_Y = 51;
-    public static final int EQUIP_WEAPONS_Y = 147;
-    public static final int EQUIP_SUPPLY_Y = 243;
+    // Layout, relative to the GUI origin (480 x 270). MechWorkbenchScreen draws its panels from the same numbers: three
+    // columns between BODY_TOP and BODY_BOTTOM with GAP between them. Slot positions are those of the 18 px frames.
+    public static final int BODY_TOP = 28;
+    public static final int BODY_BOTTOM = 264;
+    public static final int GAP = 4;
+    public static final int HEADER = 12;
+    public static final int LEFT_X = 6;
+    public static final int LEFT_W = 152;
+    public static final int MID_X = LEFT_X + LEFT_W + GAP;
+    public static final int MID_W = 136;
+    public static final int RIGHT_X = MID_X + MID_W + GAP;
+    public static final int RIGHT_W = 172;
+
+    // Equip panel: two columns of parts, then one row per weapon with its magazine, the extensions, and the supplies.
+    public static final int EQUIP_X = LEFT_X + 5;
+    public static final int EQUIP_COL_WIDTH = 73;
+    public static final int EQUIP_ROW_HEIGHT = 21;
+    public static final int EQUIP_PARTS_Y = BODY_TOP + HEADER + 3;
+    public static final int EQUIP_WEAPONS_Y = EQUIP_PARTS_Y + 3 * EQUIP_ROW_HEIGHT + HEADER + 4;
+    public static final int EQUIP_SUPPLY_Y = EQUIP_WEAPONS_Y + 5 * EQUIP_ROW_HEIGHT + HEADER + 4;
+
+    public static final int CARGO_Y = BODY_TOP + HEADER + 3;
+    public static final int PLAYER_Y = CARGO_Y + 4 * 18 + 3 + GAP + HEADER + 3;
+    public static final int HOTBAR_Y = PLAYER_Y + 3 * 18 + 3;
+    public static final int INVENTORY_X = RIGHT_X + 5;
+
+    public static final int CIRCUIT_X = MID_X + MID_W - 5 - 3 * 18;
+    public static final int CIRCUIT_Y = BODY_TOP + HEADER + 4;
+    public static final int CIRCUIT_ROW_HEIGHT = 19;
 
     private static final int CIRCUIT_START = 90;
     private static final int  CIRCUIT_END = 108;
@@ -111,8 +132,8 @@ public class MechWorkbenchMenu extends AbstractContainerMenu {
         int offsetX;
         int offsetY;
 
-        offsetX = 310 + 2;
-        offsetY = 35 + 18;
+        offsetX = INVENTORY_X + 1;
+        offsetY = CARGO_Y + 1;
 
         // Mech汎用インベントリ
         for (int row = 0; row < 4; row++) {
@@ -121,7 +142,7 @@ public class MechWorkbenchMenu extends AbstractContainerMenu {
             }
         }
 
-        offsetY = 135 + 18;
+        offsetY = PLAYER_Y + 1;
 
         // プレイヤーインベントリ
         for (int row = 0; row < 3; row++) {
@@ -130,11 +151,11 @@ public class MechWorkbenchMenu extends AbstractContainerMenu {
             }
         }
         for (int i = 0; i < 9; i++) {
-            this.addSlot(new Slot(playerInventory, i, offsetX + i * 18, offsetY + 3 * 18 + 4));
+            this.addSlot(new Slot(playerInventory, i, offsetX + i * 18, HOTBAR_Y + 1));
         }
 
-        offsetX = 123 + 2 + 103;
-        offsetY = 35 + 18;
+        offsetX = CIRCUIT_X + 1;
+        offsetY = CIRCUIT_Y + 1;
 
         for (int row = 0; row < 6; row++) {
             final CircuitPrefix pref = switch (row) {
@@ -152,7 +173,7 @@ public class MechWorkbenchMenu extends AbstractContainerMenu {
                                 mechInventory,
                                 col + row * 3 + Pmvc01Entity.CONTAINER_ADDITIONAL_CIRCUIT_START_INDEX,
                                 offsetX + col * 18,
-                                offsetY + row * 19,
+                                offsetY + row * CIRCUIT_ROW_HEIGHT,
                                 mode,
                                 false,
                                 true,
@@ -186,30 +207,33 @@ public class MechWorkbenchMenu extends AbstractContainerMenu {
         return slotNum >= 12 && slotNum < 16;
     }
 
-    /**
-     * The cell (0-5, row-major in two columns) of the block an equip slot sits in: frame parts, then weapons with
-     * their magazine in the same cell, then fuel and repair kit.
-     */
-    public static int equipCell(int slotNum) {
-        if (slotNum < 6) {
-            return slotNum;
-        } else if (slotNum < 12) {
-            return slotNum - 6;
-        } else if (slotNum < 16) {
-            return slotNum - 12;
-        }
-        return slotNum - 16;
+    /** Whether the slot has a whole row of the equip panel to itself (weapons) instead of half of one. */
+    public static boolean isWeaponSlot(int slotNum) {
+        return slotNum >= Pmvc01Entity.INV_WEAPON_RIGHT_HAND && slotNum <= Pmvc01Entity.INV_WEAPON_LEFT_SHOULDER;
     }
 
     public static int equipSlotX(int slotNum) {
-        int x = EQUIP_X + 1 + (equipCell(slotNum) % 2) * EQUIP_COL_WIDTH;
-        // A magazine sits right next to the weapon it feeds.
-        return isMagazineSlot(slotNum) ? x + 18 : x;
+        int x = EQUIP_X + 1;
+        if (isMagazineSlot(slotNum)) {
+            return x + 18;          // right next to the weapon it feeds
+        }
+        return isWeaponSlot(slotNum) ? x : x + (slotNum % 2) * EQUIP_COL_WIDTH;
     }
 
     public static int equipSlotY(int slotNum) {
-        int blockY = slotNum < 6 ? EQUIP_PARTS_Y : slotNum < 16 ? EQUIP_WEAPONS_Y : EQUIP_SUPPLY_Y;
-        return blockY + (equipCell(slotNum) / 2) * EQUIP_ROW_HEIGHT;
+        int y;
+        if (slotNum < 6) {
+            y = EQUIP_PARTS_Y + slotNum / 2 * EQUIP_ROW_HEIGHT;
+        } else if (slotNum < 10) {
+            y = EQUIP_WEAPONS_Y + (slotNum - 6) * EQUIP_ROW_HEIGHT;
+        } else if (slotNum < 12) {
+            y = EQUIP_WEAPONS_Y + 4 * EQUIP_ROW_HEIGHT;
+        } else if (slotNum < 16) {
+            y = EQUIP_WEAPONS_Y + (slotNum - 12) * EQUIP_ROW_HEIGHT;
+        } else {
+            y = EQUIP_SUPPLY_Y;
+        }
+        return y + 1;
     }
 
     @Override

@@ -25,6 +25,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.port.ItemNbt;
 import com.geckolib.animatable.instance.AnimatableInstanceCache;
 import com.geckolib.animatable.manager.AnimatableManager;
 import com.geckolib.util.GeckoLibUtil;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.function.Consumer;
 
@@ -386,6 +387,11 @@ public abstract class BasePartsItem extends Item implements GeoItem {
 
         public float getNeckPos() {
             return 0F;
+        }
+
+        /** Offset of the head on this torso, in model pixels. Unlike the neck position it follows the torso's pose. */
+        public Vec3 getHeadOffset() {
+            return Vec3.ZERO;
         }
     }
 

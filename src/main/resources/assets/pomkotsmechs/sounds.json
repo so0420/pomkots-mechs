@@ -112,6 +112,7 @@
       "pomkotsmechs:se_hit_heavy"
     ]
   },
+  "se_mech_destroy": {"sounds": [{"name": "pomkotsmechs:se_mech_destroy", "attenuation_distance": 64}]},
   "se_gatling_spin": {
     "sounds": [
       {

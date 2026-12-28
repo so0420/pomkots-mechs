@@ -15,10 +15,10 @@ import java.util.EnumSet;
 
 
 public class SimpleBossWalkGoal extends BaseBossGoal {
-    private final double moveSpeed;
+    protected final double moveSpeed;
     private final double desiredDistance;
 
-    private LivingEntity target;
+    protected LivingEntity target;
 
     // モード
     private enum Mode { APPROACH, CIRCLE }
@@ -26,7 +26,7 @@ public class SimpleBossWalkGoal extends BaseBossGoal {
     private int circleDirection = 1; // 1 or -1
 
     // タイマー
-    private int ticksRemaining = 0;
+    protected int ticksRemaining = 0;
     private int modeSwitchCooldown = 0;
 
     // 空中判定
@@ -168,7 +168,7 @@ public class SimpleBossWalkGoal extends BaseBossGoal {
     /**
      * 水平方向の移動ベクトルを計算
      */
-    private Vec3 calculateHorizontalDirection(Vec3 toTarget) {
+    protected Vec3 calculateHorizontalDirection(Vec3 toTarget) {
         // 水平成分のみ（Y=0）
         Vec3 horizontal = new Vec3(toTarget.x, 0, toTarget.z);
 

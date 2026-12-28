@@ -128,7 +128,7 @@ class Prim:
 
 
 def swap(name):
-    return 'right_' + name[5:] if name.startswith('left_') else name
+    return 'right_' + name[5:] if name and name.startswith('left_') else name
 
 
 class Model:
@@ -592,48 +592,55 @@ def pack(sizes, W, H):
 LEVELS, SW = 12, 3
 
 
-def build(m, tex=1024):
-    """-> geo.json dict, mesh dict, colour / glow / labPBR images."""
+def build(m, tex=1024, unit=1.0, paints=None):
+    """-> geo.json dict, mesh dict, colour / glow / labPBR images. unit scales the exported geometry. paints = {name:
+    materials} paints the same layout several times; the colour image is then a dict of images."""
     ao = ao_faces(m)
     faces = [(i, j) for (i, j), a in ao.items() if a is not None]
     F = lambda k: m.prims[k[0]].faces[k[1]]
     ext = {k: (np.ptp(F(k).v @ F(k).axes[0]), np.ptp(F(k).v @ F(k).axes[1])) for k in faces}
     painted = [k for k in faces if F(k).kind == 'main' and min(ext[k]) > 1.2 and ext[k][0] * ext[k][1] > 8]
     names = list(m.mats); sw_h = SW * len(names)
-    for dens in np.arange(2.0, .5, -.05):
+    for dens in np.arange(2.0, .2, -.05):
         sizes = [tuple(max(2, int(math.ceil(v * dens))) + 2 for v in ext[k]) for k in painted]   # 1 texel gutter
         pos = pack(sizes, tex, tex - sw_h)
         if pos: break
-    rgb, mask, spec = (np.zeros((tex, tex, 4), 'uint8') for _ in range(3))
-    for r, n in enumerate(names):                             # flat swatches: bevels and tiny faces, by brightness
-        mt = m.mats[n]; col = np.array(mt['col'], float); y = tex - sw_h + r * SW
-        for l in range(LEVELS):
-            for t in range(3):                                # panel tones
-                f = (.42 + .74 * l / (LEVELS - 1)) * (.86, 1.0, 1.12)[t]
-                c = col if mt['kind'] == 'glow' else np.clip(col * 1.08 + 4, 0, 255) * f
-                x = (l * 3 + t) * SW
-                rgb[y:y + SW, x:x + SW] = (*np.clip(c, 0, 255), 255); spec[y:y + SW, x:x + SW] = (*mt.get('spec', (150, 200)), 0, 255)
-                if mt['kind'] == 'glow': mask[y:y + SW, x:x + SW] = 255
     uvs = {}
-    for k, (w, h), (x, y) in zip(painted, sizes, pos):
-        f, p = F(k), m.prims[k[0]]; mt = m.mats[p.mat]
-        U, V = f.v @ f.axes[0], f.v @ f.axes[1]
-        tx, ty = (U - U.min()) * dens + 1, (V - V.min()) * dens + 1
-        g = np.random.default_rng(zlib.crc32(f'{m.seed}/{k}'.encode()))
-        yy, xx = np.mgrid[0:h, 0:w] + .5; dist = np.full((h, w), 99.)
-        poly = np.c_[tx, ty]; cx = poly.mean(0)
-        for a in range(len(poly)):
-            e = poly[a] - poly[a - 1]; L = np.hypot(*e)
-            if L < .5: continue
-            nn = np.array([-e[1], e[0]]) / L
-            if nn @ (cx - poly[a]) < 0: nn = -nn
-            dist = np.minimum(dist, (xx - poly[a][0]) * nn[0] + (yy - poly[a][1]) * nn[1])
-        a, gl = paint(mt, w, h, g, dist, f.decal)
-        k2 = np.asarray(Image.fromarray((np.clip(ao[k], 0, 1) * 255).astype('uint8')).resize((w, h), Image.BILINEAR), float)[..., None] / 255
-        a = np.where(gl[..., None] > 0, a, a * np.clip(.40 + .66 * k2, 0, 1.04) * f.tone)
-        rgb[y:y + h, x:x + w, :3] = np.clip(a, 0, 255); rgb[y:y + h, x:x + w, 3] = 255
-        mask[y:y + h, x:x + w][gl > 0] = 255; spec[y:y + h, x:x + w] = (*mt.get('spec', (150, 200)), 0, 255)
-        uvs[k] = np.c_[x + tx, y + ty] / tex
+
+    def atlas(mats):
+        rgb, mask, spec = (np.zeros((tex, tex, 4), 'uint8') for _ in range(3))
+        for r, n in enumerate(names):                             # flat swatches: bevels and tiny faces, by brightness
+            mt = mats[n]; col = np.array(mt['col'], float); y = tex - sw_h + r * SW
+            for l in range(LEVELS):
+                for t in range(3):                                # panel tones
+                    f = (.42 + .74 * l / (LEVELS - 1)) * (.86, 1.0, 1.12)[t]
+                    c = col if mt['kind'] == 'glow' else np.clip(col * 1.08 + 4, 0, 255) * f
+                    x = (l * 3 + t) * SW
+                    rgb[y:y + SW, x:x + SW] = (*np.clip(c, 0, 255), 255); spec[y:y + SW, x:x + SW] = (*mt.get('spec', (150, 200)), 0, 255)
+                    if mt['kind'] == 'glow': mask[y:y + SW, x:x + SW] = 255
+        for k, (w, h), (x, y) in zip(painted, sizes, pos):
+            f, p = F(k), m.prims[k[0]]; mt = mats[p.mat]
+            U, V = f.v @ f.axes[0], f.v @ f.axes[1]
+            tx, ty = (U - U.min()) * dens + 1, (V - V.min()) * dens + 1
+            g = np.random.default_rng(zlib.crc32(f'{m.seed}/{k}'.encode()))
+            yy, xx = np.mgrid[0:h, 0:w] + .5; dist = np.full((h, w), 99.)
+            poly = np.c_[tx, ty]; cx = poly.mean(0)
+            for a in range(len(poly)):
+                e = poly[a] - poly[a - 1]; L = np.hypot(*e)
+                if L < .5: continue
+                nn = np.array([-e[1], e[0]]) / L
+                if nn @ (cx - poly[a]) < 0: nn = -nn
+                dist = np.minimum(dist, (xx - poly[a][0]) * nn[0] + (yy - poly[a][1]) * nn[1])
+            a, gl = paint(mt, w, h, g, dist, f.decal)
+            k2 = np.asarray(Image.fromarray((np.clip(ao[k], 0, 1) * 255).astype('uint8')).resize((w, h), Image.BILINEAR), float)[..., None] / 255
+            a = np.where(gl[..., None] > 0, a, a * np.clip(.40 + .66 * k2, 0, 1.04) * f.tone)
+            rgb[y:y + h, x:x + w, :3] = np.clip(a, 0, 255); rgb[y:y + h, x:x + w, 3] = 255
+            mask[y:y + h, x:x + w][gl > 0] = 255; spec[y:y + h, x:x + w] = (*mt.get('spec', (150, 200)), 0, 255)
+            uvs[k] = np.c_[x + tx, y + ty] / tex
+        return [Image.fromarray(a) for a in (rgb, mask, spec)]
+
+    colour, glow, labpbr = atlas(m.mats)
+    if paints: colour = {n: atlas(q)[0] for n, q in paints.items()}
     ps = set(painted)
     for k in faces:
         if k in ps: continue
@@ -649,7 +656,7 @@ def build(m, tex=1024):
             if (i, j) not in uvs or glows(p, f) != want: continue
             v, uv = f.v, uvs[i, j]
             if p.twin is not None: v, uv = v[::-1] * (-1, 1, 1), uv[::-1]
-            v = v * (-1, 1, 1)                                # file -> GeckoLib model space
+            v = v * (-unit, unit, unit)                       # file -> GeckoLib model space
             for a in range(1, len(v) - 1, 2):                 # fan of quads, last one may be a triangle
                 q = [0, a, a + 1, min(a + 2, len(v) - 1)]; quads += 1; lit[p.bone] += want
                 for b in q: mesh[p.bone] += [round(float(x), 2) for x in v[b]] + [round(float(x), 5) for x in uv[b]]
@@ -658,12 +665,12 @@ def build(m, tex=1024):
     for b in m.bones.values():
         e = {'name': b.name}
         if b.parent: e['parent'] = b.parent
-        e['pivot'] = r4(b.piv)
+        e['pivot'] = r4(b.piv * unit)
         if b.rot.any(): e['rotation'] = r4(b.rot)
-        if mesh[b.name]: e['cubes'] = [{'origin': r4(b.piv - .5), 'size': [1, 1, 1], 'uv': {}}]   # slot for the mesh
+        if mesh[b.name]: e['cubes'] = [{'origin': r4(b.piv * unit - .5), 'size': [1, 1, 1], 'uv': {}}]   # slot for the mesh
         bones.append(e)
     geo = {'format_version': '1.12.0', 'minecraft:geometry': [{'description': {
         'identifier': 'geometry.' + m.name, 'texture_width': tex, 'texture_height': tex,
         'visible_bounds_width': 24, 'visible_bounds_height': 24, 'visible_bounds_offset': [0, 8, 0]}, 'bones': bones}]}
     print(f'{m.name}: {len(m.bones)} bones, {len(m.prims)} solids, {quads} quads, texel density {dens:.2f}')
-    return geo, {b: q for b, q in mesh.items() if q}, lit, Image.fromarray(rgb), Image.fromarray(mask), Image.fromarray(spec)
+    return geo, {b: q for b, q in mesh.items() if q}, lit, colour, glow, labpbr

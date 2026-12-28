@@ -1,0 +1,42 @@
+{
+  "textures": {
+    "particle": "pomkotsmechs:block/corestone"
+  },
+  "gui_light": "side",
+  "display": {
+    "gui": {
+      "rotation": [
+        0,
+        90,
+        45
+      ],
+      "translation": [
+        0.02,
+        1.26,
+        0
+      ],
+      "scale": [
+        0.275,
+        0.275,
+        0.275
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    }
+  }
+}

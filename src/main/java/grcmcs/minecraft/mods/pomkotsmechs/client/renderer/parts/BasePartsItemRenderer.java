@@ -25,6 +25,7 @@ import java.util.List;
 public class BasePartsItemRenderer<T extends BasePartsItem> extends GeoItemRenderer<T> {
     public static final DataTicket<CachedBoneFinder> BONE_FINDER = DataTicket.create("pomkotsmechs_parts_bone_finder", CachedBoneFinder.class);
     public static final DataTicket<Float> NECK_POS = DataTicket.create("pomkotsmechs_parts_neck_pos", Float.class);
+    public static final DataTicket<Vec3> HEAD_OFFSET = DataTicket.create("pomkotsmechs_parts_head_offset", Vec3.class);
     public static final DataTicket<Boolean> SHOW_LID = DataTicket.create("pomkotsmechs_parts_show_lid", Boolean.class);
 
     /** All mech bones any part copies. */
@@ -80,9 +81,12 @@ public class BasePartsItemRenderer<T extends BasePartsItem> extends GeoItemRende
             super.addRenderData(animatable, renderData, renderState, partialTick);
             var parentEntity = animatable.getParentEntity();
             float neckPos = 0;
+            Vec3 headOffset = Vec3.ZERO;
             if (parentEntity != null && parentEntity.getBodyParts().getItem() instanceof BasePartsItem.Body body) {
                 neckPos = body.getNeckPos();
+                headOffset = body.getHeadOffset();
             }
+            renderState.addGeckolibData(HEAD_OFFSET, headOffset);
             renderState.addGeckolibData(NECK_POS, neckPos);
         }
 
@@ -96,6 +100,12 @@ public class BasePartsItemRenderer<T extends BasePartsItem> extends GeoItemRende
                 copy(parent, snapshots, "spine");
                 copy(parent, snapshots, "body");
                 copy(parent, snapshots, "body_rot");
+            }
+
+            Vec3 offset = renderPassInfo.getOrDefaultGeckolibData(HEAD_OFFSET, Vec3.ZERO);
+            if (!offset.equals(Vec3.ZERO)) {
+                snapshots.ifPresent(snapshots.get("neck").isPresent() ? "neck" : "head_parts", bone ->
+                        bone.setTranslation((float) offset.x, (float) offset.y, (float) offset.z));
             }
 
             super.adjustModelBonesForRender(renderPassInfo, snapshots);

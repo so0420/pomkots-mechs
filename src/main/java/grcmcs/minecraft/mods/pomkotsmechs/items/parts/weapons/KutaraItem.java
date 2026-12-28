@@ -50,7 +50,7 @@ public class KutaraItem extends BasePartsItem.WeaponShoulder {
     }
 
     @Override
-    public KutaraItemRenderer newRenderer() {
+    public Object newRenderer() {
         return new KutaraItemRenderer();
     }
 

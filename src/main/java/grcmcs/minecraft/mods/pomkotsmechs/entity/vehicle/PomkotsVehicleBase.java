@@ -290,6 +290,10 @@ public abstract class PomkotsVehicleBase extends LivingEntity implements GeoEnti
 
     @Override
     public void travel(Vec3 pos) {
+        if (isHeldStill()) {
+            this.setDeltaMovement(Vec3.ZERO);
+            return;
+        }
         if (this.isAlive() && this.isVehicle() && this.canWork()) {
             var pilot = this.getDrivingPassenger();
 
@@ -317,6 +321,17 @@ public abstract class PomkotsVehicleBase extends LivingEntity implements GeoEnti
         } else {
             this.simulateTravel(pos);
         }
+    }
+
+    private int heldUntil;
+
+    /** Called every tick by whatever holds this machine; it cannot move itself until that stops. */
+    public void holdStill() {
+        heldUntil = this.tickCount + 2;
+    }
+
+    protected boolean isHeldStill() {
+        return this.tickCount < heldUntil;
     }
 
     protected void travelBypass(Vec3 pos) {

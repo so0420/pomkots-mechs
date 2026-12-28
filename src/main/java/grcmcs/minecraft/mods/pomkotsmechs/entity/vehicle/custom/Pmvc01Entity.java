@@ -2913,7 +2913,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                     .thenPlay(prefix + "shot_" + side)
                     .thenPlay(prefix + "close_" + side);
         }
-        if ((action.getMotion() == Motion.GRENADE || action.getMotion() == Motion.PILE_BUNKER
+        if ((action.getMotion() == Motion.GRENADE || action.getMotion() == Motion.UPRIGHT_GRENADE || action.getMotion() == Motion.PILE_BUNKER
                 || action.getMotion() == Motion.SPIN_UP_GATLING_GUN) && action.isCharging()) {
             // Keep the ready pose (cannon shouldered / arm drawn back / gatling spinning up) for as long as the key is held.
             return RawAnimation.begin().thenPlayAndHold(action.getMotion().getAnimationName(action, side));
@@ -5031,6 +5031,10 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
 
     @Override
     public void travel(Vec3 pos) {
+        if (isHeldStill()) {
+            this.setDeltaMovement(Vec3.ZERO);
+            return;
+        }
         applyGliderDescentBeforeTravel();
 
         if (isFlightMode()) {
@@ -5336,6 +5340,8 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
                 ExplosionEntity e = new ExplosionEntity(PomkotsMechs.EXPLOSION.get(), level);
                 e.setPos(this.position());
                 level.addFreshEntity(e);
+                level.playSound(null, this.getX(), this.getY(), this.getZ(), PomkotsMechs.SE_MECH_DESTROY.get(),
+                        this.getSoundSource(), 3F, 1F);
             }
         }
     }
