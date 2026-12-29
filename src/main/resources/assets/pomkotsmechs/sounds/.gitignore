@@ -3,3 +3,4 @@
 # 직접 합성한 소리는 커밋한다 (scripts/generate-gatling-sounds.py)
 !se_gatling_spin.ogg
 !se_gatling_fire.ogg
+!se_mech_destroy.ogg

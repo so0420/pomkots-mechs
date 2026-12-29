@@ -48,7 +48,8 @@ if (-not $jdk) {
 }
 
 $sounds = Join-Path $root 'src/main/resources/assets/pomkotsmechs/sounds'
-if (-not (Test-Path (Join-Path $sounds 'se_gatling.ogg'))) {
+# The BGM audio is in the .dat files; the .ogg files next to them are placeholders.
+if (-not (Test-Path (Join-Path $sounds 'se_gatling.ogg')) -or -not (Test-Path (Join-Path $sounds 'bgm/mass_theme.dat'))) {
     $jar = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString() + '.jar')
     try {
         # URL and checksum live in fetch-sounds.sh only.
@@ -61,7 +62,7 @@ if (-not (Test-Path (Join-Path $sounds 'se_gatling.ogg'))) {
         $archive = [IO.Compression.ZipFile]::OpenRead($jar)
         try {
             foreach ($entry in $archive.Entries) {
-                if ($entry.FullName -notmatch '^assets/pomkotsmechs/sounds/((?:bgm/)?[A-Za-z0-9_\-]+\.ogg)$') { continue }
+                if ($entry.FullName -notmatch '^assets/pomkotsmechs/sounds/((?:bgm/)?[A-Za-z0-9_\-]+\.(?:ogg|dat))$') { continue }
                 $out = Join-Path $sounds $Matches[1]
                 if (Test-Path $out) { continue }
                 New-Item -ItemType Directory -Force (Split-Path -Parent $out) | Out-Null

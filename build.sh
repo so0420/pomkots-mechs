@@ -56,7 +56,8 @@ fi
 export JAVA_HOME="$JDK"
 echo "JDK: $JAVA_HOME"
 
-if [ ! -f src/main/resources/assets/pomkotsmechs/sounds/se_gatling.ogg ]; then
+SOUNDS=src/main/resources/assets/pomkotsmechs/sounds
+if [ ! -f "$SOUNDS/se_gatling.ogg" ] || [ ! -f "$SOUNDS/bgm/mass_theme.dat" ]; then
   bash scripts/fetch-sounds.sh || echo "경고: 효과음을 받지 못했습니다. 일부 소리가 없는 jar가 됩니다." >&2
 fi
 
