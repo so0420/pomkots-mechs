@@ -271,7 +271,7 @@
   },
   "se_beam2_loop": {
     "sounds": [
-      "pomkotsmechs:se_beam2_loop"
+      "pomkotsmechs:se_beam2"
     ]
   },
   "se_charge": {
@@ -386,12 +386,12 @@
   },
   "se_panel_open": {
     "sounds": [
-      "pomkotsmechs:se_panel_open"
+      {"name": "pomkotsmechs:se_beep", "volume": 0.5, "pitch": 1.3}
     ]
   },
   "se_panel_close": {
     "sounds": [
-      "pomkotsmechs:se_panel_close"
+      {"name": "pomkotsmechs:se_beep", "volume": 0.5, "pitch": 0.9}
     ]
   }
 }

@@ -4,6 +4,7 @@
 # - 원작자가 의도적으로 git에서 뺀 파일이므로 추출 결과는 커밋하지 않는다(.gitignore 유지).
 # - 이미 있는 파일은 덮어쓰지 않는다.
 # - alpha.8 이후 추가된 se_beam2_loop / se_panel_open / se_panel_close 는 배포본에도 없다.
+#   sounds.json 에서 se_beam2 / se_beep 로 대신한다.
 set -euo pipefail
 
 URL="https://cdn.modrinth.com/data/2rcrhKI8/versions/T0AMRg8m/pomkotsmechs-fabric-0.0.1-alpha.8.jar"
