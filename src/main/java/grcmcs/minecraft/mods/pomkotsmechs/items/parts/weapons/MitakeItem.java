@@ -23,6 +23,8 @@ import com.geckolib.animation.RawAnimation;
 import com.geckolib.animation.object.PlayState;
 
 public class MitakeItem extends BasePartsItem.WeaponShoulder {
+    private static final MeleeTrail TRAIL = new MeleeTrail(new Vec3(0.2, 6, -10), new Vec3(0.2, 83, -7));
+
     public MitakeItem(Properties properties) {
         super(properties);
     }
@@ -85,6 +87,11 @@ public class MitakeItem extends BasePartsItem.WeaponShoulder {
     @Override
     public MitakeItemRenderer newRenderer() {
         return new MitakeItemRenderer();
+    }
+
+    @Override
+    public MeleeTrail getMeleeTrail() {
+        return TRAIL;
     }
 
     @Override

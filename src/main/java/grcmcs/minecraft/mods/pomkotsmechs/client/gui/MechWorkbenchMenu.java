@@ -23,6 +23,7 @@ import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.Vec2;
 
 import java.util.function.Predicate;
@@ -80,6 +81,9 @@ public class MechWorkbenchMenu extends AbstractContainerMenu {
     private final DataSlot armWeaponRackEnabled = DataSlot.standalone();
 
     private MechWorkbenchBlockEntity accessor = null;
+    /** The workbench finds mechs up to 10 blocks away from it. */
+    private static final double MAX_PLAYER_DISTANCE_SQR = 20.0D * 20.0D;
+    private static final double MAX_WORKBENCH_DISTANCE_SQR = 16.0D * 16.0D;
     private boolean openedFromDatapad = false;
 
     private Pmvc01Entity mech;
@@ -390,7 +394,8 @@ public class MechWorkbenchMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return true;
+        // no mech on the client
+        return mech == null || !mech.isRemoved() && mech.distanceToSqr(player) < MAX_PLAYER_DISTANCE_SQR;
     }
 
     @Override
@@ -427,10 +432,31 @@ public class MechWorkbenchMenu extends AbstractContainerMenu {
         return mech != null && mech == entity;
     }
 
-    public void startMechRepair(Pmvc01Entity mech) {
-        if (this.accessor != null && mech != null) {
-            this.accessor.startMechRepair(mech);
+    /** Server side: somebody may have driven the mech away, or broken the workbench, while the menu was open. */
+    private boolean isAtWorkbench() {
+        return getMode() == MODE_ASSEMBLE && accessor != null && !accessor.isRemoved()
+                && mech.distanceToSqr(Vec3.atCenterOf(accessor.getBlockPos())) < MAX_WORKBENCH_DISTANCE_SQR;
+    }
+
+    /** Server side. @return message for the player */
+    public String startMechRepair() {
+        if (!isAtWorkbench()) return "repair.unavailable";
+        return mech.getMaintenance().startRepair() ? "repair" : "repair.full";
+    }
+
+    /**
+     * Server side: in the workbench the supply robot restocks ammo and fuel for free; from the cockpit the mech can only
+     * be restocked with what it or the pilot carries. @return message for the player
+     */
+    public String autoSupply() {
+        if (getMode() != MODE_ASSEMBLE) {
+            autoSupplyAll();
+            return "autosupply";
         }
+        if (!isAtWorkbench()) return "autosupply.unavailable";
+        autoSupplySimpleItem(Pmvc01Entity.INV_REPAIR_KIT, stack -> stack.getItem() instanceof RepairKitItem);
+        broadcastChanges();
+        return mech.getMaintenance().startSupply() ? "autosupply.start" : "autosupply.full";
     }
 
     public static class ShortDataSlot extends DataSlot {
@@ -786,7 +812,7 @@ public class MechWorkbenchMenu extends AbstractContainerMenu {
         return true;
     }
 
-    public void autoSupplyAll() {
+    private void autoSupplyAll() {
         // 武器4箇所
         autoSupplyWeaponAmmo(
                 Pmvc01Entity.INV_WEAPON_RIGHT_HAND
@@ -810,15 +836,6 @@ public class MechWorkbenchMenu extends AbstractContainerMenu {
                 Pmvc01Entity.INV_FUEL,
                 stack -> stack.getItem() instanceof BasePartsItem.Fuel
         );
-
-        // repair
-
-        if (getMode() == MODE_ASSEMBLE) {
-            autoSupplySimpleItem(
-                    Pmvc01Entity.INV_REPAIR_KIT,
-                    stack -> stack.getItem() instanceof RepairKitItem
-            );
-        }
 
         broadcastChanges();
     }

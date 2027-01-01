@@ -9,6 +9,7 @@ import com.geckolib.renderer.layer.GeoRenderLayer;
 import com.geckolib.util.RenderUtil;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.MechPartsSwap;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.BasePartsItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.extension.BuilderUnitItem;
@@ -20,8 +21,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -40,12 +44,33 @@ public class Pmvc01EntityPartsLayer <T extends Pmvc01Entity> extends GeoRenderLa
     private record WeaponPart(ItemStackRenderState item, BasePartsItem.AttachSide side, boolean flightShoulder,
                               BasePartsItem.WeaponInterface.@Nullable ShoulderStowTransform stowTransform,
                               BasePartsItem.WeaponInterface.@Nullable FlightRenderTransform flightTransform,
-                              boolean tenpouFlip) {}
+                              boolean tenpouFlip, Away away, int inventorySlot,
+                              BasePartsItem.WeaponInterface.@Nullable MeleeTrail trail) {}
+
+    /** Offset in blocks along the world axes and size of a part that is being swapped. */
+    private record Away(Vector3f offset, float scale) {
+        static final Away NONE = new Away(new Vector3f(), 1);
+
+        /** @param side -1 right, 1 left, 0 back */
+        static Away of(Pmvc01Entity mech, float away, int side) {
+            if (away <= 0) return NONE;
+            Vec3 direction = side == 0 ? new Vec3(0, 0.3, -3.2) : new Vec3(3.2 * side, 0.4, 0);
+            return new Away(direction.scale(away).yRot(-mech.yBodyRot * Mth.DEG_TO_RAD).toVector3f(), Pmvc01EntityRenderer.awayScale(away));
+        }
+
+        void apply(PoseStack poseStack, RenderPassInfo<?> renderPassInfo) {
+            if (this == NONE) return;
+            poseStack.last().pose().translateLocal(renderPassInfo.getPreRenderMatrixState().transformDirection(new Vector3f(offset)));
+            poseStack.scale(scale, scale, scale);
+        }
+    }
+
+    private record ExtensionPart(ItemStackRenderState item, Away away) {}
 
     private record PartsData(@Nullable WeaponPart rightHand, @Nullable WeaponPart rightArm,
                              @Nullable WeaponPart leftHand, @Nullable WeaponPart leftArm,
                              @Nullable WeaponPart rightShoulder, @Nullable WeaponPart leftShoulder,
-                             List<ItemStackRenderState> spine, List<ItemStackRenderState> backpack) {}
+                             List<ExtensionPart> spine, List<ExtensionPart> backpack) {}
 
     public Pmvc01EntityPartsLayer(GeoRenderer<T, Void, LivingEntityRenderState> entityRendererIn) {
         super(entityRendererIn);
@@ -54,14 +79,14 @@ public class Pmvc01EntityPartsLayer <T extends Pmvc01Entity> extends GeoRenderLa
     @Override
     public void addRenderData(T animatable, @Nullable Void relatedObject, LivingEntityRenderState renderState, float partialTick) {
         renderState.addGeckolibData(PARTS, new PartsData(
-                this.extractWeapon(BasePartsItem.AttachSide.RIGHT, BasePartsItem.WeaponInterface.WeaponAttachPoint.ATTACH_POINT_HAND, animatable.getRightArmWeapon(), animatable),
-                this.extractWeapon(BasePartsItem.AttachSide.RIGHT, BasePartsItem.WeaponInterface.WeaponAttachPoint.ATTACH_POINT_ARM, animatable.getRightArmWeapon(), animatable),
-                this.extractWeapon(BasePartsItem.AttachSide.LEFT, BasePartsItem.WeaponInterface.WeaponAttachPoint.ATTACH_POINT_HAND, animatable.getLeftArmWeapon(), animatable),
-                this.extractWeapon(BasePartsItem.AttachSide.LEFT, BasePartsItem.WeaponInterface.WeaponAttachPoint.ATTACH_POINT_ARM, animatable.getLeftArmWeapon(), animatable),
-                this.extractWeapon(BasePartsItem.AttachSide.RIGHT, BasePartsItem.WeaponInterface.WeaponAttachPoint.ATTACH_POINT_SHOULDER, animatable.getRightShoulderWeapon(), animatable),
-                this.extractWeapon(BasePartsItem.AttachSide.LEFT, BasePartsItem.WeaponInterface.WeaponAttachPoint.ATTACH_POINT_SHOULDER, animatable.getLeftShoulderWeapon(), animatable),
-                this.extractExtensionsSpine(animatable),
-                this.extractExtensionsBackpack(animatable)));
+                this.extractWeapon(BasePartsItem.AttachSide.RIGHT, BasePartsItem.WeaponInterface.WeaponAttachPoint.ATTACH_POINT_HAND, MechPartsSwap.RIGHT_ARM_WEAPON, animatable, partialTick),
+                this.extractWeapon(BasePartsItem.AttachSide.RIGHT, BasePartsItem.WeaponInterface.WeaponAttachPoint.ATTACH_POINT_ARM, MechPartsSwap.RIGHT_ARM_WEAPON, animatable, partialTick),
+                this.extractWeapon(BasePartsItem.AttachSide.LEFT, BasePartsItem.WeaponInterface.WeaponAttachPoint.ATTACH_POINT_HAND, MechPartsSwap.LEFT_ARM_WEAPON, animatable, partialTick),
+                this.extractWeapon(BasePartsItem.AttachSide.LEFT, BasePartsItem.WeaponInterface.WeaponAttachPoint.ATTACH_POINT_ARM, MechPartsSwap.LEFT_ARM_WEAPON, animatable, partialTick),
+                this.extractWeapon(BasePartsItem.AttachSide.RIGHT, BasePartsItem.WeaponInterface.WeaponAttachPoint.ATTACH_POINT_SHOULDER, MechPartsSwap.RIGHT_SHOULDER_WEAPON, animatable, partialTick),
+                this.extractWeapon(BasePartsItem.AttachSide.LEFT, BasePartsItem.WeaponInterface.WeaponAttachPoint.ATTACH_POINT_SHOULDER, MechPartsSwap.LEFT_SHOULDER_WEAPON, animatable, partialTick),
+                this.extractExtensionsSpine(animatable, partialTick),
+                this.extractExtensionsBackpack(animatable, partialTick)));
     }
 
     @Override
@@ -110,13 +135,15 @@ public class Pmvc01EntityPartsLayer <T extends Pmvc01Entity> extends GeoRenderLa
         }
     }
 
-    private void addExtensions(GeoBone bone, List<ItemStackRenderState> extensions, BiConsumer<GeoBone, PerBoneRender<LivingEntityRenderState>> consumer) {
-        for (ItemStackRenderState extension : extensions) {
+    private void addExtensions(GeoBone bone, List<ExtensionPart> extensions, BiConsumer<GeoBone, PerBoneRender<LivingEntityRenderState>> consumer) {
+        for (ExtensionPart extension : extensions) {
             consumer.accept(bone, (info, b, tasks) -> this.renderExtension(extension, info, b, tasks));
         }
     }
 
-    private @Nullable WeaponPart extractWeapon(BasePartsItem.AttachSide side, BasePartsItem.WeaponInterface.WeaponAttachPoint point, ItemStack item, T animatable) {
+    private @Nullable WeaponPart extractWeapon(BasePartsItem.AttachSide side, BasePartsItem.WeaponInterface.WeaponAttachPoint point, int swapSlot, T animatable, float partialTick) {
+        MechPartsSwap.View view = animatable.getPartsSwap().view(swapSlot, partialTick);
+        ItemStack item = view.stack();
         if (item.isEmpty()) {
             return null;
         }
@@ -143,10 +170,13 @@ public class Pmvc01EntityPartsLayer <T extends Pmvc01Entity> extends GeoRenderLa
             ItemStackRenderState state = RenderUtil.createRenderStateForItem(item,
                     Minecraft.getInstance().getItemModelResolver(), ItemDisplayContext.NONE, animatable);
 
+            int inventorySlot = swapSlot - MechPartsSwap.RIGHT_ARM_WEAPON + Pmvc01Entity.INV_WEAPON_RIGHT_HAND;
             WeaponPart part = new WeaponPart(state, side, flightShoulder,
                     armWeaponStoredOnShoulder ? w.getShoulderStowTransform(side) : null,
                     animatable.isFlightMode() ? w.getFlightRenderTransform(side) : null,
-                    BasePartsItem.AttachSide.RIGHT == side && item.getItem() instanceof TenpouItem);
+                    BasePartsItem.AttachSide.RIGHT == side && item.getItem() instanceof TenpouItem,
+                    Away.of(animatable, view.away(), side == BasePartsItem.AttachSide.RIGHT ? -1 : 1), inventorySlot,
+                    animatable.isMeleeStriking(inventorySlot) ? w.getMeleeTrail() : null);
 
             w.setSide(null);
             w.setParentEntity(null);
@@ -171,6 +201,7 @@ public class Pmvc01EntityPartsLayer <T extends Pmvc01Entity> extends GeoRenderLa
             bone.translateAwayFromPivotPoint(poseStack);
             RenderUtil.translateAndRotateMatrixForBone(poseStack, bone);
         }
+        weapon.away().apply(poseStack, renderPassInfo);
         if (weapon.stowTransform() != null) {
             applyShoulderStowTransform(poseStack, weapon.stowTransform());
         }
@@ -181,6 +212,11 @@ public class Pmvc01EntityPartsLayer <T extends Pmvc01Entity> extends GeoRenderLa
         if (weapon.tenpouFlip()) {
             poseStack.pushPose();
             poseStack.rotateDegrees(Axis.YP, 180f);
+        }
+
+        MeleeTrailRenderer.Frame trailFrame = renderPassInfo.getGeckolibData(MeleeTrailRenderer.FRAME);
+        if (weapon.trail() != null && trailFrame != null) {
+            MeleeTrailRenderer.capture(trailFrame, weapon.inventorySlot(), weapon.trail(), renderPassInfo, poseStack);
         }
 
         // FIX(26.3): 1.20.1 rendered the weapons as items without the entity hurt overlay
@@ -222,9 +258,11 @@ public class Pmvc01EntityPartsLayer <T extends Pmvc01Entity> extends GeoRenderLa
         if (transform.rotationZ() != 0.0F) poseStack.rotateDegrees(Axis.ZP, transform.rotationZ());
     }
 
-    private List<ItemStackRenderState> extractExtensionsSpine(T animatable) {
-        var ext1Stack = animatable.getExtension1Weapon();
-        var ext2Stack = animatable.getExtension2Weapon();
+    private List<ExtensionPart> extractExtensionsSpine(T animatable, float partialTick) {
+        var ext1 = animatable.getPartsSwap().view(MechPartsSwap.EXTENSION_1, partialTick);
+        var ext2 = animatable.getPartsSwap().view(MechPartsSwap.EXTENSION_2, partialTick);
+        var ext1Stack = ext1.stack();
+        var ext2Stack = ext2.stack();
 
         HoverUnitItem hover = null;
         ItemStack hoverStack = null;
@@ -239,24 +277,26 @@ public class Pmvc01EntityPartsLayer <T extends Pmvc01Entity> extends GeoRenderLa
             hoverStack = ext2Stack;
         }
 
-        List<ItemStackRenderState> extensions = new ArrayList<>(1);
+        List<ExtensionPart> extensions = new ArrayList<>(1);
         if (hover != null) {
-            extensions.add(extractExtension(hoverStack, hover, animatable));
+            extensions.add(extractExtension(hoverStack, hover, animatable, hoverStack == ext1Stack ? ext1.away() : ext2.away()));
         }
         return extensions;
     }
 
-    private List<ItemStackRenderState> extractExtensionsBackpack(T animatable) {
-        var ext1Stack = animatable.getExtension1Weapon();
-        var ext2Stack = animatable.getExtension2Weapon();
-        List<ItemStackRenderState> extensions = new ArrayList<>(2);
+    private List<ExtensionPart> extractExtensionsBackpack(T animatable, float partialTick) {
+        var ext1 = animatable.getPartsSwap().view(MechPartsSwap.EXTENSION_1, partialTick);
+        var ext2 = animatable.getPartsSwap().view(MechPartsSwap.EXTENSION_2, partialTick);
+        var ext1Stack = ext1.stack();
+        var ext2Stack = ext2.stack();
+        List<ExtensionPart> extensions = new ArrayList<>(2);
 
         if (!ext1Stack.isEmpty() && (
                 ext1Stack.getItem() instanceof SBUnitProtoTypeItem
                         || ext1Stack.getItem() instanceof BuilderUnitItem
                         || ext1Stack.getItem() instanceof GliderUnitItem
         )) {
-            extensions.add(extractExtension(ext1Stack, (BasePartsItem.Extension)ext1Stack.getItem(), animatable));
+            extensions.add(extractExtension(ext1Stack, (BasePartsItem.Extension)ext1Stack.getItem(), animatable, ext1.away()));
         }
 
         if (!ext2Stack.isEmpty() && (
@@ -264,22 +304,22 @@ public class Pmvc01EntityPartsLayer <T extends Pmvc01Entity> extends GeoRenderLa
                         || ext2Stack.getItem() instanceof BuilderUnitItem
                         || ext2Stack.getItem() instanceof GliderUnitItem
         )) {
-            extensions.add(extractExtension(ext2Stack, (BasePartsItem.Extension)ext2Stack.getItem(), animatable));
+            extensions.add(extractExtension(ext2Stack, (BasePartsItem.Extension)ext2Stack.getItem(), animatable, ext2.away()));
         }
         return extensions;
     }
 
-    private ItemStackRenderState extractExtension(ItemStack extItemStack, BasePartsItem.Extension extItem, T animatable) {
+    private ExtensionPart extractExtension(ItemStack extItemStack, BasePartsItem.Extension extItem, T animatable, float away) {
         extItem.setParentEntity(animatable);
         extItem.setSide(BasePartsItem.AttachSide.RIGHT);
         ItemStackRenderState state = RenderUtil.createRenderStateForItem(extItemStack,
                 Minecraft.getInstance().getItemModelResolver(), ItemDisplayContext.NONE, animatable);
         extItem.setSide(null);
         extItem.setParentEntity(null);
-        return state;
+        return new ExtensionPart(state, Away.of(animatable, away, 0));
     }
 
-    private void renderExtension(ItemStackRenderState extension, RenderPassInfo<LivingEntityRenderState> renderPassInfo, GeoBone bone, SubmitNodeCollector renderTasks) {
+    private void renderExtension(ExtensionPart extension, RenderPassInfo<LivingEntityRenderState> renderPassInfo, GeoBone bone, SubmitNodeCollector renderTasks) {
         PoseStack poseStack = renderPassInfo.poseStack();
         poseStack.pushPose();
 
@@ -287,7 +327,8 @@ public class Pmvc01EntityPartsLayer <T extends Pmvc01Entity> extends GeoRenderLa
         bone.translateAwayFromPivotPoint(poseStack);
         RenderUtil.translateAndRotateMatrixForBone(poseStack, bone);
 
-        extension.submit(poseStack, renderTasks, renderPassInfo.packedLight(), net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 0); // FIX(26.3): no hurt overlay, as in 1.20.1
+        extension.away().apply(poseStack, renderPassInfo);
+        extension.item().submit(poseStack, renderTasks, renderPassInfo.packedLight(), net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 0); // FIX(26.3): no hurt overlay, as in 1.20.1
 
         poseStack.popPose();
     }

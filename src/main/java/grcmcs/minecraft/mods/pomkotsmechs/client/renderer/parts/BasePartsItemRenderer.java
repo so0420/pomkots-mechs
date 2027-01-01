@@ -25,6 +25,8 @@ import java.util.List;
  */
 public class BasePartsItemRenderer<T extends BasePartsItem> extends GeoItemRenderer<T> {
     public static final DataTicket<CachedBoneFinder> BONE_FINDER = DataTicket.create("pomkotsmechs_parts_bone_finder", CachedBoneFinder.class);
+    /** How far an arms or legs part is from its place, see {@link CachedBoneFinder#setLimbsAway}. */
+    public static final DataTicket<Float> LIMBS_AWAY = DataTicket.create("pomkotsmechs_parts_limbs_away", Float.class);
     public static final DataTicket<Float> NECK_POS = DataTicket.create("pomkotsmechs_parts_neck_pos", Float.class);
     public static final DataTicket<Vec3> HEAD_OFFSET = DataTicket.create("pomkotsmechs_parts_head_offset", Vec3.class);
     public static final DataTicket<Boolean> SHOW_LID = DataTicket.create("pomkotsmechs_parts_show_lid", Boolean.class);
@@ -56,6 +58,8 @@ public class BasePartsItemRenderer<T extends BasePartsItem> extends GeoItemRende
         var finder = animatable.getCachedBoneFinder();
         if (finder != null) {
             renderState.addGeckolibData(BONE_FINDER, finder);
+            // the model is posed long after the finder went on to the next part
+            renderState.addGeckolibData(LIMBS_AWAY, finder.getLimbsAway());
         }
     }
 
@@ -69,6 +73,19 @@ public class BasePartsItemRenderer<T extends BasePartsItem> extends GeoItemRende
             Bones.setRotX(p, m[3]);
             Bones.setRotY(p, m[4]);
             Bones.setRotZ(p, m[5]);
+        }
+    }
+
+    /** Moves a left and a right bone outwards while the part is being taken off or put on. */
+    private static void moveAway(BoneSnapshots parts, float away, String rightBone, String leftBone) {
+        if (away <= 0) return;
+        float scale = Math.max(0.001F, 1 - Math.clamp((away - 0.65F) / 0.35F, 0, 1));
+        for (String name : List.of(rightBone, leftBone)) {
+            float side = name.equals(rightBone) ? -1 : 1;
+            parts.ifPresent(name, bone -> {
+                bone.setTranslateX(bone.getTranslateX() + side * 48 * away);
+                bone.setScale(scale, scale, scale);
+            });
         }
     }
 
@@ -182,6 +199,7 @@ public class BasePartsItemRenderer<T extends BasePartsItem> extends GeoItemRende
                 copy(parent, snapshots, "left_shoulder");
                 copy(parent, snapshots, "left_upper_arm");
                 copy(parent, snapshots, "left_lower_arm");
+                moveAway(snapshots, renderPassInfo.getOrDefaultGeckolibData(LIMBS_AWAY, 0F), "right_shoulder", "left_shoulder");
             }
 
             super.adjustModelBonesForRender(renderPassInfo, snapshots);
@@ -206,6 +224,7 @@ public class BasePartsItemRenderer<T extends BasePartsItem> extends GeoItemRende
                 copy(parent, snapshots, "left_upper_leg");
                 copy(parent, snapshots, "left_lower_leg");
                 copy(parent, snapshots, "left_foot");
+                moveAway(snapshots, renderPassInfo.getOrDefaultGeckolibData(LIMBS_AWAY, 0F), "right_upper_leg", "left_upper_leg");
             }
 
             super.adjustModelBonesForRender(renderPassInfo, snapshots);

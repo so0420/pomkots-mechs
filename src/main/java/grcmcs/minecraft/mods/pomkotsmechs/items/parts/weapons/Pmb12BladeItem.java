@@ -3,9 +3,12 @@ package grcmcs.minecraft.mods.pomkotsmechs.items.parts.weapons;
 import com.geckolib.animatable.manager.AnimatableManager;
 import grcmcs.minecraft.mods.pomkotsmechs.client.renderer.parts.BossPartsItemRenderer;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.equipment.action.custom.ActionWeapon;
+import net.minecraft.world.phys.Vec3;
 
 /** Double-ended sword. Unlike the Tsurugi it does not fold away, so it has no animation of its own. */
 public class Pmb12BladeItem extends TsurugiItem {
+    private static final MeleeTrail TRAIL = new MeleeTrail(new Vec3(0, -8, 0), new Vec3(0, -53, 0));
+
     public Pmb12BladeItem(Properties properties) {
         super(properties);
     }
@@ -23,6 +26,11 @@ public class Pmb12BladeItem extends TsurugiItem {
     @Override
     public String getDefaultColor() {
         return "darkgray";
+    }
+
+    @Override
+    public MeleeTrail getMeleeTrail() {
+        return TRAIL;
     }
 
     @Override

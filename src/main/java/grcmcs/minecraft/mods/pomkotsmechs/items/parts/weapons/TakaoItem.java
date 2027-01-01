@@ -17,6 +17,8 @@ import net.minecraft.world.phys.Vec3;
 import com.geckolib.animatable.manager.AnimatableManager;
 
 public class TakaoItem extends BasePartsItem.WeaponArm {
+    private static final MeleeTrail TRAIL = new MeleeTrail(new Vec3(0, 0, -25), new Vec3(0, -16, -71));
+
     private static final ShoulderStowTransform SHOULDER_STOW_TRANSFORM =
             new ShoulderStowTransform(0.0D, 0.0D, 10.0D, 90.0F, 180.0F, 0.0F);
 
@@ -97,6 +99,11 @@ public class TakaoItem extends BasePartsItem.WeaponArm {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
 
+    }
+
+    @Override
+    public MeleeTrail getMeleeTrail() {
+        return TRAIL;
     }
 
     @Override

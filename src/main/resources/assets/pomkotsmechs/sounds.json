@@ -113,6 +113,11 @@
     ]
   },
   "se_mech_destroy": {"sounds": [{"name": "pomkotsmechs:se_mech_destroy", "attenuation_distance": 64}]},
+  "se_repair_weld": {"sounds": [{"name": "pomkotsmechs:se_repair_weld", "volume": 0.5, "attenuation_distance": 48}]},
+  "se_supply_hover": {"sounds": [{"name": "pomkotsmechs:se_supply_hover", "volume": 0.35, "attenuation_distance": 48}]},
+  "se_supply_load": {"sounds": [{"name": "pomkotsmechs:se_supply_load", "volume": 0.45, "attenuation_distance": 48}]},
+  "se_part_detach": {"sounds": [{"name": "pomkotsmechs:se_part_detach", "volume": 0.45, "attenuation_distance": 48}]},
+  "se_part_attach": {"sounds": [{"name": "pomkotsmechs:se_part_attach", "volume": 0.45, "attenuation_distance": 48}]},
   "se_gatling_spin": {
     "sounds": [
       {

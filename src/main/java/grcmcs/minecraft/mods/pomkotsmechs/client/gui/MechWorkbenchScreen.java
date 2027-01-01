@@ -3,6 +3,7 @@ package grcmcs.minecraft.mods.pomkotsmechs.client.gui;
 import grcmcs.minecraft.mods.pomkotsmechs.platform.NetworkManager;
 import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.client.model.parts.BasePartsItemModel;
+import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.MechMaintenance;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
 import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.CircuitItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.circuits.CircuitItemStackHelper;
@@ -263,6 +264,10 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
         if (this.mech != null) {
             blockDestructionButton.setMessage(Component.translatable(
                     LANG + (this.mech.isBlockDestructionEnabled() ? "blockdestruction.on" : "blockdestruction.off")));
+            // the cockpit's supply only moves what is on board, whatever the workbench is doing
+            boolean workbench = menu.getMode() == MechWorkbenchMenu.MODE_ASSEMBLE;
+            updateJobButton(repairMechButton, "repair", workbench ? this.mech.getRepairEndTime() : 0);
+            updateJobButton(autoSupply, "autosupply", workbench ? this.mech.getSupplyEndTime() : 0);
         }
 
         if (menu.getMode() == MechWorkbenchMenu.MODE_VIEW) {
@@ -1075,6 +1080,15 @@ public class MechWorkbenchScreen extends AbstractContainerScreen<MechWorkbenchMe
             buf.writeInt(color);
             NetworkManager.sendToServer(PomkotsMechs.id(PomkotsMechs.PACKET_CHANGE_TEXTURE), buf);
         }
+    }
+
+    /** Shows the progress of a running job on the button that started it. */
+    private void updateJobButton(Button button, String name, long endTime) {
+        float elapsed = this.mech.getJobElapsed(endTime, 0);
+        Component label = Component.translatable(LANG + name);
+        button.active = elapsed < 0;
+        button.setMessage(elapsed < 0 ? label
+                : label.copy().append(String.format(" %d%%", (int) (100 * elapsed / MechMaintenance.JOB_TICKS))));
     }
 
     private void sendMechOperationAction(String message) {

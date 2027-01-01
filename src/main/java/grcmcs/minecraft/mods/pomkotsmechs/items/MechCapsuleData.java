@@ -1,5 +1,6 @@
 package grcmcs.minecraft.mods.pomkotsmechs.items;
 
+import grcmcs.minecraft.mods.pomkotsmechs.PomkotsMechs;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
 import grcmcs.minecraft.mods.pomkotsmechs.port.NbtBridge;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -170,6 +171,11 @@ public final class MechCapsuleData {
          */
         tag.remove("Fire");
         tag.remove("Air");
+
+        // the workbench's repair and supply jobs end where the mech is captured
+        tag.remove(PomkotsMechs.nbtName("RepairTicks"));
+        tag.remove(PomkotsMechs.nbtName("SupplyTicks"));
+        tag.remove(PomkotsMechs.nbtName("SupplyTargets"));
     }
 
     private static void removeRelationshipData(CompoundTag tag) {

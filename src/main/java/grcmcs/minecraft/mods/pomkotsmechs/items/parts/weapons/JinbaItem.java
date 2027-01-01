@@ -27,6 +27,8 @@ import com.geckolib.animation.RawAnimation;
 import com.geckolib.animation.object.PlayState;
 
 public class JinbaItem extends BasePartsItem.WeaponArm {
+    private static final MeleeTrail TRAIL = new MeleeTrail(new Vec3(-15, -45, 0), new Vec3(15, -45, 0));
+
     public JinbaItem(Properties properties) {
         super(properties);
         SingletonGeoAnimatable.registerSyncedAnimatable(this);
@@ -117,6 +119,11 @@ public class JinbaItem extends BasePartsItem.WeaponArm {
     @Override
     public JinbaItemRenderer newRenderer() {
         return new JinbaItemRenderer();
+    }
+
+    @Override
+    public MeleeTrail getMeleeTrail() {
+        return TRAIL;
     }
 
     @Override

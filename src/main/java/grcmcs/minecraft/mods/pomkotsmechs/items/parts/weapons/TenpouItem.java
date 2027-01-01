@@ -19,6 +19,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public class TenpouItem extends BasePartsItem.WeaponArm {
+    private static final MeleeTrail TRAIL = new MeleeTrail(new Vec3(-9, -10, 0), new Vec3(11, -10, 0));
+
     public TenpouItem(Properties properties) {
         super(properties);
     }
@@ -80,6 +82,11 @@ public class TenpouItem extends BasePartsItem.WeaponArm {
     @Override
     public TenpouItemRenderer newRenderer() {
         return new TenpouItemRenderer();
+    }
+
+    @Override
+    public MeleeTrail getMeleeTrail() {
+        return TRAIL;
     }
 
     @Override

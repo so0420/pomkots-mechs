@@ -9,6 +9,8 @@ import grcmcs.minecraft.mods.pomkotsmechs.items.parts.BasePartsItem;
 import net.minecraft.world.phys.Vec3;
 
 public class KintokiItem extends BasePartsItem.WeaponShoulder {
+    private static final MeleeTrail TRAIL = new MeleeTrail(new Vec3(0, 40, -7), new Vec3(0, 82, -7));
+
     public KintokiItem(Properties properties) {
         super(properties);
     }
@@ -47,6 +49,11 @@ public class KintokiItem extends BasePartsItem.WeaponShoulder {
     @Override
     public KintokiItemRenderer newRenderer() {
         return new KintokiItemRenderer();
+    }
+
+    @Override
+    public MeleeTrail getMeleeTrail() {
+        return TRAIL;
     }
 
     @Override

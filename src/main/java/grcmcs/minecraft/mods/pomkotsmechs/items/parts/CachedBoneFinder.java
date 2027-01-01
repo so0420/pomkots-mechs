@@ -49,6 +49,17 @@ public class CachedBoneFinder {
         v[5] = rotZ;
     }
 
+    /** How far the arms or legs part whose render state is being built is from its place: 0 attached, 1 gone. */
+    private float limbsAway;
+
+    public void setLimbsAway(float away) {
+        limbsAway = away;
+    }
+
+    public float getLimbsAway() {
+        return limbsAway;
+    }
+
     /** How far the mech is folded into a jet: 0 walking, 1 aircraft. Only a mech with the PMB13 torso folds. */
     private float jetPlane;
     /** How far its wings are spread; they also open in GERWALK mode. */

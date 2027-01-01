@@ -55,6 +55,11 @@ public abstract class Motion {
         return false;
     }
 
+    /** Ticks the mech keeps pointing a hand gun after the shot. The clip of such a motion has to end in the aiming pose. */
+    public int getAimHoldTicks() {
+        return 0;
+    }
+
     public enum MotionType {
         ONE_SHOT,
         CONTINUOUS,
@@ -86,6 +91,11 @@ public abstract class Motion {
         @Override
         public boolean concurrentAvailable() {
             return true;
+        }
+
+        @Override
+        public int getAimHoldTicks() {
+            return 12;
         }
     }.init();
 
@@ -237,6 +247,11 @@ public abstract class Motion {
         @Override
         public boolean concurrentAvailable() {
             return true;
+        }
+
+        @Override
+        public int getAimHoldTicks() {
+            return 12;
         }
     }.init();
 
@@ -669,6 +684,11 @@ public abstract class Motion {
         @Override
         public boolean concurrentAvailable() {
             return true;
+        }
+
+        @Override
+        public int getAimHoldTicks() {
+            return 12;
         }
     }.init();
 

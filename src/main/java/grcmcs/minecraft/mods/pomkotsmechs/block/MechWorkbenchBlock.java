@@ -15,8 +15,6 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityTicker;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -50,15 +48,6 @@ public class MechWorkbenchBlock extends HorizontalDirectionalBlock implements En
     @Override
     public  BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new MechWorkbenchBlockEntity(pos, state);
-    }
-
-    @Override
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState blockState, BlockEntityType<T> blockEntityType) {
-        return level.isClientSide() ? null : (lvl, pos, st, be) -> {
-            if (be instanceof MechWorkbenchBlockEntity station) {
-                MechWorkbenchBlockEntity.serverTick(lvl, pos, st, station);
-            }
-        };
     }
 
     @Override

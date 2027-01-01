@@ -22,6 +22,7 @@ import grcmcs.minecraft.mods.pomkotsmechs.client.model.parts.BasePartsItemModel;
 import grcmcs.minecraft.mods.pomkotsmechs.client.renderer.parts.BasePartsItemRenderer;
 import grcmcs.minecraft.mods.pomkotsmechs.client.renderer.parts.CustomPaintTextures;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.monster.boss.Pmb99Entity;
+import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.MechPartsSwap;
 import grcmcs.minecraft.mods.pomkotsmechs.entity.vehicle.custom.Pmvc01Entity;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.BasePartsItem;
 import grcmcs.minecraft.mods.pomkotsmechs.items.parts.CachedBoneFinder;
@@ -36,12 +37,16 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -60,10 +65,15 @@ public class Pmvc01EntityRenderer extends PomkotsGeoEntityRenderer<Pmvc01Entity,
                                  float flightPitch, float flightPitchFlip, float flightRoll, float partsYaw,
                                  boolean hideFlightUnit, Identifier flightUnitTexture,
                                  boolean hideLeftShoulderHunger, boolean hideRightShoulderHunger,
-                                 CachedBoneFinder boneFinder, List<ItemStackRenderState> parts,
+                                 CachedBoneFinder boneFinder, List<FramePart> parts,
                                  boolean shouldRenderCockpit,
                                  @Nullable Consumer<Vec3> seatSink, @Nullable Consumer<Vec3> mainCameraSink,
                                  RenderUtils.@Nullable BarData hud, float jetPlane, float jetWings) {}
+
+    /** A head, body, arms or legs part; away tells how far it is from its place while it is being swapped. */
+    private record FramePart(ItemStackRenderState item, int slot, float away) {}
+
+    private static final DataTicket<MechPoseBlender.Frame> POSE_BLEND = DataTicket.create("pomkotsmechs_pmvc01_pose_blend", MechPoseBlender.Frame.class);
 
     private static final DataTicket<Pmvc01Visuals> VISUALS = DataTicket.create("pomkotsmechs_pmvc01_visuals", Pmvc01Visuals.class);
 
@@ -103,7 +113,7 @@ public class Pmvc01EntityRenderer extends PomkotsGeoEntityRenderer<Pmvc01Entity,
                 lerpYaw(partialTick, animatable.yBodyRotO, animatable.yBodyRot) + 180,
                 jet || !animatable.hasFlightUnit(), texture,
                 animatable.getLeftShoulderWeapon().isEmpty(), animatable.getRightShoulderWeapon().isEmpty(),
-                animatable.getBoneFinder(), extractParts(animatable),
+                animatable.getBoneFinder(), extractParts(animatable, partialTick),
                 Utils.shouldRenderCockpit(animatable),
                 hasDriver ? seat -> animatable.setClientSeatRenderPosition(seat, partialTick) : null,
                 hasDriver ? animatable::setMainCameraPosition : null,
@@ -111,6 +121,9 @@ public class Pmvc01EntityRenderer extends PomkotsGeoEntityRenderer<Pmvc01Entity,
                 jet ? animatable.getFlightModeWeight(partialTick, mode -> mode == FlightMode.FLIGHT) : 0,
                 jet ? animatable.getFlightModeWeight(partialTick, mode -> mode != FlightMode.NORMAL) : 0));
         renderState.addGeckolibData(Pmvc01FlightTrailRenderer.FRAME, Pmvc01FlightTrailRenderer.captureFrame(animatable, partialTick, jet));
+        renderState.addGeckolibData(MeleeTrailRenderer.FRAME, MeleeTrailRenderer.captureFrame(animatable, partialTick));
+        renderState.addGeckolibData(MechMaintenanceRenderer.FRAME, MechMaintenanceRenderer.captureFrame(animatable, partialTick));
+        renderState.addGeckolibData(POSE_BLEND, MechPoseBlender.captureFrame(animatable, partialTick));
     }
 
     @Override
@@ -155,6 +168,8 @@ public class Pmvc01EntityRenderer extends PomkotsGeoEntityRenderer<Pmvc01Entity,
 //        rotateBooster(animatable, 0, 0);
         }
         PomkotsCustomAnimations.apply(getGeoModel(), renderPassInfo, snapshots);
+        MechPoseBlender.Frame poseBlend = renderPassInfo.getGeckolibData(POSE_BLEND);
+        if (poseBlend != null) MechPoseBlender.apply(poseBlend, snapshots);
         if (d != null) {
             d.boneFinder().setJetFold(d.jetPlane(), d.jetWings(), d.flightSuperBoost());
             JetFold.of(d.boneFinder()).poseMech(snapshots);
@@ -201,6 +216,19 @@ public class Pmvc01EntityRenderer extends PomkotsGeoEntityRenderer<Pmvc01Entity,
         if (trailFrame != null) {
             Pmvc01FlightTrailRenderer.render(poseStack, trailFrame, renderTasks);
         }
+        MeleeTrailRenderer.Frame meleeFrame = renderPassInfo.getGeckolibData(MeleeTrailRenderer.FRAME);
+        if (meleeFrame != null) {
+            MeleeTrailRenderer.render(poseStack, meleeFrame, renderTasks);
+        }
+        MechMaintenanceRenderer.Frame maintenance = renderPassInfo.getGeckolibData(MechMaintenanceRenderer.FRAME);
+        if (maintenance != null && maintenance.active()) {
+            renderPassInfo.renderPosed(() -> {
+                Map<String, Vector3f> positions = new HashMap<>();
+                MechMaintenanceRenderer.render(poseStack, maintenance, name -> positions.computeIfAbsent(name, n ->
+                        renderPassInfo.model().getBone(n).map(bone -> getBonePosition(renderPassInfo, bone).toVector3f())
+                                .orElseGet(() -> new Vector3f(0, 3, 0))), renderPassInfo.packedLight(), renderTasks);
+            });
+        }
     }
 
     private void applyFlightPitchFlip(PoseStack poseStack, Pmvc01Visuals d) {
@@ -236,13 +264,35 @@ public class Pmvc01EntityRenderer extends PomkotsGeoEntityRenderer<Pmvc01Entity,
         if (d.flightMode()) {
             applyFlightRoll(poseStack, d);
         }
-        for (ItemStackRenderState part : d.parts()) {
+        for (FramePart part : d.parts()) {
+            poseStack.pushPose();
+            float away = part.away();
+            switch (part.slot()) {
+                case MechPartsSwap.HEAD -> moveAway(poseStack, away, 5.0F, 2.6F, 0);
+                case MechPartsSwap.BODY -> moveAway(poseStack, away, 3.8F, 0.6F, 3.2F);
+                // arms and legs: left and right go opposite ways, which only the part's own bones can do
+                default -> {}
+            }
             // FIX(26.3): 1.20.1 rendered the parts as items without the entity hurt overlay
-            part.submit(poseStack, renderTasks, renderPassInfo.packedLight(), net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 0);
+            part.item().submit(poseStack, renderTasks, renderPassInfo.packedLight(), net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 0);
+            poseStack.popPose();
         }
 
         poseStack.popPose();
 
+    }
+
+    /** The part keeps its size until it is well clear of the mech, then it shrinks away. */
+    static float awayScale(float away) {
+        return Math.max(0.001F, 1 - Mth.clamp((away - 0.65F) / 0.35F, 0, 1));
+    }
+
+    private static void moveAway(PoseStack poseStack, float away, float pivotY, float up, float back) {
+        if (away <= 0) return;
+        poseStack.translate(0, pivotY + up * away, back * away);
+        float scale = awayScale(away);
+        poseStack.scale(scale, scale, scale);
+        poseStack.translate(0, -pivotY, 0);
     }
 
     private static float lerpYaw(float partialTick, float prevYaw, float currentYaw) {
@@ -252,39 +302,27 @@ public class Pmvc01EntityRenderer extends PomkotsGeoEntityRenderer<Pmvc01Entity,
 
     // PORT-NOTE(26.3): 4.x renderPart drew the item immediately; the item render states are now built during extraction
     // (with the same static item context) and submitted by renderParts.
-    private List<ItemStackRenderState> extractParts(Pmvc01Entity animatable) {
-        List<ItemStackRenderState> parts = new ArrayList<>(4);
-        extractPart(animatable.getHeadParts(), (item) -> item instanceof BasePartsItem.Head, animatable, parts);
-        extractPart(animatable.getBodyParts(), (item) -> item instanceof BasePartsItem.Body, animatable, parts);
-        extractPart(animatable.getArmParts(), (item) -> item instanceof BasePartsItem.Arm, animatable, parts);
-        extractPart(animatable.getLegsParts(), (item) -> item instanceof BasePartsItem.Legs, animatable, parts);
+    private List<FramePart> extractParts(Pmvc01Entity animatable, float partialTick) {
+        List<FramePart> parts = new ArrayList<>(4);
+        extractPart(MechPartsSwap.HEAD, item -> item instanceof BasePartsItem.Head, animatable, partialTick, parts);
+        extractPart(MechPartsSwap.BODY, item -> item instanceof BasePartsItem.Body, animatable, partialTick, parts);
+        extractPart(MechPartsSwap.ARMS, item -> item instanceof BasePartsItem.Arm, animatable, partialTick, parts);
+        extractPart(MechPartsSwap.LEGS, item -> item instanceof BasePartsItem.Legs, animatable, partialTick, parts);
         return parts;
     }
 
-    private void extractPart(ItemStack itemStack, Predicate<Item> isTarget, Pmvc01Entity animatable, List<ItemStackRenderState> parts) {
-        extractPart(itemStack, isTarget, null, animatable, parts);
-    }
-
-    private void extractPart(ItemStack itemStack, Predicate<Item> isTarget, BasePartsItem.@Nullable AttachSide side, Pmvc01Entity animatable, List<ItemStackRenderState> parts) {
-        if (!itemStack.isEmpty()) {
-            Item i = itemStack.getItem();
-
-            if (isTarget.test(i)) {
-                var ti = (BasePartsItem)i;
-                if (ti instanceof BasePartsItem.Weapon w) {
-                    w.setSide(side);
-                }
-
-                ti.setParentEntity(animatable);
-                ti.setCachedBoneFinder(animatable.getBoneFinder());
-                parts.add(RenderUtil.createRenderStateForItem(itemStack, this.itemModelResolver, ItemDisplayContext.NONE, animatable));
-                ti.setCachedBoneFinder(null);
-                ti.setParentEntity(null);
-
-                if (ti instanceof BasePartsItem.Weapon w) {
-                    w.setSide(null);
-                }
-            }
+    private void extractPart(int slot, Predicate<Item> isTarget, Pmvc01Entity animatable, float partialTick, List<FramePart> parts) {
+        MechPartsSwap.View view = animatable.getPartsSwap().view(slot, partialTick);
+        ItemStack itemStack = view.stack();
+        if (!itemStack.isEmpty() && itemStack.getItem() instanceof BasePartsItem part && isTarget.test(part)) {
+            part.setParentEntity(animatable);
+            part.setCachedBoneFinder(animatable.getBoneFinder());
+            animatable.getBoneFinder().setLimbsAway(view.away());
+            parts.add(new FramePart(RenderUtil.createRenderStateForItem(itemStack, this.itemModelResolver, ItemDisplayContext.NONE, animatable),
+                    slot, view.away()));
+            animatable.getBoneFinder().setLimbsAway(0);
+            part.setCachedBoneFinder(null);
+            part.setParentEntity(null);
         }
     }
 
@@ -371,6 +409,17 @@ public class Pmvc01EntityRenderer extends PomkotsGeoEntityRenderer<Pmvc01Entity,
 
         Bones.setHidden(snapshots.get("left_shoulder_hunger").get(), d.hideLeftShoulderHunger());
         Bones.setHidden(snapshots.get("right_shoulder_hunger").get(), d.hideRightShoulderHunger());
+    }
+
+    /** The supply robot and the melee weapons with their trails are part of the mech's rendering, but reach far out of its box. */
+    @Override
+    protected AABB getBoundingBoxForCulling(Pmvc01Entity entity, float partialTick) {
+        AABB box = super.getBoundingBoxForCulling(entity, partialTick);
+        boolean reachesOut = entity.getSupplyEndTime() != 0 || entity.getRepairEndTime() != 0 || MeleeTrailRenderer.hasTrail(entity);
+        for (int slot = Pmvc01Entity.INV_WEAPON_RIGHT_HAND; slot <= Pmvc01Entity.INV_WEAPON_LEFT_SHOULDER && !reachesOut; slot++) {
+            reachesOut = entity.isMeleeStriking(slot);
+        }
+        return reachesOut ? box.inflate(30) : box;
     }
 
     @Override

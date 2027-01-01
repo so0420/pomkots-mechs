@@ -33,6 +33,9 @@ public class ActionWeapon extends Action {
     private int weaponItemSlot;
     private ItemStack itemStack;
     private boolean isToggleOnStart = false;
+    /** Ticks the mech still points the gun after the action, so that it does not drop its arm between two shots. */
+    private int aimHoldTicks;
+    private int startCount;
 
     public ActionWeapon(Pmvc01Entity owner, int weaponItemSlot) {
         super(1,1,1);
@@ -72,6 +75,9 @@ public class ActionWeapon extends Action {
         if (currentCoolTime > 0) {
             currentCoolTime--;
         }
+        if (aimHoldTicks > 0) {
+            aimHoldTicks--;
+        }
 
         if (isInAction()) {
             weapon.tickWeaponInAction(new WeaponMechInterface(this.owner, this), currentActionTick, this.isOnFire());
@@ -84,6 +90,7 @@ public class ActionWeapon extends Action {
                 currentActionTick++;
             } else {// end
                 reset();
+                aimHoldTicks = motion.getAimHoldTicks();
             }
         }
     }
@@ -130,6 +137,8 @@ public class ActionWeapon extends Action {
         }
         currentActionTick = 0;
         currentCoolTime = maxCoolTime;
+        aimHoldTicks = 0;
+        startCount++;
 
         weapon.startUsing(new WeaponMechInterface(this.owner, this));
 
@@ -186,6 +195,27 @@ public class ActionWeapon extends Action {
         }
     }
 
+    /** The action is over and the gun is still pointed at the target. */
+    public boolean isHoldingAim() {
+        return aimHoldTicks > 0 && !isInAction();
+    }
+
+    /** From the wind-up of a melee blow until just after the hit. */
+    public boolean isStriking() {
+        if (!isInAction()) return false;
+        return switch (motion.getType()) {
+            case CONTINUOUS -> isInFire();
+            case CHARGE -> isInFire() && currentActionTick <= fireStartTick + motion.getChargeFireDelay() + 5;
+            default -> currentActionTick >= fireStartTick - 6 && currentActionTick <= fireStartTick + 5;
+        };
+    }
+
+    /** Identifies the clip this action poses the mech with. */
+    public int getPoseKey() {
+        boolean posed = isInAction() || isHoldingAim() || motion.getType() == Motion.MotionType.TOGGLE;
+        return 31 * startCount + (posed ? motion.getAnimationName(this, "right").hashCode() : 0);
+    }
+
     public boolean isToggleOnStart() {
         return isToggleOnStart;
     }
@@ -199,6 +229,7 @@ public class ActionWeapon extends Action {
         currentFireTime = 0;
 
         currentActionTick = -1;
+        aimHoldTicks = 0;
         if (motion.getType().equals(Motion.MotionType.CHARGE)) {
             fireStartTick = getSmallest(motion.getActualFireTick());
         }

@@ -28,6 +28,8 @@ import com.geckolib.animatable.manager.AnimatableManager;
 import com.geckolib.util.GeckoLibUtil;
 import net.minecraft.world.phys.Vec3;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.function.Consumer;
 
 public abstract class BasePartsItem extends Item implements GeoItem {
@@ -539,6 +541,13 @@ public abstract class BasePartsItem extends Item implements GeoItem {
         /** Rounds this weapon gets out of a magazine that nominally holds the given number. */
         default int adjustMagazineCapacity(int bulletsPerMagazine) {
             return bulletsPerMagazine;
+        }
+
+        /** Edge of a melee weapon in its model (Blockbench pixels): the blow leaves a sheet of light between the two points. */
+        record MeleeTrail(Vec3 base, Vec3 tip) {}
+
+        default @Nullable MeleeTrail getMeleeTrail() {
+            return null;
         }
 
         /** Opt-in for procedural pitch posing of shoulder-mounted weapons. */

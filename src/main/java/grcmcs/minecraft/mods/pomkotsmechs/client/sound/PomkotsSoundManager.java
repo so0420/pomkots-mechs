@@ -31,7 +31,9 @@ public class PomkotsSoundManager {
         // 既に同じIDで再生中の場合は停止
         PomkotsSoundInstance existing = activeSounds.get(id);
         if (existing != null) {
-            if (!existing.isStopped() && !existing.isFadingOut()) return id;
+            // the sound engine drops its sounds without stopping them on a level change or a restart
+            if (!existing.isStopped() && !existing.isFadingOut()
+                    && Minecraft.getInstance().getSoundManager().isActive(existing)) return id;
             existing.stopImmediately();
             activeSounds.remove(id);
         }

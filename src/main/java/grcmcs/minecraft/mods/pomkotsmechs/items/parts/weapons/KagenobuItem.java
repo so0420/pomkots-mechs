@@ -29,6 +29,8 @@ import com.geckolib.animation.RawAnimation;
 import com.geckolib.animation.object.PlayState;
 
 public class KagenobuItem extends BasePartsItem.WeaponArm {
+    private static final MeleeTrail TRAIL = new MeleeTrail(new Vec3(-10, -27, 0), new Vec3(10, -27, 0));
+
     public KagenobuItem(Properties properties) {
         super(properties);
         SingletonGeoAnimatable.registerSyncedAnimatable(this);
@@ -218,6 +220,11 @@ public class KagenobuItem extends BasePartsItem.WeaponArm {
     @Override
     public KagenobuItemRenderer newRenderer() {
         return new KagenobuItemRenderer();
+    }
+
+    @Override
+    public MeleeTrail getMeleeTrail() {
+        return TRAIL;
     }
 
     @Override

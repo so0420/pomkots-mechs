@@ -282,11 +282,12 @@
 - [ ] **I-64 수리** 🟡
   - 준비: 체력을 깎은 기체를 작업대 경유로 GUI에서 연다.
   - 절차: Repair를 누르고 GUI를 닫은 뒤 기다린다. 한 번은 기체를 작업대에서 8블록 이상 떨어뜨린다.
-  - 기대: "COM: Started mech repairing"이 뜨고 20틱마다 10씩 회복한다(회복 이펙트 포함). 만피가 되거나 거리²가 50을 넘으면 목록에서 빠져 멈춘다. 수리 목록은 블록 NBT `pomkotsmechsRepairingMechList` 에 저장된다.
+  - 기대: (2027-01-01 개편) "COM: Started mech repairing"이 뜨고 나노봇이 600틱(30초) 동안 수리해 끝에 정확히 최대 체력이 된다. 버튼에 진행률이 나온다. 시작한 자리에서 7블록 넘게 옮기면 취소된다. 남은 시간은 기체 NBT(`pomkotsmechsRepairTicks`)에 저장된다.
 - [ ] **I-65 자동 보급** 🟡
   - 준비: 무기 4개를 단 기체. 화물칸 2행 이후나 플레이어 인벤토리에 맞는 탄창, pellet, repairkit을 둔다.
   - 절차: Auto Supply를 누른다.
-  - 기대: 무기 슬롯마다 대응 탄약 슬롯(무기 슬롯+6)에 맞는 탄창이 최대 스택까지 채워진다. 맞지 않는 탄창이 들어 있으면 서로 바뀐다. 연료 슬롯은 pellet으로 채워지고, ASSEMBLE 모드일 때만 수리킷도 채운다. "COM: Restocked the supplies."가 뜬다. 화물칸 1행(9칸)은 공급원으로 쓰이지 않는다(기준선 메모).
+  - 기대(작업대, 2027-01-01 개편): 가진 물건과 상관없이 무료다. 보급 로봇이 600틱(30초) 동안 탄창, 장탄, 연료를 가득 채우고, 수리킷만 화물칸·인벤토리에서 옮긴다. 7블록 넘게 옮기면 취소된다.
+  - 기대(탑승 중 메뉴): 즉시 처리된다. 무기 슬롯마다 대응 탄약 슬롯(무기 슬롯+6)에 맞는 탄창이 최대 스택까지 채워진다. 맞지 않는 탄창이 들어 있으면 서로 바뀐다. 연료 슬롯은 pellet으로 채워진다. "COM: Restocked the supplies."가 뜬다. 화물칸 1행(9칸)은 공급원으로 쓰이지 않는다(기준선 메모).
 - [ ] **I-66 소모품 슬롯 제약** 🟢
   - 준비: ASSEMBLE GUI.
   - 절차: 탄약 슬롯에 파츠를 넣어 보고, 연료 슬롯에 탄창을 넣어 보고, 수리킷 슬롯에 pellet을 넣어 본다.
@@ -481,7 +482,7 @@
 - (26.3에서 수정됨) `items/parts/BasePartsItem.java:168-198` getLevel은 호환 모드일 때 "Level" 키를 읽지만 setLevel은 늘 `pomkotsmechsLevel` 에 쓴다. 그래서 호환 모드에서는 항상 최대 레벨로 보인다.
 - `PomkotsMechs.java:1681-1707` 파츠 작업대 패킷(pwt/pwc/pwu)은 context.queue 없이 네트워크 스레드에서 실행된다. pwu는 버퍼에서 읽은 item을 쓰지 않는다.
 - `PomkotsMechs.java:1791-1835` ccn/ctx/sgc(이름·색·키카드 발급)는 UUID만 받고 열린 메뉴나 잠금을 확인하지 않는다. 클라이언트를 조작하면 임의의 기체 키카드를 발급받을 수 있다.
-- `PomkotsMechs.java:1844-1846` 기체를 직접 열어 작업대 accessor가 null이어도 "Started mech repairing" 메시지가 나가지만 실제 수리는 일어나지 않는다.
+- `PomkotsMechs.java:1844-1846` 기체를 직접 열어 작업대 accessor가 null이어도 "Started mech repairing" 메시지가 나가지만 실제 수리는 일어나지 않는다. → 26.3에서 고침(2027-01-01): 작업대가 없거나 멀면 수리할 수 없다는 메시지가 나간다.
 - `client/gui/MechWorkbenchMenu.java:633,760,852,967` 컨테이너 인덱스 상수 `CONTAINER_GENERAL_ITEM_START_INDEX(27)` 를 메뉴 슬롯 인덱스로 쓴다. 그래서 화물칸 1행(메뉴 슬롯 18~26)은 자동 보급·해제·자동 장전 대상에서 빠지고, 대상 범위에 플레이어 인벤토리와 회로 칸이 들어간다.
 - `client/gui/MechWorkbenchMenu.java:578-614` equipParts(`mwbcp` 패킷)는 원본 아이템의 종류를 확인하지 않고 바꿨다. 2026-12-26: 화면은 이 패킷을 더 보내지 않고(슬롯 직접 조작), 서버 수신부는 남아 있지만 장착 슬롯과 같은 판정(종류, 확장 유닛 조합, VIEW 모드)을 통과해야 한다.
 - `client/gui/PartsWorkbenchScreen.java:664` 클릭 판정 listTop이 +48이고 렌더는 +45여서 3px 어긋난다.

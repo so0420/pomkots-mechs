@@ -27,6 +27,8 @@ import com.geckolib.animation.RawAnimation;
 import com.geckolib.animation.object.PlayState;
 
 public class TsurugiItem extends BasePartsItem.WeaponArm {
+    private static final MeleeTrail TRAIL = new MeleeTrail(new Vec3(0, -14, 0), new Vec3(0, -80, 0));
+
     public TsurugiItem(Properties properties) {
         super(properties);
         SingletonGeoAnimatable.registerSyncedAnimatable(this);
@@ -124,6 +126,11 @@ public class TsurugiItem extends BasePartsItem.WeaponArm {
     @Override
     public Object newRenderer() {
         return new TsurugiItemRenderer();
+    }
+
+    @Override
+    public MeleeTrail getMeleeTrail() {
+        return TRAIL;
     }
 
     @Override

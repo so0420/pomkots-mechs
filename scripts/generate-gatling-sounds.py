@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""카스미 개틀링의 회전음·발사음과 메카 파괴음을 수식만으로 합성한다. 외부 음원이나 샘플은 쓰지 않는다.
+"""카스미 개틀링, 메카 파괴, 메카 작업대(수리·보급·파츠 교체) 효과음을 수식만으로 합성한다. 외부 음원이나 샘플은 쓰지 않는다.
 
   pip install numpy soundfile
   python3 scripts/generate-gatling-sounds.py [출력 폴더]
@@ -8,6 +8,13 @@
   se_gatling_spin.ogg  모터 회전음. 게임에서 피치를 0.5 -> 1.5로 올리며 재생한다.
   se_gatling_fire.ogg  초당 15발 연사음. 카스미의 연사 속도(4틱에 3발)와 같다.
   se_mech_destroy.ogg  메카가 부서지는 금속음(한 번 재생).
+  se_repair_weld.ogg   나노봇 용접음(루프). 아크가 지직거리다 끊기기를 되풀이한다.
+  se_supply_hover.ogg  보급 로봇의 추진음(루프).
+  se_supply_load.ogg   보급 상자 장전음: 0.3초에 "철컥" 하고 들어간다.
+  se_part_detach.ogg   파츠 분리음: 잠금이 풀리고 증기가 빠진다.
+  se_part_attach.ogg   파츠 장착음: 쿵 하고 맞물린 뒤 볼트를 조인다.
+
+  두 번째 인자부터 이름을 주면 그 파일만 만든다.
 """
 import os
 import sys
@@ -105,12 +112,108 @@ def destroy():
     return np.tanh(1.2 * out) * np.minimum(1, (n - np.arange(n)) / 6000)
 
 
+def hit_at(out, at, wave, gain):
+    i = int(at * RATE)
+    m = min(len(wave), len(out) - i)
+    out[i:i + m] += gain * wave[:m]
+
+
+def repair_weld():
+    n = 4 * RATE
+    t = np.arange(n) / RATE
+    out = np.zeros(n)
+    # 아크: 120 Hz로 떨리는 잡음. 짧은 용접 구간이 겹치지 않게 이어진다
+    at = 0.05
+    while at < 3.7:
+        length = min(rng.uniform(0.16, 0.55), 3.9 - at)
+        m = int(length * RATE)
+        u = np.arange(m) / RATE
+        flutter = 0.55 + 0.45 * np.sign(np.sin(2 * np.pi * 120 * u + rng.uniform(0, 6)))
+        sputter = np.repeat(rng.uniform(0.25, 1, m // 400 + 1), 400)[:m]
+        arc = flutter * sputter * (band_noise(1800, 7500, m) + 0.5 * np.sin(2 * np.pi * rng.uniform(900, 1300) * u))
+        buzz = 0.7 * np.sign(np.sin(2 * np.pi * 120 * u)) * band_noise(200, 900, m)
+        edge = np.minimum(1, np.minimum(u / 0.004, (length - u) / 0.03).clip(0))
+        hit_at(out, at, (arc + buzz) * edge, rng.uniform(0.45, 0.75))
+        hit_at(out, at, band_noise(1500, 9000, int(0.05 * RATE)) * np.exp(-np.arange(int(0.05 * RATE)) / RATE / 0.01), 0.9)
+        if rng.random() < 0.6:  # 공구가 철판을 두드린다
+            hit_at(out, min(3.6, at + length), clang(int(0.3 * RATE), rng.uniform(700, 1500), 0.07, 0.7), 0.35)
+        at += length + rng.uniform(0.05, 0.28)
+    servo = 0.10 * np.sin(2 * np.pi * 440 * t + 3 * np.sin(2 * np.pi * 1.5 * t)) * (0.5 + 0.5 * np.sin(2 * np.pi * 0.5 * t))
+    return np.tanh(0.8 * out + servo)
+
+
+def supply_hover():
+    hum = sum(a * np.sin(2 * np.pi * f * T + 0.5 * np.sin(2 * np.pi * 3 * T)) for f, a in ((70, 1), (140, 0.5), (211, 0.3), (423, 0.12)))
+    return np.tanh(0.6 * hum * (0.85 + 0.15 * np.sin(2 * np.pi * 8 * T)) + 0.35 * band_noise(300, 1500))
+
+
+def servo(length, low, high):
+    u = np.arange(int(length * RATE)) / RATE
+    sweep = low + (high - low) * np.sin(np.pi * u / length) ** 0.5
+    tone = np.sin(2 * np.pi * np.cumsum(sweep) / RATE)
+    return (tone + 0.4 * np.sign(tone) + 0.3 * band_noise(800, 3000, len(u))) * np.sin(np.pi * u / length) ** 0.4
+
+
+def thud(length, low):
+    u = np.arange(int(length * RATE)) / RATE
+    return np.sin(2 * np.pi * (low * u + 90 * 0.03 * (1 - np.exp(-u / 0.03)))) * np.exp(-u / 0.09)
+
+
+def hiss(length):
+    n = int(length * RATE)
+    u = np.arange(n) / RATE
+    return band_noise(2200, 8000, n) * np.minimum(1, u / 0.01) * np.exp(-u / (length / 4))
+
+
+def supply_load():
+    out = np.zeros(int(1.1 * RATE))
+    hit_at(out, 0.0, servo(0.28, 260, 420), 0.35)
+    hit_at(out, 0.30, thud(0.4, 60), 1.5)
+    hit_at(out, 0.30, clang(int(0.5 * RATE), 210, 0.16, 0.75), 0.9)
+    hit_at(out, 0.42, clang(int(0.3 * RATE), 520, 0.06, 0.7), 0.7)
+    hit_at(out, 0.52, clang(int(0.4 * RATE), 390, 0.10, 0.7), 0.8)
+    hit_at(out, 0.56, hiss(0.4), 0.25)
+    return np.tanh(out) * fade_out(len(out))
+
+
+def part_detach():
+    out = np.zeros(int(1.3 * RATE))
+    for at in (0.0, 0.09, 0.18):
+        hit_at(out, at, clang(int(0.25 * RATE), rng.uniform(480, 640), 0.05, 0.7), 0.7)
+    hit_at(out, 0.24, hiss(0.7), 0.7)
+    hit_at(out, 0.26, clang(int(0.6 * RATE), 170, 0.2, 0.76), 0.8)
+    hit_at(out, 0.35, servo(0.7, 180, 330), 0.35)
+    return np.tanh(out) * fade_out(len(out))
+
+
+def part_attach():
+    out = np.zeros(int(1.5 * RATE))
+    hit_at(out, 0.0, thud(0.6, 45), 1.8)
+    hit_at(out, 0.0, clang(int(1.0 * RATE), 130, 0.32, 0.78), 1.1)
+    hit_at(out, 0.02, hiss(0.4), 0.35)
+    # 임팩트 렌치
+    for i in range(14):
+        hit_at(out, 0.34 + i * 0.035, clang(int(0.12 * RATE), 620 + 12 * i, 0.03, 0.7), 0.45)
+    hit_at(out, 0.86, clang(int(0.5 * RATE), 300, 0.12, 0.72), 0.8)
+    return np.tanh(out) * fade_out(len(out))
+
+
+def fade_out(n):
+    return np.minimum(1, (n - np.arange(n)) / 3000)
+
+
 def main():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     dest = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
         root, "src/main/resources/assets/pomkotsmechs/sounds")
-    for name, wave, peak in (("se_gatling_spin", spin(), 0.55), ("se_gatling_fire", fire(), 0.85),
-                             ("se_mech_destroy", destroy(), 0.92)):
+    wanted = sys.argv[2:]
+    for name, make, peak in (("se_gatling_spin", spin, 0.55), ("se_gatling_fire", fire, 0.85),
+                             ("se_mech_destroy", destroy, 0.92), ("se_repair_weld", repair_weld, 0.6),
+                             ("se_supply_hover", supply_hover, 0.45), ("se_supply_load", supply_load, 0.85),
+                             ("se_part_detach", part_detach, 0.8), ("se_part_attach", part_attach, 0.9)):
+        wave = make()  # 난수 순서가 바뀌지 않도록 만들지 않을 것도 계산한다
+        if wanted and name not in wanted:
+            continue
         wave = wave - wave.mean()
         path = os.path.join(dest, name + ".ogg")
         sf.write(path, wave / np.abs(wave).max() * peak, RATE, format="OGG", subtype="VORBIS")

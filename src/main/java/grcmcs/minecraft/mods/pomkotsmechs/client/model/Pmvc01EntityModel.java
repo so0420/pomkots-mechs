@@ -22,7 +22,7 @@ public class Pmvc01EntityModel extends GeoModel<Pmvc01Entity> implements Pomkots
     public record SlotAim(float visualWeaponAimPitch, boolean inAction, boolean armPitchAimingEnabled,
                           boolean shoulderPitchAimingEnabled, boolean grenadeMotion) {
         static SlotAim capture(Pmvc01Entity animatable, int inventorySlot, boolean flightMode, Pmvc01Entity.CameraTarget cameraTarget) {
-            boolean inAction = animatable.isWeaponSlotInAction(inventorySlot);
+            boolean inAction = animatable.isWeaponSlotAiming(inventorySlot);
             boolean armPitchAimingEnabled = animatable.isWeaponSlotArmPitchAimingEnabled(inventorySlot);
             boolean shoulderPitchAimingEnabled = animatable.isWeaponSlotShoulderPitchAimingEnabled(inventorySlot);
             // The pitch can need a long ray cast; skip it when applyArmAimPitch/applyShoulderAimPitch will not use it.

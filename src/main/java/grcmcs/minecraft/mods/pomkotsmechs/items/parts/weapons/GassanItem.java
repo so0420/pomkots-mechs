@@ -13,6 +13,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public class GassanItem extends BasePartsItem.WeaponArm {
+    private static final MeleeTrail TRAIL = new MeleeTrail(new Vec3(0, 0, -200), new Vec3(0, 0, -386));
+
     public GassanItem(Properties properties) {
         super(properties);
 
@@ -58,6 +60,11 @@ public class GassanItem extends BasePartsItem.WeaponArm {
     @Override
     public GassanItemRenderer newRenderer() {
         return new GassanItemRenderer();
+    }
+
+    @Override
+    public MeleeTrail getMeleeTrail() {
+        return TRAIL;
     }
 
     @Override

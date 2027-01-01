@@ -203,6 +203,18 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
     }
 
     private final CachedBoneFinder boneFinder = new CachedBoneFinder();
+    private final MechMaintenance maintenance = new MechMaintenance(this);
+    /** Client only: sounds of the maintenance jobs and the parts being swapped. */
+    private final MechPartsSwap partsSwap = new MechPartsSwap(this);
+    private @Nullable MechMaintenanceEffects maintenanceEffects;
+
+    public MechMaintenance getMaintenance() {
+        return maintenance;
+    }
+
+    public MechPartsSwap getPartsSwap() {
+        return partsSwap;
+    }
 
     public CachedBoneFinder getBoneFinder() {
         return boneFinder;
@@ -337,6 +349,12 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             }
 
             prevHealth = current;
+
+            partsSwap.tick();
+            if (maintenanceEffects == null) maintenanceEffects = new MechMaintenanceEffects(this);
+            maintenanceEffects.tick();
+        } else if (this.level() instanceof ServerLevel serverLevel) {
+            maintenance.tick(serverLevel);
         }
 
         disableMovementModesWhenBroken();
@@ -737,7 +755,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
     private void resetAllActionsWhenNotActive() {
         if (this.isBroken() || !this.canWork(false) || !this.isVehicle()) {
             for (Action a: actionController.getAllActions()) {
-                if (a.isInAction()) {
+                if (a.isInAction() || a instanceof ActionWeapon weapon && weapon.isHoldingAim()) {
                     a.reset();
                 }
             }
@@ -1218,7 +1236,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
 
         if (isFlightMode() && act.getItemStack().getItem() instanceof BasePartsItem.WeaponInterface weapon
                 && !weapon.canUseInFlight()) {
-            if (act.isInAction()) act.reset();
+            if (act.isInAction() || act.isHoldingAim()) act.reset();
             if (isPressed && isServerSide() && getDrivingPassenger() instanceof Player player) {
                 player.sendOverlayMessage(
                     Component.translatable("message.pomkotsmechs.flight.weapon_blocked"));
@@ -1227,7 +1245,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
         }
 
         if (ammoManager.isReloading()) {
-            if (act.isInAction()) {
+            if (act.isInAction() || act.isHoldingAim()) {
                 act.reset();
             }
             return;
@@ -1713,6 +1731,53 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             case INV_WEAPON_LEFT_SHOULDER -> actionController.getAction(ACT_LEFT_SHOULDER).isInAction();
             default -> false;
         };
+    }
+
+    /** In action, or still pointing the gun right after a shot. */
+    public boolean isWeaponSlotAiming(int inventorySlot) {
+        ActionWeapon act = switch (inventorySlot) {
+            case INV_WEAPON_RIGHT_HAND -> (ActionWeapon) actionController.getAction(ACT_RIGHT_HAND);
+            case INV_WEAPON_LEFT_HAND -> (ActionWeapon) actionController.getAction(ACT_LEFT_HAND);
+            case INV_WEAPON_RIGHT_SHOULDER -> (ActionWeapon) actionController.getAction(ACT_RIGHT_SHOULDER);
+            case INV_WEAPON_LEFT_SHOULDER -> (ActionWeapon) actionController.getAction(ACT_LEFT_SHOULDER);
+            default -> null;
+        };
+        return act != null && (act.isInAction() || act.isHoldingAim());
+    }
+
+    /** Whether the weapon in the slot is in the part of its motion that strikes. */
+    public boolean isMeleeStriking(int inventorySlot) {
+        return switch (inventorySlot) {
+            case INV_WEAPON_RIGHT_HAND -> ((ActionWeapon) actionController.getAction(ACT_RIGHT_HAND)).isStriking();
+            case INV_WEAPON_LEFT_HAND -> ((ActionWeapon) actionController.getAction(ACT_LEFT_HAND)).isStriking();
+            case INV_WEAPON_RIGHT_SHOULDER -> ((ActionWeapon) actionController.getAction(ACT_RIGHT_SHOULDER)).isStriking();
+            case INV_WEAPON_LEFT_SHOULDER -> ((ActionWeapon) actionController.getAction(ACT_LEFT_SHOULDER)).isStriking();
+            default -> false;
+        };
+    }
+
+    private static final int[] POSE_ACTIONS = {ACT_RIGHT_HAND, ACT_LEFT_HAND, ACT_RIGHT_SHOULDER, ACT_LEFT_SHOULDER,
+            ACT_RELOAD_RIGHT_HAND, ACT_RELOAD_LEFT_HAND, ACT_RELOAD_RIGHT_SHOULDER, ACT_RELOAD_LEFT_SHOULDER,
+            ACT_SWAP_RIGHT_ARM_WEAPON, ACT_SWAP_LEFT_ARM_WEAPON};
+
+    /** Changes whenever a weapon starts, ends or switches the clip that poses the mech. */
+    public int getWeaponPoseKey() {
+        int key = 1;
+        for (int id : POSE_ACTIONS) {
+            Action action = actionController.getAction(id);
+            key = 31 * key + (action instanceof ActionWeapon weapon ? weapon.getPoseKey() : Boolean.hashCode(action.isInAction()));
+        }
+        return key;
+    }
+
+    /** Number of weapon, reload and weapon swap motions that are running. */
+    public int getWeaponPoseCount() {
+        int count = 0;
+        for (int id : POSE_ACTIONS) {
+            Action action = actionController.getAction(id);
+            if (action.isInAction() || action instanceof ActionWeapon weapon && weapon.isHoldingAim()) count++;
+        }
+        return count;
     }
 
     public Motion getWeaponSlotMotion(int inventorySlot) {
@@ -2918,6 +2983,10 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             // Keep the ready pose (cannon shouldered / arm drawn back / gatling spinning up) for as long as the key is held.
             return RawAnimation.begin().thenPlayAndHold(action.getMotion().getAnimationName(action, side));
         }
+        if (action.getMotion().getAimHoldTicks() > 0) {
+            // ends in the aiming pose, see ActionWeapon.isHoldingAim
+            return RawAnimation.begin().thenPlayAndHold(action.getMotion().getAnimationName(action, side));
+        }
         return RawAnimation.begin().thenPlay(action.getMotion().getAnimationName(action, side));
     }
 
@@ -2958,7 +3027,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             if (suppressMechWeaponMotionInFlight(act)) {
                 return event.setAndContinue(ANIM_NOP_HOLD);
             }
-            if (act.isInAction()) {
+            if (act.isInAction() || act.isHoldingAim()) {
                 if (act.isOnStart()) {
                     PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
@@ -2991,7 +3060,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             if (suppressMechWeaponMotionInFlight(act)) {
                 return event.setAndContinue(ANIM_NOP_HOLD);
             }
-            if (act.isInAction()) {
+            if (act.isInAction() || act.isHoldingAim()) {
                 if (act.isOnStart()) {
                     PomkotsAnimationController.forceAnimationReset(event.controller());
                 }
@@ -3008,7 +3077,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             this.registerAnimationSoundHandlers(soundKeyframeEvent);
         }));
 
-        controllers.add(new PomkotsAnimationController<Pmvc01Entity>("right_shoulder", 1, event -> {
+        controllers.add(new PomkotsAnimationController<Pmvc01Entity>("right_shoulder", 0, event -> {
             var swapAct = this.actionController.getAction(ACT_SWAP_RIGHT_ARM_WEAPON);
             if (isArmWeaponSwapInProgress(true)) {
                 if (swapAct.isOnStart()) PomkotsAnimationController.forceAnimationReset(event.controller());
@@ -3043,7 +3112,7 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             this.registerAnimationSoundHandlers(soundKeyframeEvent);
         }));
 
-        controllers.add(new PomkotsAnimationController<Pmvc01Entity>("left_shoulder", 1, event -> {
+        controllers.add(new PomkotsAnimationController<Pmvc01Entity>("left_shoulder", 0, event -> {
             var swapAct = this.actionController.getAction(ACT_SWAP_LEFT_ARM_WEAPON);
             if (isArmWeaponSwapInProgress(false)) {
                 if (swapAct.isOnStart()) PomkotsAnimationController.forceAnimationReset(event.controller());
@@ -3215,6 +3284,11 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
     public static final int INV_FUEL = 16;
     public static final int INV_REPAIR_KIT = 17;
 
+    /** Magazine slot of a weapon slot. */
+    public static int ammoSlotOf(int weaponSlot) {
+        return weaponSlot + 6;
+    }
+
     protected ItemStack getHeadPartsFromInventory() {
         return getItem(INV_PARTS_HEAD);
     }
@@ -3310,6 +3384,9 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
         compound.putInt(PomkotsMechs.nbtName("TextureColor"), this.getTextureColor());
 
         compound.putInt(PomkotsMechs.nbtName("FuelNow"), fuel);
+        compound.putInt(PomkotsMechs.nbtName("RepairTicks"), maintenance.remainingTicks(getRepairEndTime()));
+        compound.putInt(PomkotsMechs.nbtName("SupplyTicks"), maintenance.remainingTicks(getSupplyEndTime()));
+        compound.putInt(PomkotsMechs.nbtName("SupplyTargets"), getSupplyTargets());
 
         compound.putBoolean(PomkotsMechs.nbtName("IsBroken"), isBroken());
         compound.putBoolean(PomkotsMechs.nbtName("IsLocked"), isLocked());
@@ -3341,6 +3418,9 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
         this.readAmmoSaveData(compound);
 
         this.fuel = compound.getIntOr(PomkotsMechs.nbtName("FuelNow"), 0);
+        this.maintenance.resume(compound.getIntOr(PomkotsMechs.nbtName("RepairTicks"), 0),
+                compound.getIntOr(PomkotsMechs.nbtName("SupplyTicks"), 0),
+                compound.getIntOr(PomkotsMechs.nbtName("SupplyTargets"), 0));
         this.setBroken(compound.getBooleanOr(PomkotsMechs.nbtName("IsBroken"), false));
         this.setLocked(compound.getBooleanOr(PomkotsMechs.nbtName("IsLocked"), false));
         entityData.set(ARM_WEAPON_RACK_DEPLOYED_SIDES,
@@ -3619,6 +3699,12 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
         }
 
         return null;
+    }
+
+    /** Like {@link #setChanged}, for ammo and fuel only: it does not interrupt the weapons. */
+    void onRestocked() {
+        initializeAmmoManager(true);
+        syncFuels();
     }
 
     @Override
@@ -3995,6 +4081,13 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
             }
         }
 
+        /** Loads a full magazine without taking one from the stock. */
+        void fillMagazine() {
+            this.reloadTicks = 0;
+            this.bulletNum = this.bulletNumPerMagazine;
+            syncClient();
+        }
+
         public void startReload() {
             if (this.owner.isServerSide() && this.reloadTicks == 0){
                 this.reloadTicks = RELOAD_TICKS;
@@ -4110,6 +4203,12 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
 
     protected static final EntityDataAccessor<Integer> REPAIR_KIT_NUM = SynchedEntityData.defineId(Pmvc01Entity.class, EntityDataSerializers.INT);
 
+    /** Game time at which the workbench job is done, 0 while there is none. */
+    protected static final EntityDataAccessor<Long> REPAIR_END_TIME = SynchedEntityData.defineId(Pmvc01Entity.class, EntityDataSerializers.LONG);
+    protected static final EntityDataAccessor<Long> SUPPLY_END_TIME = SynchedEntityData.defineId(Pmvc01Entity.class, EntityDataSerializers.LONG);
+    /** Bit per inventory slot (weapons and fuel) that the supply job fills. */
+    protected static final EntityDataAccessor<Integer> SUPPLY_TARGETS = SynchedEntityData.defineId(Pmvc01Entity.class, EntityDataSerializers.INT);
+
     protected static final EntityDataAccessor<Boolean> IS_BOUND_TO_RAIL = SynchedEntityData.defineId(Pmvc01Entity.class, EntityDataSerializers.BOOLEAN);
 
     protected static final EntityDataAccessor<Integer> TEXTURE_COLOR = SynchedEntityData.defineId(Pmvc01Entity.class, EntityDataSerializers.INT);
@@ -4198,6 +4297,10 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
         builder.define(FUEL_NOW, 0);
 
         builder.define(REPAIR_KIT_NUM, 0);
+
+        builder.define(REPAIR_END_TIME, 0L);
+        builder.define(SUPPLY_END_TIME, 0L);
+        builder.define(SUPPLY_TARGETS, 0);
 
         builder.define(IS_BOUND_TO_RAIL, false);
 
@@ -4587,6 +4690,36 @@ public class Pmvc01Entity extends PomkotsVehicleBase implements HasCustomInvento
 
     public int getFuelNow() {
         return this.entityData.get(FUEL_NOW);
+    }
+
+    public long getRepairEndTime() {
+        return this.entityData.get(REPAIR_END_TIME);
+    }
+
+    void setRepairEndTime(long time) {
+        this.entityData.set(REPAIR_END_TIME, time);
+    }
+
+    public long getSupplyEndTime() {
+        return this.entityData.get(SUPPLY_END_TIME);
+    }
+
+    void setSupplyEndTime(long time) {
+        this.entityData.set(SUPPLY_END_TIME, time);
+    }
+
+    public int getSupplyTargets() {
+        return this.entityData.get(SUPPLY_TARGETS);
+    }
+
+    void setSupplyTargets(int targets) {
+        this.entityData.set(SUPPLY_TARGETS, targets);
+    }
+
+    /** Ticks a workbench job with this end time has been running, or -1 without a job. */
+    public float getJobElapsed(long endTime, float partialTick) {
+        if (endTime == 0) return -1;
+        return Mth.clamp(MechMaintenance.JOB_TICKS - (endTime - this.level().getGameTime()) + partialTick, 0, MechMaintenance.JOB_TICKS);
     }
 
     public int getRepairKitNum() {

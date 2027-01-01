@@ -1396,6 +1396,11 @@ public class PomkotsMechs {
 	public static final RegistrySupplier<SoundEvent> SE_EXPLOSION_EVENT = SOUNDS.register(id("se_explosion"), () -> SoundEvent.createVariableRangeEvent(id("se_explosion")));
 	/** Synthesized by scripts/generate-gatling-sounds.py. */
 	public static final RegistrySupplier<SoundEvent> SE_MECH_DESTROY = SOUNDS.register(id("se_mech_destroy"), () -> SoundEvent.createVariableRangeEvent(id("se_mech_destroy")));
+	public static final RegistrySupplier<SoundEvent> SE_REPAIR_WELD = SOUNDS.register(id("se_repair_weld"), () -> SoundEvent.createVariableRangeEvent(id("se_repair_weld")));
+	public static final RegistrySupplier<SoundEvent> SE_SUPPLY_HOVER = SOUNDS.register(id("se_supply_hover"), () -> SoundEvent.createVariableRangeEvent(id("se_supply_hover")));
+	public static final RegistrySupplier<SoundEvent> SE_SUPPLY_LOAD = SOUNDS.register(id("se_supply_load"), () -> SoundEvent.createVariableRangeEvent(id("se_supply_load")));
+	public static final RegistrySupplier<SoundEvent> SE_PART_DETACH = SOUNDS.register(id("se_part_detach"), () -> SoundEvent.createVariableRangeEvent(id("se_part_detach")));
+	public static final RegistrySupplier<SoundEvent> SE_PART_ATTACH = SOUNDS.register(id("se_part_attach"), () -> SoundEvent.createVariableRangeEvent(id("se_part_attach")));
 	public static final RegistrySupplier<SoundEvent> SE_GATLING_SPIN = SOUNDS.register(id("se_gatling_spin"), () -> SoundEvent.createVariableRangeEvent(id("se_gatling_spin")));
 	public static final RegistrySupplier<SoundEvent> SE_GATLING_FIRE = SOUNDS.register(id("se_gatling_fire"), () -> SoundEvent.createVariableRangeEvent(id("se_gatling_fire")));
 	public static final RegistrySupplier<SoundEvent> SE_GATLING_EVENT = SOUNDS.register(id("se_gatling"), () -> SoundEvent.createVariableRangeEvent(id("se_gatling")));
@@ -2009,9 +2014,8 @@ public class PomkotsMechs {
 			context.queue(() -> {
 				var entity = ((ServerLevel) player.level()).getEntity(targetEntityId);
 				if (entity instanceof Pmvc01Entity mech) {
-					if (player.containerMenu instanceof MechWorkbenchMenu menu) {
-						menu.startMechRepair(mech);
-						player.sendSystemMessage(Utils.string2Component("{text.pomkotsmechs.messages.pmvc01.repair}"));
+					if (player.containerMenu instanceof MechWorkbenchMenu menu && menu.isOpenedFor(mech)) {
+						player.sendSystemMessage(Utils.string2Component("{text.pomkotsmechs.messages.pmvc01." + menu.startMechRepair() + "}"));
 					}
 				}
 			});
@@ -2030,9 +2034,8 @@ public class PomkotsMechs {
 			context.queue(() -> {
 				var entity = ((ServerLevel) player.level()).getEntity(targetEntityId);
 				if (entity instanceof Pmvc01Entity mech) {
-					if (player.containerMenu instanceof MechWorkbenchMenu menu) {
-						menu.autoSupplyAll();
-						player.sendSystemMessage(Utils.string2Component("{text.pomkotsmechs.messages.pmvc01.autosupply}"));
+					if (player.containerMenu instanceof MechWorkbenchMenu menu && menu.isOpenedFor(mech)) {
+						player.sendSystemMessage(Utils.string2Component("{text.pomkotsmechs.messages.pmvc01." + menu.autoSupply() + "}"));
 					}
 				}
 			});
